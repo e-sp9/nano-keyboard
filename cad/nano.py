@@ -28,9 +28,32 @@ A = Model("zero_bezel", 105.5, 8.0)
 B = Model("edge_band", 113.0, 6.0)
 PITCH = 17.0
 R = 2.1
-GAP = 0.32
-LIFT = 0.68 - GAP
-NEAR = 28.8
+EDGE = 37.0
+ROOT_X = -26.0
+LEAF_Y = EDGE - 2.0
+KERF = 0.62
+RELIEF = 0.54
+GAP = 0.30
+LIFT = 0.28
+TOOTH_IN, TOOTH_OUT = 1.04, 2.54
+LEAF_CLEAR = TOOTH_OUT + 0.80
+TOOTH_HALF = 0.18
+TIP_Y = LEAF_Y - GAP - LIFT
+TRACK_HALF = 0.20
+SEAT = 0.04
+NEAR = 30.0
+INNER_END = NEAR + 2.05
+LUG_START, LUG_END = INNER_END + GAP, LEAF_Y - GAP
+CAP_R = 1.20
+CLEAR = 0.35
+KEY_LIMIT = NEAR - CAP_R - CLEAR - 0.12
+STOP_Y = NEAR + 0.70
+PIN_Y = STOP_Y + 0.45
+PIN_LENGTH = EDGE - PIN_Y
+GRIP_Y = (EDGE + LEAF_Y) / 2
+GRIP_HALF = 0.32
+GRIP_WIDTH = 1.74
+FOOT = 0.38
 
 
 def union(parts):
@@ -79,18 +102,36 @@ def along_x(points, x0, x1, h):
 
 
 def bore(radius, a, b, h):
-    # Tangent shoulders and a 1 mm bridge above the round gauge.
-    crown = C.square((1.0, 1.19)).translate((-0.50, 0))
+    # Raise the roof above the gauge and limit the flat bridge to .66 mm.
+    crown = C.square((0.66, 1.27)).translate((-0.33, 0))
     profile = (C.circle(radius, 64) + crown).hull()
     return along_y(profile, a, b, h)
 
 
-def knuckle(a, b, h, left):
+def knuckle(a, b, h, left, radius=R):
     # +x web. Lower left tangent grows at 45 degrees.
-    disc = C.circle(R, 64)
-    web = C.square((R, 3.1)).translate((0, -3.1))
+    disc = C.circle(radius, 64)
+    web = C.square((radius, 3.1)).translate((0, -3.1))
     shape = along_y((disc + web).hull(), a, b, h)
     return shape.mirror((1, 0, 0)) if left else shape
+
+
+def grip():
+    # The short land grips only two sides of the filament. Leave relief above
+    # and below. Both ends have a lead-in for installation / removal.
+    y0, y1 = GRIP_Y - GRIP_HALF, GRIP_Y + GRIP_HALF
+    a = GRIP_WIDTH / 2
+    cheek = C.hull_points(
+        np.array([(a, y0), (a, y1), (1.3, y1 + 0.44), (1.3, y0 - 0.44)])
+    ).extrude(12)
+    return cheek + cheek.mirror((1, 0, 0))
+
+
+def cut_corner(limit, extent):
+    # Cutter in +x,+y. Boundary y = x + limit.
+    return C.hull_points(
+        np.array([(0, limit), (extent, limit + extent), (extent, 40), (0, 40)])
+    ).extrude(15)
 
 
 def centres(left):
@@ -99,7 +140,7 @@ def centres(left):
             yield (
                 (col - 5.5 if left else col + 0.5) * PITCH,
                 (1.5 - row) * PITCH,
-                row == 1 and col == (3 if left else 1),
+                row == 1 and col == (4 if left else 1),
             )
 
 
@@ -117,11 +158,14 @@ def half(m, left):
     )
     pocket = shell(0, 0, 205, 69.4, 1.6, [(deck, 0), (h + 0.5, 0)])
     blank = (raw - pocket) ^ box(-w - 1, -38, -1, 0, 38, h + 1)
+    # At the seam, trim only the bottom .38 mm. Preserve the stop above it.
+    foot = C.hull_points(np.array([(-FOOT, 0), (0, 0), (0, FOOT)]))
+    blank -= along_y(foot, -38, 38, 0)
     if not left:
         blank = blank.mirror((1, 0, 0))
     pads = []
     for x, y, home in centres(left):
-        top = h - 0.20
+        top = h - 0.30
         pads.append(
             shell(
                 x,
@@ -146,10 +190,12 @@ def half(m, left):
                     4.4,
                     0.88,
                     0.42,
-                    [(top - 0.06, 0), (top + 0.10, 0), (top + 0.16, 0.1)],
+                    [(top - 0.06, 0), (top + 0.10, 0), (top + 0.20, 0.1)],
                 )
             )
-    body = union([blank, *pads])
+    relief = both(cut_corner(KEY_LIMIT, 7))
+    keys = union(pads) - (relief.mirror((1, 0, 0)) if left else relief)
+    body = blank + keys
     if m.band:
         if left:
             port = (
@@ -161,34 +207,56 @@ def half(m, left):
         else:
             body -= box(107.45, -38, h - 0.42, 108.10, 38, h + 1)
     if left:
-        # Full-depth kerf leaves two independent leaf springs in the front/back rims.
-        body -= both(
-            box(-18, 34.38, -1, 3, 35, h + 3)
-            + M.cylinder(h + 5, 0.54, circular_segments=36).translate((-18, 34.69, -1))
+        # The round termination is tangent to the leaf, entirely on the case side.
+        slit = box(ROOT_X, LEAF_Y - KERF, -1, 3, LEAF_Y, h + 3)
+        slit += M.cylinder(h + 5, RELIEF, circular_segments=48).translate(
+            (ROOT_X, LEAF_Y - RELIEF, -1)
         )
-        body -= both(box(-2.48, 31, h - 3.55, 3, 35, h + 3))
-        inner = knuckle(NEAR, 31, h, True)
-        end = knuckle(35, 37, h, True)
-        # Axial trapezoidal follower on the free leaf, opposite a diametral track.
+        body -= both(slit)
+        body -= both(box(-LEAF_CLEAR, INNER_END, h - 3.55, 3, LEAF_Y, h + 3))
+        # Taper the blind end of the barrel to follow the cap chamfer.
+        inner = (
+            knuckle(NEAR, NEAR + 0.01, h, True, CAP_R)
+            + knuckle(NEAR + R - CAP_R, INNER_END, h, True)
+        ).hull()
+        end = knuckle(LEAF_Y, EDGE, h, True)
+        root_y = LEAF_Y + 0.08
+        base = TOOTH_HALF + root_y - TIP_Y
         tooth = along_x(
-            [(35.08, -0.94), (34.32, -0.18), (34.32, 0.18), (35.08, 0.94)],
-            -2.00,
-            -1.20,
+            [
+                (root_y, -base),
+                (TIP_Y, -TOOTH_HALF),
+                (TIP_Y, TOOTH_HALF),
+                (root_y, base),
+            ],
+            -TOOTH_OUT,
+            -TOOTH_IN,
             h,
         )
         body += both(inner + end + tooth)
-        body -= both(bore(1.025, NEAR - 0.24, 38, h))
+        body -= both(bore(1.025, STOP_Y, EDGE + 1, h) - grip())
     else:
-        body -= both(box(-3, NEAR - 0.32, h - 3.55, 2.48, 38, h + 3))
-        # Rebuild the web down to the exposed seat, and back into the deck.
-        lug = knuckle(31.30, 35 - GAP, h, False) + box(
-            0, 31.3, h - 3.65, R, 35 - GAP, h - 0.1
+        opening = cut_corner(NEAR - CAP_R - CLEAR, TOOTH_OUT + CLEAR)
+        opening ^= box(-1, NEAR - GAP, h - 3.55, 3, 38, h + 3)
+        body -= both(opening)
+        # Rebuild the web down to the exposed seat.
+        lug = knuckle(LUG_START, LUG_END, h, False) + box(
+            0, LUG_START, h - 3.65, R, LUG_END, h - 0.1
         )
+        base = LEAF_Y - TIP_Y + SEAT + TRACK_HALF
         track = along_x(
-            [(35, -0.91), (34.29, -0.20), (34.29, 0.20), (35, 0.91)], -3, 3, h
+            [
+                (LEAF_Y, -base),
+                (TIP_Y - SEAT, -TRACK_HALF),
+                (TIP_Y - SEAT, TRACK_HALF),
+                (LEAF_Y, base),
+            ],
+            -3,
+            3,
+            h,
         )
         body += both(lug - track)
-        body -= both(bore(0.975, 31.2, 34.8, h))
+        body -= both(bore(1.01, LUG_START - 0.10, LUG_END + 0.10, h))
     return body.simplify(1e-6)
 
 
@@ -199,14 +267,31 @@ def rotated(body, m, angle):
     )
 
 
+def cam_lift(angle):
+    # Maximum projected tooth half-height, converted 1:1 by the 45° ramps.
+    # Only the portion facing the barrel can load the spring.
+    theta = np.deg2rad(angle)
+    return np.clip(
+        min(TOOTH_OUT, R) * np.sin(theta)
+        + TOOTH_HALF * abs(np.cos(theta))
+        - TRACK_HALF
+        - SEAT,
+        0,
+        LIFT,
+    )
+
+
 def flexed(body, lift):
     # Equivalent tip deflection, axial only. The cam stays normal to the shaft.
     def warp(p):
         q = p.copy()
-        x, y, z = p.T
-        t = np.clip((x + 18) / 15.8, 0, 1)
-        spring = (np.abs(y) >= 34.99) | (
-            (np.abs(y) >= 34.31) & (x >= -2.11) & (x <= -1.19) & (z > 0)
+        x, y, _ = p.T
+        t = np.clip((x - ROOT_X) / (-TOOTH_OUT - ROOT_X), 0, 1)
+        eps = 1e-6
+        spring = (np.abs(y) >= LEAF_Y - eps) | (
+            (np.abs(y) >= TIP_Y - eps)
+            & (x >= -TOOTH_OUT - eps)
+            & (x <= -TOOTH_IN + eps)
         )
         q[:, 1] += np.sign(y) * spring * lift * t * t * (3 - t) / 2
         return q
@@ -214,15 +299,19 @@ def flexed(body, lift):
     return body.warp_batch(warp) if lift else body
 
 
+def shaft(m):
+    return along_y(C.circle(0.875, 64), PIN_Y, EDGE, m.h)
+
+
 def axle(m):
-    return both(along_y(C.circle(0.875, 48), 28.75, 36.95, m.h))
+    return both(shaft(m))
 
 
-def test_pin():
-    # D section on the bed for adhesion, 1.7 mm circumscribed diameter.
-    return M.cylinder(8.2, 0.85, circular_segments=40).rotate((0, 90, 0)).translate(
-        (-4.1, 0, 0.68)
-    ) ^ box(-5, -2, 0, 5, 2, 2)
+def gauge_pin():
+    # D section on the bed for adhesion, 1.6 mm circumscribed diameter.
+    return M.cylinder(PIN_LENGTH, 0.80, circular_segments=40).rotate(
+        (0, 90, 0)
+    ).translate((-PIN_LENGTH / 2, 0, 0.64)) ^ box(-5, -2, 0, 5, 2, 2)
 
 
 def mesh(body):
@@ -251,4 +340,4 @@ if __name__ == "__main__":
     for m in A, B:
         for left in (True, False):
             save(half(m, left), STL / f"{m.name}_{'L' if left else 'R'}.stl")
-    save(test_pin(), STL / "pin.stl")
+    save(gauge_pin(), STL / "pin.stl")

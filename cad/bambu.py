@@ -124,6 +124,8 @@ def make(m, d, target):
         "layer_height": "0.1",
         "enable_arc_fitting": "0",
         "brim_type": "no_brim",
+        "elefant_foot_compensation": "0.15",
+        "seam_position": "back",
     }
     settings["different_settings_to_system"][0] = ";".join(
         sorted(k for k, v in changes.items() if settings[k] != v)

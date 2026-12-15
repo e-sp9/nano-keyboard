@@ -8,8 +8,33 @@ import numpy as np
 import pytest
 import trimesh
 from bambu import MODEL, PROD, PROJECT, SETTINGS, place
-from nano import LIFT, STL, A, B, axle, flexed, half, mesh, rotated
-from nano import test_pin as pin
+from nano import (
+    EDGE,
+    FOOT,
+    GRIP_WIDTH,
+    GRIP_Y,
+    LEAF_Y,
+    LIFT,
+    PIN_LENGTH,
+    PIN_Y,
+    ROOT_X,
+    STL,
+    STOP_Y,
+    TIP_Y,
+    TOOTH_IN,
+    TOOTH_OUT,
+    A,
+    B,
+    axle,
+    box,
+    cam_lift,
+    flexed,
+    gauge_pin,
+    half,
+    mesh,
+    rotated,
+    shaft,
+)
 from scipy.spatial import cKDTree
 
 
@@ -35,11 +60,13 @@ def same(a, b):
 
 def test_plate(pair):
     m, l, r = pair
-    data = [l, r, pin(), pin()]
+    data = [l, r, gauge_pin(), gauge_pin()]
     with ZipFile(PROJECT / f"{m.name}.3mf") as z:
         root = ET.fromstring(z.read(MODEL))
         settings = json.loads(z.read(SETTINGS))
         assert settings["enable_support"] == "0" and settings["layer_height"] == "0.1"
+        assert 0.12 <= float(settings["elefant_foot_compensation"]) <= 0.15
+        assert settings["seam_position"] == "back"
         components = {
             obj.get("id"): obj.find("{*}components/{*}component")
             for obj in root.findall("{*}resources/{*}object")
@@ -97,11 +124,49 @@ def test_layout(pair):
         close(x[6] - x[5], 17, 0.05)
         for u in x:
             p = l if u < 0 else r
-            close(p.ray_cast((u, y, 12), (u, y, 0))[0].position[2], m.h - 0.20)
+            close(p.ray_cast((u, y, 12), (u, y, 0))[0].position[2], m.h - 0.30)
     for x in cols:
         close(key_centers(l if x < 0 else r, (x, -40, z), (x, 40, z), 1), rows)
-    for p, u in ((l, -42.5), (r, 25.5)):
-        close(p.ray_cast((u, 3.6, 12), (u, 3.6, 0))[0].position[2], m.h - 0.04)
+    # All 48 sites are checked, so moving a bar to D or adding a third fails.
+    peaks = []
+    for u in cols:
+        for y in rows:
+            p = l if u < 0 else r
+            height = p.ray_cast((u, y - 4.9, 12), (u, y - 4.9, 0))[0].position[2]
+            if (abs(u), y) == (25.5, 8.5):
+                close(height, m.h - 0.10)
+                peaks.append(0.2 + 0.1 * round((height - 0.2) / 0.1))
+            else:
+                close(height, m.h - 0.30)
+    assert len(peaks) == 2 and 2 * m.h - sum(peaks) >= 0.15
+
+
+def test_cap_chamfers(pair):
+    m, l, r = pair
+    # Compare actual top sections after all booleans, including the lug seats.
+    shapes = []
+    for p, sign in ((l, -1), (r, 1)):
+        for ysign in [-1, 1]:
+            (cap,) = [
+                q
+                for q in p.slice(m.h - 0.300001).decompose()
+                if 190 < q.area() < 211
+                and sign * q.bounds()[0] > 0
+                and ysign * q.bounds()[1] > 0
+            ]
+            if sign < 0:
+                cap = cap.mirror((1, 0))
+            if ysign < 0:
+                cap = cap.mirror((0, 1))
+            (polygon,) = cap.to_polygons()
+            sides = np.roll(polygon, 1, axis=0) - polygon
+            diagonals = sides[(abs(sides[:, 0]) > 2) & (abs(sides[:, 1]) > 2)]
+            assert len(diagonals) == 1
+            close(*diagonals[0])
+            shapes.append(cap)
+    for cap in shapes[1:]:
+        close(cap.area(), shapes[0].area())
+        close((cap - shapes[0]).area() + (shapes[0] - cap).area(), 0)
 
 
 def test_dimensions_and_stops(pair):
@@ -127,14 +192,12 @@ def test_dimensions_and_stops(pair):
 
 def test_motion(pair):
     m, l, r = pair
-    # Follower width in the rotated cam frame. 45 degree ramps turn excess
-    # width into axial lift. Pocket half-flat = .20, seating clearance = .03.
+    # Also prove the suggested lateral insertion path at the flat stop.
+    for distance in np.arange(0, 5, 0.10):
+        close((l ^ r.translate((distance, 0, 0))).volume(), 0)
     worst = 0
     for angle in np.linspace(0, 180, 721):
-        theta = np.deg2rad(angle)
-        lift = np.clip(
-            2 * np.sin(theta) + 0.18 * abs(np.cos(theta)) - 0.20 - 0.03, 0, LIFT
-        )
+        lift = cam_lift(angle)
         moving = rotated(r, m, angle)
         leaf = flexed(l, lift)
         contact = leaf ^ moving
@@ -151,14 +214,68 @@ def test_motion(pair):
             for part in bite.decompose()
             if part.volume() > 1e-8
         )
-    close((l ^ rotated(r, m, 90)).volume(), 0.41472)
+    assert (l ^ rotated(r, m, 90)).volume() > 0.25
+    # A tip shorter by .10 must still engage. A taller tip must clear after
+    # extra spring travel. Crop to the crest to avoid moving the entire hinge.
+    crest = l ^ box(-TOOTH_OUT, TIP_Y - 0.01, m.h - 0.18, -TOOTH_IN, LEAF_Y, m.h + 0.18)
+    for offset in [-0.10, 0.10]:
+        cam = rotated(r, m, 90)
+        assert (crest.translate((0, offset, 0)) ^ cam).volume() > 0.001
+        moved = crest.translate((0, offset, 0))
+        close((moved.translate((0, LIFT - offset, 0)) ^ cam).volume(), 0)
+
+
+def test_leaf_and_stop(pair):
+    m, l, r = pair
+    close(FOOT, 0.38)
+    for p, sign in ((l, -1), (r, 1)):
+        for z in [0.01, 0.2, 0.38, 0.6, m.h - 1.7]:
+            x = p.ray_cast((0.5 * -sign, 0, z), (sign, 0, z))[0].position[0]
+            close(sign * x, max(0, FOOT - z))
+    for sign in [-1, 1]:
+        for x in [ROOT_X - 0.15, ROOT_X, ROOT_X + 0.15, -20, -5]:
+            y = l.ray_cast((x, sign * 38, 1), (x, sign * 33, 1))
+            thickness = abs(y[0].position[1] - y[1].position[1])
+            if x < ROOT_X:
+                assert thickness > 2  # root fillet adds material
+            else:
+                close(thickness, 2)
+        edges = l.ray_cast(
+            (-3, sign * (TIP_Y + 0.06), m.h), (0, sign * (TIP_Y + 0.06), m.h)
+        )
+        width = edges[1].position[0] - edges[0].position[0]
+        assert width >= 1.2
+        close(width, TOOTH_OUT - TOOTH_IN)
+    assert -ROOT_X - TOOTH_OUT >= 23 and 0.25 <= LIFT <= 0.30
+    assert EDGE - LEAF_Y == 2
+    # Nominal surface strain of a constant-section cantilever.
+    strain = 1.5 * 2 * LIFT / (ROOT_X + TOOTH_OUT) ** 2
+    assert strain < 0.0016
 
 
 def test_filament(pair):
     m, l, r = pair
-    for p in (l, r, flexed(l, LIFT)):
-        close((p ^ axle(m)).volume(), 0)
-    for p, y, d in [(l, 36, 2.05), (l, 29.8, 2.05), (r, 32, 1.95)]:
+    close(PIN_LENGTH, 5.85)
+    assert PIN_Y - STOP_Y >= 0.40
+    close((r ^ axle(m)).volume(), 0)
+    for sign in [-1, 1]:
+        pin = shaft(m) if sign > 0 else shaft(m).mirror((0, 1, 0))
+        wall = l.ray_cast((0, 29 * sign, m.h), (0, 38 * sign, m.h))
+        close([abs(q.position[1]) for q in wall], [30.0, 30.7])
+        # Ignore the intentional light press fit when checking the blind bottom.
+        seat = l ^ box(-3, sign * 31.5 - 1.55, m.h - 2, 3, sign * 31.5 + 1.55, m.h + 2)
+        for delta in [-0.40, 0, 0.40]:
+            close((seat ^ pin.translate((0, sign * delta, 0))).volume(), 0)
+        assert (seat ^ pin.translate((0, -0.50 * sign, 0))).volume() > 0.1
+        # The only contact with uncompressed filament is in the short land.
+        for travel in [0, LIFT]:
+            leaf = flexed(l, travel)
+            fit = leaf ^ pin.translate((0, sign * travel, 0))
+            assert 0 < fit.volume() < 0.01
+            for y in fit.bounding_box()[1::3]:
+                assert abs(abs(y) - GRIP_Y - travel) < 0.40
+            assert (leaf ^ pin.translate((0, sign * (travel + 0.5), 0))).volume() > 0
+    for p, y, d in [(l, GRIP_Y, GRIP_WIDTH), (l, 31.4, 2.05), (r, 33, 2.02)]:
         for s in [-1, 1]:
             for x in [-2, 2]:
                 close(
@@ -166,3 +283,4 @@ def test_filament(pair):
                     * 2,
                     d,
                 )
+    assert 1.60 < GRIP_WIDTH < 1.75

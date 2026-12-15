@@ -1,4 +1,4 @@
-"""Export both finishes from the self-contained design sketch with headless Chromium."""
+"""Export both finishes from the offline design sketch with headless Chromium."""
 
 import os
 from pathlib import Path
@@ -15,6 +15,10 @@ if __name__ == "__main__":
             viewport={"width": 960, "height": 1100}, device_scale_factor=2
         )
         page.goto((DOCS / "concept.html").as_uri())
+        page.evaluate("document.fonts.ready")
+        assert page.evaluate(
+            """Array.from(document.fonts).filter(f => f.status === 'loaded').length === 2"""
+        )
         for finish in ["silver", "charcoal"]:
             page.get_by_role("button", name=finish.upper(), exact=False).click()
             assert page.locator("#sheet").get_attribute("data-finish") == finish

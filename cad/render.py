@@ -7,7 +7,7 @@ from pathlib import Path
 
 import mitsuba as mi
 import numpy as np
-from nano import ROOT, A, B, axle, half, mesh, rotated, shell
+from nano import LIFT, PIN_LENGTH, ROOT, A, B, axle, half, mesh, rotated, shell
 from PIL import Image, ImageDraw, ImageFont
 
 mi.set_variant(
@@ -203,7 +203,9 @@ def closed():
 
 
 def hinge():
-    im = board(1550, "Hinge   /   180°", "B     ·     2 × 8.2 mm pins")
+    im = board(
+        1550, "Hinge   /   180°", f"B    ·    One {PIN_LENGTH:.2f} mm pin at each end"
+    )
     items = assembly(B)
     # Expose the shaft on one side of the joint without moving the mating faces.
     detail = [(items[0][0], SILVER), (items[1][0], REF), items[2]]
@@ -235,9 +237,15 @@ def hinge():
             74,
             c,
         )
-    draw.line((508, 1218, 508, 1420), fill="#ca6019", width=7)
+    draw.line((508, 1218, 508, 1402), fill="#ca6019", width=7)
     label(im, 76, 1480, "Faces meet at the centreline", 28)
-    label(im, 1030, 1480, "Leaf travel   0.36 mm     /     Pin diameter   1.75 mm", 28)
+    label(
+        im,
+        1030,
+        1480,
+        f"Leaf travel   {LIFT:.2f} mm     /     Pin diameter   1.75 mm",
+        28,
+    )
     save(im, "hinge")
 
 
