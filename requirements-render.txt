@@ -1,0 +1,4 @@
+-r requirements.txt
+pillow==13.0.0
+mitsuba==3.9.1
+playwright==1.66.0

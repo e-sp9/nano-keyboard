@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>nano — 4x12 Minimal Concept</title>
+<style>
+  @font-face {
+    font-family: 'Inter';
+    font-weight: 100 900;
+    src: url('fonts/inter-latin-wght-normal.woff2') format('woff2');
+  }
+  @font-face {
+    font-family: 'Roboto Mono';
+    font-weight: 400;
+    src: url('fonts/roboto-mono-latin-400-normal.woff2') format('woff2');
+  }
+  .note {
+    color: #555b5d;
+    font-size: 13px;
+    line-height: 1.7;
+    margin: 0 0 20px;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    color: var(--foreground, #171717);
+    font-family: 'Inter', var(--font-sans, -apple-system, BlinkMacSystemFont, sans-serif);
+    -webkit-font-smoothing: antialiased;
+  }
+  .sheet {
+    background: var(--card, #f7f7f6);
+    border: 1px solid var(--border, #e2e2e0);
+    border-radius: var(--radius, 8px);
+    padding: 18px 20px 20px;
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--border, #e2e2e0);
+    flex-wrap: wrap;
+  }
+  .title-group { flex-wrap: wrap;
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .prod-name {
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    font-size: 15px;
+    letter-spacing: -0.02em;
+  }
+  .prod-spec {
+    font-family: 'Roboto Mono', var(--font-mono, monospace);
+    font-size: 11.5px;
+    color: var(--muted-foreground, #737373);
+    letter-spacing: 0.04em;
+  }
+  .controls {
+    display: flex;
+    gap: 6px;
+  }
+  .finish-btn {
+    font-family: 'Roboto Mono', var(--font-mono, monospace);
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    padding: 4px 10px;
+    border-radius: 4px;
+    border: 1px solid var(--border, #d4d4d2);
+    background: var(--background, #ffffff);
+    color: var(--muted-foreground, #737373);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .finish-btn.active {
+    background: var(--foreground, #171717);
+    color: var(--background, #ffffff);
+    border-color: var(--foreground, #171717);
+  }
+  .section-label { gap: 6px; flex-wrap: wrap;
+    font-family: 'Roboto Mono', var(--font-mono, monospace);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: var(--muted-foreground, #737373);
+    margin: 0 0 8px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .canvas-wrap {
+    width: 100%;
+    margin-bottom: 18px;
+  }
+  .canvas-wrap:last-child {
+    margin-bottom: 0;
+  }
+  svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  .spec-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border, #e2e2e0);
+    font-family: 'Roboto Mono', var(--font-mono, monospace);
+  }
+  .spec-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .spec-k {
+    font-size: 10px;
+    color: var(--muted-foreground, #737373);
+    letter-spacing: 0.05em;
+  }
+  .spec-v {
+    font-size: 12px;
+    color: var(--foreground, #171717);
+  }
+  @media (max-width: 520px) {
+    .sheet { padding: 14px; }
+    .spec-strip { grid-template-columns: 1fr; gap: 8px; }
+  }
+</style>
+</head>
+<body>
+<div class="sheet" id="sheet" data-finish="silver">
+  <div class="topbar">
+    <div class="title-group">
+      <span class="prod-name">nano</span>
+      <span class="prod-spec">4×12 ORTHOLINEAR / 17MM PITCH / 180° FLAT LOCK</span>
+    </div>
+    <div class="controls">
+      <button class="finish-btn active" type="button" onclick="setFinish('silver', this)">SILVER ANODIZED</button>
+      <button class="finish-btn" type="button" onclick="setFinish('charcoal', this)">CHARCOAL ANODIZED</button>
+    </div>
+  </div>
+
+  <p class="note">この図はアルミ削り出しの筐体にヒンジと磁石を内蔵する初期案です。3Dプリント用の試作は、前後の軸受けにフィラメントを1本ずつ通す1軸式です。軸受けが上面に出て、樹脂の板ばねで開閉位置を保ちます。</p>
+
+  <div class="canvas-wrap">
+    <div class="section-label">
+      <span>01 / OPEN 180° — TOP &amp; SIDE PROFILE (RELATIVE SCALE)</span>
+      <span>211 × 74 × 5.8 MM</span>
+    </div>
+    <svg role="img" aria-label="4行12列のキー配置と側面" id="svg-open" viewBox="0 0 680 310" xmlns="http://www.w3.org/2000/svg"></svg>
+  </div>
+
+  <div class="canvas-wrap">
+    <div class="section-label">
+      <span>02 / FOLDED (KEYS INWARD) — POCKET SCALE VS REFERENCE BLOCK</span>
+      <span>105.5 × 74 × 12.0 MM</span>
+    </div>
+    <svg role="img" aria-label="折りたたみ時と比較用ブロックの寸法" id="svg-folded" viewBox="0 0 680 250" xmlns="http://www.w3.org/2000/svg"></svg>
+  </div>
+
+  <div class="spec-strip">
+    <div class="spec-item">
+      <span class="spec-k">SWITCH &amp; PITCH</span>
+      <span class="spec-v">Kailh PG1316S / All 1U (17mm)</span>
+    </div>
+    <div class="spec-item">
+      <span class="spec-k">HINGE &amp; POWER</span>
+      <span class="spec-v">180° Magnet Lock / Hall Auto-ON</span>
+    </div>
+    <div class="spec-item">
+      <span class="spec-k">CHASSIS &amp; RF</span>
+      <span class="spec-v">Bead-blasted Al + Polymer RF Window</span>
+    </div>
+  </div>
+</div>
+
+<script>
+const PALETTES = {
+  silver: {
+    bodyFill: '#dcdede',
+    bodyStroke: '#a3a7ab',
+    chamferStroke: '#f4f5f6',
+    capFill: '#f7f7f8',
+    capModFill: '#eceeef',
+    capStroke: '#b8bcbf',
+    capText: '#3a3d40',
+    seam: '#9aa0a6',
+    rfBand: '#c4c7ca',
+    logo: '#6e7378'
+  },
+  charcoal: {
+    bodyFill: '#242628',
+    bodyStroke: '#111214',
+    chamferStroke: '#3b3e42',
+    capFill: '#1a1b1d',
+    capModFill: '#151618',
+    capStroke: '#34373b',
+    capText: '#a9afb5',
+    seam: '#0d0e10',
+    rfBand: '#3a3d42',
+    logo: '#7e848a'
+  }
+};
+
+const KEYS = [
+  ['Esc','Q','W','E','R','T', 'Y','U','I','O','P','Bksp'],
+  ['Tab','A','S','D','F','G', 'H','J','K','L','-','Ent'],
+  ['Sft','Z','X','C','V','B', 'N','M',',','.','/','Sft'],
+  ['Ctl','Opt','Cmd','英数','Lwr','Spc', 'Spc','Rse','かな','←','↓↑','→']
+];
+
+const SCALE = 2.75; // 2.75 SVG units per mm
+
+function getMutedColor() {
+  return getComputedStyle(document.documentElement).getPropertyValue('--muted-foreground').trim() || '#737373';
+}
+
+function render(finish) {
+  const p = PALETTES[finish];
+  const dimColor = getMutedColor();
+
+  // --- 01: OPEN VIEW ---
+  const openW = 211 * SCALE;   // 580.25
+  const openH = 74 * SCALE;    // 203.5
+  const ox = (680 - openW) / 2;
+  const oy = 24;
+  const pitch = 17 * SCALE;
+  const capSize = 15.6 * SCALE;
+  const marginX = (211 - (12 * 17)) / 2 * SCALE; // 3.5mm
+  const marginY = (74 - (4 * 17)) / 2 * SCALE;   // 3.0mm
+  const midX = ox + openW / 2;
+
+  let s1 = '';
+  // Dimension line top
+  s1 += `<line x1="${ox}" y1="${oy - 10}" x2="${ox + openW}" y2="${oy - 10}" stroke="${dimColor}" stroke-width="0.8"/>`;
+  s1 += `<line x1="${ox}" y1="${oy - 14}" x2="${ox}" y2="${oy - 6}" stroke="${dimColor}" stroke-width="0.8"/>`;
+  s1 += `<line x1="${ox + openW}" y1="${oy - 14}" x2="${ox + openW}" y2="${oy - 6}" stroke="${dimColor}" stroke-width="0.8"/>`;
+  s1 += `<text x="${midX}" y="${oy - 13}" text-anchor="middle" fill="${dimColor}" font-family="Roboto Mono, monospace" font-size="10">211 mm (204 mm + 2 × 3.5 mm)</text>`;
+
+  // Main Aluminum Unibody Rectangle (2 halves locked flush)
+  s1 += `<rect x="${ox}" y="${oy}" width="${openW}" height="${openH}" rx="7" fill="${p.bodyFill}" stroke="${p.bodyStroke}" stroke-width="1.2"/>`;
+  s1 += `<rect x="${ox + 1.2}" y="${oy + 1.2}" width="${openW - 2.4}" height="${openH - 2.4}" rx="6" fill="none" stroke="${p.chamferStroke}" stroke-width="0.8" opacity="0.8"/>`;
+
+  // Flush center seam (minimal hairline, hidden internal hinge pins top & bottom)
+  s1 += `<line x1="${midX}" y1="${oy + 1}" x2="${midX}" y2="${oy + openH - 1}" stroke="${p.seam}" stroke-width="1"/>`;
+
+  // Keys 4x12
+  for (let r = 0; r < 4; r++) {
+    for (let c = 0; c < 12; c++) {
+      const label = KEYS[r][c];
+      const isMod = (r === 3 || c === 0 || c === 11);
+      const kx = ox + marginX + c * pitch + (pitch - capSize) / 2;
+      const ky = oy + marginY + r * pitch + (pitch - capSize) / 2;
+      const fill = isMod ? p.capModFill : p.capFill;
+      const fontSize = label.length > 2 ? 9.5 : 11;
+      s1 += `<rect x="${kx.toFixed(3)}" y="${ky.toFixed(3)}" width="${capSize.toFixed(3)}" height="${capSize.toFixed(3)}" rx="2.5" fill="${fill}" stroke="${p.capStroke}" stroke-width="0.9"/>`;
+      s1 += `<text x="${(kx + capSize / 2).toFixed(3)}" y="${(ky + capSize / 2 + 3.5).toFixed(3)}" text-anchor="middle" fill="${p.capText}" font-family="Inter, sans-serif" font-weight="500" font-size="${fontSize}">${label}</text>`;
+    }
+  }
+
+  // Side profile (5.8mm thinness)
+  const sideY = oy + openH + 34;
+  const sideH = 5.8 * SCALE; // ~16px
+  s1 += `<rect x="${ox}" y="${sideY}" width="${openW}" height="${sideH}" rx="2.5" fill="${p.bodyFill}" stroke="${p.bodyStroke}" stroke-width="1.1"/>`;
+  s1 += `<line x1="${midX}" y1="${sideY}" x2="${midX}" y2="${sideY + sideH}" stroke="${p.seam}" stroke-width="1.1"/>`;
+  // Tiny keycap protrusion hint (0.6mm above bezel)
+  for (let c = 0; c < 12; c++) {
+    const kx = ox + marginX + c * pitch + (pitch - capSize) / 2;
+    s1 += `<rect x="${kx.toFixed(3)}" y="${(sideY - 1.8).toFixed(3)}" width="${capSize.toFixed(3)}" height="1.8" rx="0.6" fill="${p.capFill}" stroke="${p.capStroke}" stroke-width="0.6"/>`;
+  }
+  s1 += `<text x="${ox + openW + 8}" y="${sideY + sideH - 3}" fill="${dimColor}" font-family="Roboto Mono, monospace" font-size="10">5.8 mm</text>`;
+  s1 += `<text x="${ox}" y="${sideY + sideH + 16}" fill="${dimColor}" font-family="Roboto Mono, monospace" font-size="10">SIDE PROFILE — FLUSH 180° MAGNETIC SEAM (NO SPINE BULGE)</text>`;
+
+  document.getElementById('svg-open').innerHTML = s1;
+
+  // --- 02: FOLDED VS REFERENCE (Exact 1:1 scale between nano & reference) ---
+  const S2 = 1.95; // 1.95 SVG units per mm
+  const f2W = 105.5 * S2; // 205.7
+  const f2H = 74 * S2;    // 144.3
+  const f2X = 24;
+  const f2Y = 36;
+
+  const stX = f2X + f2W + 18;
+  const h2T = 5.8 * S2;   // 11.3
+  const g2T = 0.4 * S2;
+
+  const z2X = stX + h2T * 2 + g2T + 42;
+  const z2W = 158 * S2;   // 308.1
+  const z2H = 68 * S2;    // 132.6
+  const z2Y = f2Y + (f2H - z2H) / 2;
+  const z2T = 12.1 * S2;  // 23.6
+
+  let s2 = '';
+  // Folded nano (1:1 with reference)
+  s2 += `<text x="${f2X + f2W / 2}" y="${f2Y - 10}" text-anchor="middle" fill="${dimColor}" font-family="Roboto Mono, monospace" font-size="10">nano FOLDED (105.5 × 74 mm)</text>`;
+  s2 += `<rect x="${f2X}" y="${f2Y}" width="${f2W}" height="${f2H}" rx="5.5" fill="${p.bodyFill}" stroke="${p.bodyStroke}" stroke-width="1.2"/>`;
+  s2 += `<rect x="${f2X + 1}" y="${f2Y + 1}" width="${f2W - 2}" height="${f2H - 2}" rx="4.5" fill="none" stroke="${p.chamferStroke}" stroke-width="0.7" opacity="0.8"/>`;
+  s2 += `<rect x="${f2X + f2W - 11}" y="${f2Y + 1.2}" width="2.8" height="${f2H - 2.4}" fill="${p.rfBand}"/>`;
+  s2 += `<text x="${f2X + 14}" y="${f2Y + f2H - 13}" fill="${p.logo}" font-family="Inter, sans-serif" font-weight="500" font-size="12" letter-spacing="-0.02em">nano</text>`;
+
+  // Side thickness of folded nano (12.0mm)
+  s2 += `<rect x="${stX}" y="${f2Y}" width="${h2T}" height="${f2H}" rx="2" fill="${p.bodyFill}" stroke="${p.bodyStroke}" stroke-width="1"/>`;
+  s2 += `<rect x="${stX + h2T + g2T}" y="${f2Y}" width="${h2T}" height="${f2H}" rx="2" fill="${p.bodyFill}" stroke="${p.bodyStroke}" stroke-width="1"/>`;
+  s2 += `<text x="${stX + h2T}" y="${f2Y + f2H + 16}" text-anchor="middle" fill="${dimColor}" font-family="Roboto Mono, monospace" font-size="10">12.0mm</text>`;
+
+  // reference Closed outline (exact same 1.95 px/mm scale)
+  s2 += `<text x="${z2X + z2W / 2}" y="${f2Y - 10}" text-anchor="middle" fill="${dimColor}" font-family="Roboto Mono, monospace" font-size="10">REFERENCE BLOCK (158 × 68 mm — SAME SCALE)</text>`;
+  s2 += `<rect x="${z2X}" y="${z2Y}" width="${z2W}" height="${z2H}" rx="8" fill="none" stroke="${dimColor}" stroke-width="1.2" stroke-dasharray="4 3"/>`;
+  s2 += `<text x="${z2X + z2W / 2}" y="${z2Y + z2H / 2 + 4}" text-anchor="middle" fill="${dimColor}" font-family="Roboto Mono, monospace" font-size="10.5">~2/3 LENGTH OF REFERENCE BLOCK</text>`;
+
+  // reference exact 1:1 thickness bar below (12.1mm)
+  const barY = f2Y + f2H + 12;
+  s2 += `<rect x="${z2X}" y="${barY}" width="${z2W}" height="${z2T}" rx="3" fill="none" stroke="${dimColor}" stroke-width="1" stroke-dasharray="3 3" opacity="0.75"/>`;
+  s2 += `<text x="${z2X}" y="${barY + z2T + 14}" fill="${dimColor}" font-family="Roboto Mono, monospace" font-size="10">SIDE THICKNESS: nano 12.0 mm ≈ REFERENCE (12.1 mm)</text>`;
+
+  document.getElementById('svg-folded').innerHTML = s2;
+}
+
+function setFinish(finish, btn) {
+  document.getElementById('sheet').dataset.finish = finish;
+  document.querySelectorAll('.finish-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  render(finish);
+}
+
+render('silver');
+</script>
+</body>
+</html>
