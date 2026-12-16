@@ -170,8 +170,11 @@ def arrange_project(source, target, label, positions, colour=None, overrides=Non
     build[:] = []
     plate = config.find("plate")
     plate[:] = [a for a in plate if not a.get("key").endswith("_file")]
+    # CLI metadata can arrive out of order. Model IDs follow the input meshes.
+    objects = sorted(config.findall("object"), key=lambda obj: int(obj.attrib["id"]))
+    config[:] = objects + [node for node in config if node.tag != "object"]
     ids = {}
-    for obj in config.findall("object"):
+    for obj in objects:
         name = Path(obj.find("metadata[@key='name']").get("value")).stem
         ids[name] = obj.get("id")
         obj.find("part").set("uuid", str(uuid.uuid5(uuid.NAMESPACE_URL, name)))

@@ -189,21 +189,12 @@ def compare(f):
             )
 
 
-def check_projects(f, out, verify, compare_settings):
-    projects = []
-    for name, items in t.layouts(f).items():
-        folder = WORK / name
-        folder.mkdir(exist_ok=True, parents=True)
-        path = out / f"step2_{name}.3mf"
-        if not verify:
-            build(folder, name, items, path)
-        projects.append((folder, path, items))
+def check_projects(f, projects, compare_settings):
     print("finished assembly: peak interference, cap gap", check(f), flush=True)
     for folder, path, items in projects:
         inspect_plate(folder.name, items, *inspect(folder, path, items), f)
     if compare_settings:
         compare(f)
-    return [path for _, path, _ in projects]
 
 
 def main():
@@ -220,26 +211,38 @@ def main():
         sep="\n",
         flush=True,
     )
-    if args.verify:
-        check_projects(f, args.out, True, args.compare)
-        return
-
-    args.out.mkdir(exist_ok=True, parents=True)
     out = args.out
-    if out.resolve() == bambu.PROJECT.resolve():
+    if not args.verify:
+        out.mkdir(exist_ok=True, parents=True)
+    if not args.verify and out.resolve() == bambu.PROJECT.resolve():
         # Keep the entire previous release until all three new plates pass.
         WORK.mkdir(exist_ok=True, parents=True)
         out = Path(mkdtemp(prefix="unverified-", dir=WORK))
+    projects = []
     try:
-        checked = check_projects(f, out, False, args.compare)
+        for name, items in t.layouts(f).items():
+            folder = WORK / name
+            folder.mkdir(exist_ok=True, parents=True)
+            path = out / f"step2_{name}.3mf"
+            if not args.verify:
+                build(folder, name, items, path)
+            projects.append((folder, path, items))
+        check_projects(f, projects, args.compare)
     except (Exception, KeyboardInterrupt, SystemExit):
-        print(
-            f"検査が完了していません。今回 {out} に保存した 3MF は未検証です。印刷しないでください。",
-            file=sys.stderr,
-        )
+        if args.verify:
+            raise
+        if projects:
+            print(
+                f"検査が完了していません。今回 {out} に保存した {len(projects)} 枚の 3MF は未検証です。印刷しないでください。",
+                file=sys.stderr,
+            )
+        else:
+            print("今回は 3MF を 1 枚も保存できませんでした。", file=sys.stderr)
+            if out != args.out and not any(out.iterdir()):
+                out.rmdir()
         raise
     if out != args.out:
-        for path in checked:
+        for _, path, _ in projects:
             path.replace(args.out / path.name)
         out.rmdir()
 

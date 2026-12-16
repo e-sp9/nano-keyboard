@@ -4,6 +4,8 @@ import json
 import subprocess
 import sys
 from dataclasses import asdict, replace
+from xml.etree import ElementTree as ET
+from zipfile import ZipFile
 
 import bambu
 import numpy as np
@@ -169,6 +171,26 @@ def test_archives():
         printer.check_archive(bambu.PROJECT / f"step2_{name}.3mf", items)
 
 
+def test_shuffled_cli_metadata(tmp_path):
+    # Reproduce an out-of-order CLI export before plate instances are added.
+    source, target = tmp_path / "raw.3mf", tmp_path / "fit.3mf"
+    with ZipFile(bambu.PROJECT / "step2_fit.3mf") as ref, ZipFile(source, "w") as raw:
+        expected = ref.read(bambu.CONFIG)
+        config = ET.fromstring(expected)
+        plate = config.find("plate")
+        plate[:] = plate.findall("metadata")
+        objects = config.findall("object")
+        config[: len(objects)] = reversed(objects)
+        raw.writestr(bambu.CONFIG, ET.tostring(config))
+        for name in (bambu.MODEL, bambu.SETTINGS, "_rels/.rels"):
+            raw.writestr(name, ref.read(name))
+    items = t.layouts(t.read())["fit"]
+    positions = [(key, x, y) for key, (_, x, y) in items.items()]
+    bambu.arrange_project(source, target, "fit", positions)
+    with ZipFile(target) as project:
+        assert project.read(bambu.CONFIG) == expected
+
+
 def test_path_failures():
     from step2_paths import floating, paths
 
@@ -274,8 +296,13 @@ def test_log_filter(capsys):
 
 
 @pytest.mark.parametrize("release", [False, True])
-def test_projects_survive_failed_check(monkeypatch, tmp_path, capsys, release):
+@pytest.mark.parametrize("saved", [0, 1, 3])
+def test_projects_survive_failed_check(monkeypatch, tmp_path, capsys, release, saved):
+    names = ("fit", "dummy", "case")
+
     def save(folder, name, items, path):
+        if names.index(name) == saved:
+            raise SystemExit("timeout")
         path.write_text(name)
 
     def reject(f):
@@ -283,24 +310,33 @@ def test_projects_survive_failed_check(monkeypatch, tmp_path, capsys, release):
 
     out = tmp_path / "3mf"
     out.mkdir()
-    for name in ("fit", "dummy", "case"):
+    for name in names:
         (out / f"step2_{name}.3mf").write_text("previous")
+        (tmp_path / f"step2_{name}.3mf").write_text("stale")
     monkeypatch.setattr(bambu, "PROJECT", out)
     monkeypatch.setattr(printer, "WORK", tmp_path / "work")
     monkeypatch.setattr(printer, "build", save)
     monkeypatch.setattr(printer, "check", reject)
     args = [] if release else ["--out", str(tmp_path)]
     monkeypatch.setattr(sys, "argv", ["step2_print.py", *args])
-    with pytest.raises(AssertionError, match="interference"):
+    error = (AssertionError, "interference") if saved == 3 else (SystemExit, "timeout")
+    with pytest.raises(error[0], match=error[1]):
         printer.main()
+    message = capsys.readouterr().err
+    for name in names:
+        assert (out / f"step2_{name}.3mf").read_text() == "previous"
+    if not saved:
+        assert "1 枚も保存できませんでした" in message
+        assert "未検証" not in message and str(tmp_path) not in message
+        assert not list(printer.WORK.glob("unverified-*"))
+        return
     retained = tmp_path
     if release:
         (retained,) = printer.WORK.glob("unverified-*")
-    message = capsys.readouterr().err
     assert "未検証" in message and str(retained) in message
-    for name in ("fit", "dummy", "case"):
+    assert f"{saved} 枚" in message
+    for name in names[:saved]:
         assert (retained / f"step2_{name}.3mf").read_text() == name
-        assert (out / f"step2_{name}.3mf").read_text() == "previous"
 
 
 @pytest.mark.parametrize("outcome", ["retry", "timeout", "failure"])
