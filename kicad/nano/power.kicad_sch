@@ -1253,7 +1253,7 @@
 (symbol (lib_id "nano:SW_SPDT") (at 101.6 233.68 0) (unit 1) (body_style 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "a9cd6b70-2150-5829-956c-a7cf07b3a836")
 (property "Reference" "SW26" (at 95.25 227.33 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 (property "Value" "MSK12C02" (at 107.315 240.03 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
-(property "Footprint" "Button_Switch_SMD:SW_SPDT_Shouhan_MSK12C02" (at 101.6 233.68 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+(property "Footprint" "nano:SW_SPDT_Shouhan_MSK12C02_Edge" (at 101.6 233.68 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 (property "Datasheet" "https://www.lcsc.com/product-detail/C431540.html" (at 101.6 233.68 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 (property "Description" "手動の電源スライドスイッチ、SPDT" (at 101.6 233.68 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 (property "MPN" "MSK12C02" (at 101.6 233.68 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))

@@ -1,6 +1,30 @@
 {
   "board": {
-    "design_settings": {}
+    "design_settings": {
+      "rules": {
+        "min_copper_edge_clearance": 0.2,
+        "min_clearance": 0.1,
+        "min_hole_clearance": 0.2,
+        "min_track_width": 0.1,
+        "min_via_diameter": 0.45,
+        "min_via_annular_width": 0.1,
+        "min_through_hole_diameter": 0.2,
+        "min_hole_to_hole": 0.2,
+        "min_silk_clearance": 0.18,
+        "min_text_height": 1,
+        "min_text_thickness": 0.15
+      },
+      "drc_exclusions": [
+        [
+          "npth_inside_courtyard|99300000|22750000|d70fc7dc-360f-5950-b63e-04a5ecb0461a|005849eb-8f74-5648-b8ee-66e9073dc2df",
+          "SW24 locating boss ends at least 0.20 mm inside the board. See HANDOVER_A2."
+        ],
+        [
+          "lib_footprint_mismatch|98450000|24500000|005849eb-8f74-5648-b8ee-66e9073dc2df|00000000-0000-0000-0000-000000000000",
+          "U1: omit four silkscreen strokes crossing the routed edge. Copper unchanged."
+        ]
+      ]
+    }
   },
   "erc": {
     "erc_exclusions": [],
@@ -20,15 +44,137 @@
     "classes": [
       {
         "name": "Default",
-        "clearance": 0.13,
-        "track_width": 0.15,
-        "via_diameter": 0.5,
-        "via_drill": 0.3
+        "clearance": 0.11,
+        "track_width": 0.13,
+        "via_diameter": 0.45,
+        "via_drill": 0.2
+      },
+      {
+        "name": "Battery",
+        "clearance": 0.11,
+        "track_width": 0.5,
+        "via_diameter": 0.45,
+        "via_drill": 0.2
+      },
+      {
+        "name": "Rail",
+        "clearance": 0.11,
+        "track_width": 0.3,
+        "via_diameter": 0.45,
+        "via_drill": 0.2
+      },
+      {
+        "name": "Sensitive",
+        "clearance": 0.11,
+        "track_width": 0.13,
+        "via_diameter": 0.45,
+        "via_drill": 0.2
+      },
+      {
+        "name": "USB",
+        "clearance": 0.11,
+        "track_width": 0.1356,
+        "via_diameter": 0.45,
+        "via_drill": 0.2
       }
     ],
     "meta": {
       "version": 4
-    }
+    },
+    "netclass_patterns": [
+      {
+        "netclass": "Battery",
+        "pattern": "/power/BAT_F"
+      },
+      {
+        "netclass": "Battery",
+        "pattern": "/power/BAT_P"
+      },
+      {
+        "netclass": "Battery",
+        "pattern": "/power/BAT_S"
+      },
+      {
+        "netclass": "Battery",
+        "pattern": "/power/VBAT_SW"
+      },
+      {
+        "netclass": "Battery",
+        "pattern": "VBAT"
+      },
+      {
+        "netclass": "Rail",
+        "pattern": "/power/VSW"
+      },
+      {
+        "netclass": "Rail",
+        "pattern": "VBUS"
+      },
+      {
+        "netclass": "Rail",
+        "pattern": "VBUS_NRF"
+      },
+      {
+        "netclass": "Rail",
+        "pattern": "VDD"
+      },
+      {
+        "netclass": "Sensitive",
+        "pattern": "/mcu/XL1"
+      },
+      {
+        "netclass": "Sensitive",
+        "pattern": "/mcu/XL2"
+      },
+      {
+        "netclass": "Sensitive",
+        "pattern": "/power/EN"
+      },
+      {
+        "netclass": "Sensitive",
+        "pattern": "/power/EN_HALL"
+      },
+      {
+        "netclass": "Sensitive",
+        "pattern": "/power/ISET"
+      },
+      {
+        "netclass": "Sensitive",
+        "pattern": "/power/REV_DET"
+      },
+      {
+        "netclass": "Sensitive",
+        "pattern": "/power/TS"
+      },
+      {
+        "netclass": "Sensitive",
+        "pattern": "VBAT_SENSE"
+      },
+      {
+        "netclass": "USB",
+        "pattern": "/power/USB_DM_CONN"
+      },
+      {
+        "netclass": "USB",
+        "pattern": "/power/USB_DP_CONN"
+      },
+      {
+        "netclass": "USB",
+        "pattern": "USB_DM"
+      },
+      {
+        "netclass": "USB",
+        "pattern": "USB_DM_ESD"
+      },
+      {
+        "netclass": "USB",
+        "pattern": "USB_DP"
+      },
+      {
+        "netclass": "USB",
+        "pattern": "USB_DP_ESD"
+      }
+    ]
   },
   "schematic": {
     "legacy_lib_dir": "",

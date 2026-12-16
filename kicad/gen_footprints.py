@@ -1,16 +1,21 @@
 # SPDX-License-Identifier: MIT
-"""Generate draft footprints for the parts KiCad's standard libraries lack.
+"""Generate the five project footprints and the local SW26 variant.
 
-Dimensions are copied from the manufacturer drawings named in each footprint.
-They are drafts: the layout step (A2) verifies every number against the
-drawing before use. Footprints are drawn as seen from the mounting side.
+See pcb/HANDOVER_A2.md for sources and the two edge-clearance trims.
+Footprints are drawn as seen from the mounting side.
 
     python kicad/gen_footprints.py
 """
 
 import itertools
+import os
+import re
+import sys
 import uuid
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pcb"))
+from netlist import kicad_cli
 
 OUT = Path(__file__).resolve().parent / "lib" / "nano.pretty"
 NS = uuid.UUID("6e616e6f-6670-4472-a166-742d6c616e64")
@@ -107,13 +112,13 @@ def pg1316s():
         npth(n, 0, 5.8, -2.75, 1.24),
         npth(n, 1, -5.8, 2.75, 1.04),
         *box(n, "fab", "F.Fab", -6.75, -6.5, 6.75, 6.5),
-        *box(n, "crt", "F.CrtYd", -8.15, -8.15, 8.15, 8.15, 0.05),
+        *box(n, "crt", "F.CrtYd", -7.5, -7.15, 7.5, 7.15, 0.05),
     ]
     return n, footprint(
         n,
         "Kailh PG1316S key switch. Lands 4x 2.0x2.0 at (6.35, 6.00), 2x 1.55x2.00 "
         "at (2.50, 2.65), locating holes 1.20 and 1.00 +0.05/0. Courtyard is the "
-        "16.30 keycap. No holes in the lands.",
+        "board-level frame and lands. No holes in the lands.",
         "https://www.kailhswitch.com/uploads/15927/files/CPG1316S01D02-data-sheet.pdf",
         "smd",
         body,
@@ -143,7 +148,7 @@ def usb_c():
         "B1": 3.075,
         "A12": 3.325,
     }
-    body = [smd(n, k, "rect", x, -7.3, 0.3, 1.0) for k, x in leads.items()]
+    body = [smd(n, k, "rect", x, -7.35, 0.3, 0.9) for k, x in leads.items()]
     i = 0
     for x in (-5.62, 5.62):
         for y, length in ((-2.1, 1.8), (-6.1, 1.4)):
@@ -151,11 +156,11 @@ def usb_c():
             i += 1
     body += box(n, "cut", "Dwgs.User", -4.62, -6.7, 4.62, 0)
     body += box(n, "fab", "F.Fab", -4.47, -6.5, 4.47, 0)
-    body += box(n, "crt", "F.CrtYd", -6.5, -8.1, 6.5, 0.5, 0.05)
+    body += box(n, "crt", "F.CrtYd", -6.5, -7.95, 6.5, 0.5, 0.05)
     return n, footprint(
         n,
         "USB Type-C receptacle sunk 0.80 into the board. Origin on the board edge, "
-        "mouth toward +Y. Cut-out 9.24 x 6.70 on Dwgs.User. Leads at 6.80 to 7.80 "
+        "mouth toward +Y. Cut-out 9.24 x 6.70 on Dwgs.User. Leads at 6.90 to 7.80 "
         "from the edge, slots 0.60 x 1.80 at 2.10 and 0.60 x 1.40 at 6.10, rows "
         "11.24 apart. Recommended board thickness is 0.80.",
         "https://datasheet.lcsc.com/datasheet/pdf/a7b245053bc71f176d30e4c6f44292bc.pdf",
@@ -195,14 +200,14 @@ def swd_pads():
         for i in range(5)
     ]
     # pin 1 mark: a triangle beside pad 1 that points at it, on silk and on the fab layer
-    tip, back, half, y1 = -0.95, -1.75, 0.45, -5.08
-    mark = [(tip, y1), (back, y1 - half), (back, y1 + half), (tip, y1)]
-    for layer in ("F.SilkS", "F.Fab"):
+    tip, y1 = -0.95, -5.08
+    for layer, back, half in [("F.SilkS", -1.35, 0.21), ("F.Fab", -1.75, 0.45)]:
+        mark = [(tip, y1), (back, y1 - half), (back, y1 + half), (tip, y1)]
         body += [
             line(n, f"pin1{layer}{i}", layer, *p, *q, 0.12)
             for i, (p, q) in enumerate(itertools.pairwise(mark))
         ]
-    body += box(n, "crt", "F.CrtYd", -1.95, -6, 0.9, 6, 0.05)
+    body += box(n, "crt", "F.CrtYd", -0.85, -6, 0.85, 6, 0.05)
     return n, footprint(
         n,
         "Five probe pads 1.3 at 2.54 pitch for the back side. 1 SWDIO, 2 SWDCLK, "
@@ -232,9 +237,30 @@ def hole():
     )
 
 
+def slide():
+    """KiCad 10.0.8 library, CC BY-SA 4.0 with the KiCad exception."""
+    name = "SW_SPDT_Shouhan_MSK12C02"
+    if "KICAD10_FOOTPRINT_DIR" in os.environ:
+        root = Path(os.environ["KICAD10_FOOTPRINT_DIR"])
+    else:
+        lib = (
+            "SharedSupport/footprints"
+            if sys.platform == "darwin"
+            else "share/kicad/footprints"
+        )
+        root = Path(kicad_cli()).resolve().parents[1] / lib
+    src = (root / "Button_Switch_SMD.pretty" / (name + ".kicad_mod")).read_text()
+    pattern = r'(\(pad "SH" smd roundrect\s+\(at -?3.675 )1.1\)(\s+\(size 1.05 )0.7\)'
+    modified, count = re.subn(pattern, r"\g<1>1.075)\g<2>0.65)", src)
+    assert count == 2
+    return name + "_Edge", modified.replace(
+        '"' + name + '"', '"' + name + '_Edge"'
+    ).rstrip()
+
+
 def build():
     """Every footprint as {path: text}."""
-    made = [make() for make in (pg1316s, usb_c, bat_pads, swd_pads, hole)]
+    made = [make() for make in (pg1316s, usb_c, bat_pads, swd_pads, hole, slide)]
     return {OUT / f"{name}.kicad_mod": body + "\n" for name, body in made}
 
 
