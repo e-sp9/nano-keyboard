@@ -2,7 +2,9 @@
 
 import argparse
 import json
+import sys
 from pathlib import Path
+from tempfile import mkdtemp
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
@@ -187,6 +189,23 @@ def compare(f):
             )
 
 
+def check_projects(f, out, verify, compare_settings):
+    projects = []
+    for name, items in t.layouts(f).items():
+        folder = WORK / name
+        folder.mkdir(exist_ok=True, parents=True)
+        path = out / f"step2_{name}.3mf"
+        if not verify:
+            build(folder, name, items, path)
+        projects.append((folder, path, items))
+    print("finished assembly: peak interference, cap gap", check(f), flush=True)
+    for folder, path, items in projects:
+        inspect_plate(folder.name, items, *inspect(folder, path, items), f)
+    if compare_settings:
+        compare(f)
+    return [path for _, path, _ in projects]
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--fit", type=Path, default=t.INPUT)
@@ -197,22 +216,32 @@ def main():
     f = t.read(args.fit)
     print(
         f"PCB seat {f.nominal.base:.4f} -> {f.stack.base:.2f} mm, uplift {f.stack.base - f.nominal.base:+.4f}, Stack({f.cell}, extra={f.stack.extra:.2f}), printed rim {f.stack.h:.2f}",
+        f"closed incl. feet (mm): Step 1 {t.closed_thickness(f.nominal):.2f}, print {t.closed_thickness(f.stack):.2f}",
+        sep="\n",
         flush=True,
     )
+    if args.verify:
+        check_projects(f, args.out, True, args.compare)
+        return
+
     args.out.mkdir(exist_ok=True, parents=True)
-    projects = []
-    for name, items in t.layouts(f).items():
-        folder = WORK / name
-        folder.mkdir(exist_ok=True, parents=True)
-        path = args.out / f"step2_{name}.3mf"
-        if not args.verify:
-            build(folder, name, items, path)
-        projects.append((folder, path, items))
-    print("finished assembly: peak interference, cap gap", check(f), flush=True)
-    for folder, path, items in projects:
-        inspect_plate(folder.name, items, *inspect(folder, path, items), f)
-    if args.compare:
-        compare(f)
+    out = args.out
+    if out.resolve() == bambu.PROJECT.resolve():
+        # Keep the entire previous release until all three new plates pass.
+        WORK.mkdir(exist_ok=True, parents=True)
+        out = Path(mkdtemp(prefix="unverified-", dir=WORK))
+    try:
+        checked = check_projects(f, out, False, args.compare)
+    except (Exception, KeyboardInterrupt, SystemExit):
+        print(
+            f"検査が完了していません。今回 {out} に保存した 3MF は未検証です。印刷しないでください。",
+            file=sys.stderr,
+        )
+        raise
+    if out != args.out:
+        for path in checked:
+            path.replace(args.out / path.name)
+        out.rmdir()
 
 
 if __name__ == "__main__":

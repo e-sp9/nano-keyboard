@@ -1,6 +1,7 @@
 """Checks for the printed blanks, finished assembly and actual archived meshes."""
 
 import json
+import subprocess
 import sys
 from dataclasses import asdict, replace
 
@@ -272,21 +273,68 @@ def test_log_filter(capsys):
         printer.check_messages(t.INPUT, {"warning_message": "cantilever"}, message)
 
 
-def test_projects_survive_failed_check(monkeypatch, tmp_path):
+@pytest.mark.parametrize("release", [False, True])
+def test_projects_survive_failed_check(monkeypatch, tmp_path, capsys, release):
     def save(folder, name, items, path):
         path.write_text(name)
 
     def reject(f):
         raise AssertionError("interference")
 
+    out = tmp_path / "3mf"
+    out.mkdir()
+    for name in ("fit", "dummy", "case"):
+        (out / f"step2_{name}.3mf").write_text("previous")
+    monkeypatch.setattr(bambu, "PROJECT", out)
     monkeypatch.setattr(printer, "WORK", tmp_path / "work")
     monkeypatch.setattr(printer, "build", save)
     monkeypatch.setattr(printer, "check", reject)
-    monkeypatch.setattr(sys, "argv", ["step2_print.py", "--out", str(tmp_path)])
+    args = [] if release else ["--out", str(tmp_path)]
+    monkeypatch.setattr(sys, "argv", ["step2_print.py", *args])
     with pytest.raises(AssertionError, match="interference"):
         printer.main()
+    retained = tmp_path
+    if release:
+        (retained,) = printer.WORK.glob("unverified-*")
+    message = capsys.readouterr().err
+    assert "未検証" in message and str(retained) in message
     for name in ("fit", "dummy", "case"):
-        assert (tmp_path / f"step2_{name}.3mf").read_text() == name
+        assert (retained / f"step2_{name}.3mf").read_text() == name
+        assert (out / f"step2_{name}.3mf").read_text() == "previous"
+
+
+@pytest.mark.parametrize("outcome", ["retry", "timeout", "failure"])
+def test_cli_retry(monkeypatch, tmp_path, capsys, outcome):
+    calls = []
+    output = tmp_path / "sliced.3mf"
+    status = tmp_path / "result.json"
+
+    def run(command, **kwargs):
+        calls.append(command)
+        assert kwargs["timeout"] == 120
+        assert not output.exists() and not status.exists()
+        if outcome == "failure":
+            raise subprocess.CalledProcessError(1, command)
+        if len(calls) == 1 or outcome == "timeout":
+            output.write_text("partial")
+            status.write_text("stale")
+            raise subprocess.TimeoutExpired(command, 120)
+        output.write_text("complete")
+
+    monkeypatch.setattr(subprocess, "run", run)
+    if outcome == "failure":
+        with pytest.raises(subprocess.CalledProcessError):
+            bambu.cli(tmp_path, output.name)
+        assert len(calls) == 1
+        return
+    if outcome == "timeout":
+        with pytest.raises(SystemExit, match="Bambu Studio.*120.*再試行も時間切れ"):
+            bambu.cli(tmp_path, output.name)
+        assert not output.exists() and not status.exists()
+    else:
+        assert bambu.cli(tmp_path, output.name).read_text() == "complete"
+    assert len(calls) == 2 and calls[0] == calls[1]
+    assert capsys.readouterr().err.count("再試行") == 1
 
 
 def test_documented_heights():
@@ -304,3 +352,35 @@ def test_documented_heights():
             f"| {label} | {design:.2f} | {printed:.2f} | {printed - design:+.2f} |"
             in guide
         )
+
+
+@pytest.mark.parametrize("tenths", [30, 31, 32, 33])
+def test_documented_closed_thickness(tenths):
+    def fit_at(mm):
+        return replace(t.read(), pack_max=[36, 24.5, mm])
+
+    mm = tenths / 10
+    limit = (tenths * 10 + 8) / 100
+    f = fit_at(mm)
+    printed = t.closed_thickness(f.stack)
+    nominal = t.closed_thickness(f.nominal)
+    assert t.closed_thickness(fit_at(limit).stack) == pytest.approx(printed)
+    assert t.closed_thickness(fit_at(limit + 0.001).stack) == pytest.approx(
+        printed + 0.2
+    )
+    assert nominal == pytest.approx(19.60 + 2 * (mm - 3))
+    assert printed == pytest.approx(nominal + 0.20)
+    guide = (a.ROOT / "docs" / "printed-case.md").read_text()
+    assert f"| {mm:.2f} | {printed:.2f} | {nominal:.2f} | {limit:.2f} |" in guide
+
+
+def test_documented_pack_exit(fit):
+    length = fit.pack_max[0]
+    distance = 77.2 - (a.BAY[0] + length / 2)
+    guide = (a.ROOT / "docs" / "printed-case.md").read_text()
+    (row,) = [
+        line
+        for line in guide.splitlines()
+        if f"{length} × {fit.pack_max[1]} × {fit.cell} |" in line and "](" in line
+    ]
+    assert row.split("|")[4].strip() == f"{distance:.2f}"

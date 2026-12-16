@@ -14,6 +14,11 @@ END_WALL = 1.70
 POST_DEPTH = 6.0
 
 
+def closed_thickness(stack):
+    """Outside of one foot to the opposite foot with the rims touching."""
+    return 2 * (stack.h + a.FOOT)
+
+
 class PrintStack(a.Stack):
     """Keep the closing rim and hinge on the same complete layer."""
 

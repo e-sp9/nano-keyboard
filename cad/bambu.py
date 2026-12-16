@@ -5,6 +5,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import uuid
 import zipfile
 from pathlib import Path
@@ -32,6 +33,7 @@ PRESETS = {
 }
 WORK = ROOT / ".scratch"
 PROJECT = ROOT / "3mf"
+CLI_TIMEOUT = 120
 MODEL = "3D/3dmodel.model"
 CONFIG = "Metadata/model_settings.config"
 SETTINGS = "Metadata/project_settings.config"
@@ -52,26 +54,40 @@ def preset(kind, name):
 
 def cli(dir, out, *args):
     path = dir / out
+    command = [
+        APP,
+        "--datadir",
+        dir / "data",
+        "--outputdir",
+        dir,
+        "--export-3mf",
+        out,
+        *args,
+    ]
     path.unlink(missing_ok=True)
-    with (dir / (out + ".log")).open("wb") as log:
-        subprocess.run(
-            [
-                APP,
-                "--datadir",
-                dir / "data",
-                "--outputdir",
-                dir,
-                "--export-3mf",
-                out,
-                *args,
-            ],
-            cwd=dir,
-            stdout=log,
-            stderr=subprocess.STDOUT,
-            check=True,
-            timeout=600,
-        )
-    return path
+    (dir / "result.json").unlink(missing_ok=True)
+    for attempt in range(2):
+        try:
+            with (dir / (out + ".log")).open("wb") as log:
+                subprocess.run(
+                    command,
+                    cwd=dir,
+                    stdout=log,
+                    stderr=subprocess.STDOUT,
+                    check=True,
+                    timeout=CLI_TIMEOUT,
+                )
+            return path
+        except subprocess.TimeoutExpired:
+            path.unlink(missing_ok=True)
+            (dir / "result.json").unlink(missing_ok=True)
+            message = f"Bambu Studio が {CLI_TIMEOUT} 秒以内に処理を終えませんでした（{dir.name}/{out}）。"
+            if attempt:
+                raise SystemExit(
+                    message
+                    + "再試行も時間切れです。ログを確認してから再実行してください。"
+                ) from None
+            print(message + "1 回だけ再試行します。", file=sys.stderr)
 
 
 def raw(m, d):
