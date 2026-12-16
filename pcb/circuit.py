@@ -337,7 +337,9 @@ R_GATE, R_DETECT = 10e3, 1.0e6
 BOARD_INSULATION = 100e6
 # pass values in A for the measured current of a reversed cell, by temperature.
 # The test looks for a protection that does not work (milliamperes, or current
-# in the charging direction), so these sit above the design figures.
+# in the charging direction), so these sit above the design figures. The
+# procedure decides at room temperature. The 55 degC value is for reference,
+# should a warm board be measured: the procedure does not ask for it.
 REVERSE_PASS = {25: 15e-6, 55: 20e-6}
 R_SWD, R_USB_SERIES = 1e3, 0.0
 C_XTAL, C_XTAL_TOL = 12e-12, 0.05
