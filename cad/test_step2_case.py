@@ -1,6 +1,7 @@
 """Checks for the printed blanks, finished assembly and actual archived meshes."""
 
 import json
+import sys
 from dataclasses import asdict, replace
 
 import bambu
@@ -9,13 +10,18 @@ import pytest
 import step1_architecture as a
 import step2_case as t
 import step2_print as printer
-from step2_check import EPS, check, clearance
+from step2_check import EPS, check, check_height, clearance
 
 
-@pytest.fixture(scope="module", params=[3, 2])
+@pytest.fixture(scope="module", params=["302535", "303450", "203040"])
 def fit(request):
     f = t.read()
-    return f if request.param == 3 else replace(f, cell=2, pack_max=[40, 30, 2])
+    if request.param == "302535":
+        assert f.cell == 3 and f.pack_max == [36, 24.5, 3]
+        return f
+    if request.param == "303450":
+        return replace(f, pack_max=[51, 34, 3])
+    return replace(f, cell=2, pack_max=[40, 30, 2])
 
 
 def test_motion_service_and_strokes(fit):
@@ -28,9 +34,31 @@ def same(actual, expected):
     assert a.volume(actual - expected) + a.volume(expected - actual) <= EPS
 
 
-def test_only_six_pilots(fit):
+def test_print_differences(fit):
     s = fit.stack
-    ref = a.assembly(s)
+    assert [s.base, s.h, s.shoulder] == pytest.approx(
+        [fit.cell + 1.4, fit.cell + 6.8, fit.cell + 5.1]
+    )
+    assert s.extra == pytest.approx(0.08)
+
+    # Independent Step 1 stack raised by .08; only the rim and axis rise .02 more.
+    class Aligned(a.Stack):
+        @property
+        def h(self):
+            return super().h + 0.02
+
+    ref = a.assembly(Aligned(fit.cell, 0.08))
+    ref["endcap"] -= a.box(106.25, -34.1, 0.8, 106.30, 34.1, s.face + 0.2)
+    for i, (x, y) in enumerate(a.CAP_SCREWS):
+        z = s.h - 1.70
+        ref["body"] -= a.rect(x, y, 5.6, 4.10, z, z + 0.06)
+        # Blind thread extends by .05 at the bottom.
+        ref["body"] -= a.cyl(x, y, 0.60, z - 2.1, z)
+        ref["endcap"] += a.rect(x + 0.05, y, 5.7, 4.10, z, z + 0.05) - a.cyl(
+            x, y, 0.70, z - 0.01, z + 0.06
+        )
+        ref["endcap"] -= a.cyl(x, y, 1.05, z + 1, z + 1.06)
+        ref[f"cap_screw{i}"] = ref[f"cap_screw{i}"].translate((0, 0, -0.05))
     raw = t.case(fit)
     finished = t.case(fit, False)
     # A full CSG comparison includes every locating surface and axis.
@@ -78,7 +106,8 @@ def test_inputs(tmp_path):
         )
     )
     g = t.read(path)
-    assert g.stack.h == pytest.approx(9.82)
+    assert g.nominal.h == pytest.approx(9.82)
+    assert g.stack.h == pytest.approx(9.90)
     p = t.assembly(g, 1.8)
     clearance(g, p)
     assert not list(a.overlaps(p))
@@ -125,7 +154,7 @@ def test_coupons(fit):
         plug = parts[k].rotate((0, -90, 0))
         assert a.volume(plug ^ t.case(fit)["endcap"]) <= EPS
         assert plug.bounding_box()[2] + a.FOOT == pytest.approx(
-            s.cell + 0.64 - thick / 2
+            s.cell + 0.72 - thick / 2
         )
     for angle in np.linspace(0, 180, 19):
         assert (
@@ -173,3 +202,105 @@ def test_step_input(tmp_path):
     board = bare_board(path, [1, 2, 3])
     assert board.bounding_box() == pytest.approx((1, 2, 3, 21, 12, 4))
     assert a.volume(board) == pytest.approx(200)
+
+
+@pytest.mark.parametrize(
+    "thickness,expected",
+    [
+        (3, 4.4),
+        (3.05, 4.4),
+        (3.08, 4.4),
+        (3.08001, 4.5),
+        (3.12, 4.5),
+        (3.2, 4.6),
+        (3.30, 4.7),
+        (4, 5.4),
+    ],
+)
+def test_datums(thickness, expected):
+    f = replace(t.read(), pack_max=[36, 24.5, thickness])
+    s = f.stack
+    assert s.base == pytest.approx(expected)
+    assert -1e-9 <= s.base - f.nominal.base < 0.1
+    assert s.h == pytest.approx(expected + 5.4)
+    assert s.shoulder == pytest.approx(expected + 3.7)
+    assert s.base - 0.1 - 0.85 - thickness >= 0.37 - 1e-9
+
+
+def test_coupon_strength(fit):
+    s = fit.stack
+    strip = t.pin_strip(fit)
+    for i in range(6):
+        x = 3 + 6 * i
+        root = strip ^ a.box(x - 2, -1, 1.01, x + 2, 7, 2.01)
+        same(root, a.box(x, 0, 1.01, x + 1.7, 6, 2.01))
+        assert 25 * 1.7 * 6**2 / 6 / (s.h - 1) > 20
+        w = 1.10 if i < 3 else 1.52
+        # Through access behind the eye and the free lower quadrant.
+        assert a.volume(strip ^ a.axis(x, s.h, 1.09, w, 7)) <= EPS
+        assert a.volume(strip ^ a.box(x - 2, w, 1.01, x, 6, s.h + 2)) <= EPS
+
+
+def test_height_error():
+    with pytest.raises(ValueError, match=r"4.4000.*offset"):
+        check_height(a.box(0, 0, 0, 10, 10, 1), t.read().stack)
+
+
+def test_mating_surfaces(fit):
+    s = fit.stack
+    p = t.assembly(fit)
+    for k, d in [("body", -0.05), ("endcap", 0.10)]:
+        assert a.volume(p[k] ^ p["main"].translate((d, 0, 0))) <= EPS
+        assert a.volume(p[k] ^ p["main"].translate((1.1 * d, 0, 0))) > EPS
+    assert a.volume(p["body"] ^ p["endcap"].translate((0, 0, -0.001))) > EPS
+    for i in range(2):
+        assert p[f"cap_screw{i}"].bounding_box()[5] == pytest.approx(s.h - 0.20)
+    assert p["pack"].min_gap(p["insulation"], 1) == pytest.approx(0.45)
+    assert p["endcap"].bounding_box()[5] == pytest.approx(s.h)
+    assert p["body"].bounding_box()[5] == pytest.approx(s.h + 1.7)
+
+
+def test_log_filter(capsys):
+    message = "[error] [FillFloatingConcentric.cpp:487 detect_floating_line] ZFiller: encounter idx from clip: 36"
+    printer.check_messages(t.INPUT, {"warning_message": ""}, message)
+    assert message in capsys.readouterr().out
+    with pytest.raises(AssertionError, match="unexpected"):
+        printer.check_messages(
+            t.INPUT, {"warning_message": ""}, message + "\n[error] unexpected"
+        )
+    with pytest.raises(AssertionError, match="cantilever"):
+        printer.check_messages(t.INPUT, {"warning_message": "cantilever"}, message)
+
+
+def test_projects_survive_failed_check(monkeypatch, tmp_path):
+    def save(folder, name, items, path):
+        path.write_text(name)
+
+    def reject(f):
+        raise AssertionError("interference")
+
+    monkeypatch.setattr(printer, "WORK", tmp_path / "work")
+    monkeypatch.setattr(printer, "build", save)
+    monkeypatch.setattr(printer, "check", reject)
+    monkeypatch.setattr(sys, "argv", ["step2_print.py", "--out", str(tmp_path)])
+    with pytest.raises(AssertionError, match="interference"):
+        printer.main()
+    for name in ("fit", "dummy", "case"):
+        assert (tmp_path / f"step2_{name}.3mf").read_text() == name
+
+
+def test_documented_heights():
+    f = t.read()
+    s = f.stack
+    ref = f.nominal
+    guide = (a.ROOT / "docs" / "printed-case.md").read_text()
+    for label, design, printed in [
+        ("基板の受け面", ref.base, s.base),
+        ("カバーの固定段", ref.h - a.RECESS - 1, s.shoulder),
+        ("カバーの外端の壁", a.W - a.EDGE - 0.05, t.END_WALL),
+        ("縁とヒンジ軸", ref.h, s.h),
+    ]:
+        assert (
+            f"| {label} | {design:.2f} | {printed:.2f} | {printed - design:+.2f} |"
+            in guide
+        )

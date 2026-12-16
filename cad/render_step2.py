@@ -1,5 +1,7 @@
 """Draw the actual project placements, assembly and sliced bearing roads."""
 
+import itertools
+
 import numpy as np
 import render_step1 as r
 import shapely as sh
@@ -116,7 +118,7 @@ def section():
     start(
         "02",
         "電池の上と横に空間を残し、リードを段の切り欠きに通す",
-        "右半分の X–Z 断面。ねじと電池は Y = 16.9、リード出口は Y = 0。基板の高さは底面から測ります。",
+        "右半分の X–Z 断面。ねじは Y = 16.9、電池と出口は Y = 0 を重ねています。左下は高さを拡大しました。",
     )
 
     def cut(x, y, scale, x0, y0, keys):
@@ -124,7 +126,7 @@ def section():
             return x + (u - x0) * scale, y - v * scale
 
         for k, c in keys:
-            r.polygons(xz(P[k], y0), pt, c)
+            r.polygons(xz(P[k], 0 if k == "pack" else y0), pt, c)
         return pt
 
     keys = [
@@ -151,21 +153,21 @@ def section():
         ],
     )
     txt(80, 431, "床 0.80", 20, SOFT)
-    txt(678, 431, "電池 51 × 34 × 3", 21, ORANGE, True, "mm")
+    txt(678, 431, "302535    36 × 24.5 × 3", 21, ORANGE, True, "mm")
     txt(1154, 431, "ねじのかかり 1.50", 20, SOFT)
     line(52, 471, 1508, 471)
     txt(62, 515, "02    電池の右端とリード出口", 23, INK, True)
     # Clip to the magnified field.
-    clip = a.box(71, -1, -0.1, 81, 1, 6)
+    clip = a.box(63.5, -1, -0.1, 81, 1, 6)
     for k, c in keys + [("TS", INK)]:
         r.polygons(
-            xz(P[k] ^ clip, 0), lambda u, v: (74 + (u - 71) * 68, 948 - v * 68), c
+            xz(P[k] ^ clip, 0), lambda u, v: (74 + (u - 63.5) * 39, 948 - v * 68), c
         )
     block(
-        74 + 2 * 68, 948 - (S.base - 1.4) * 68, 74 + 6.2 * 68, 880, "#d9f1ef", TEAL, 2
+        74 + 2 * 39, 948 - (S.base - 1.4) * 68, 74 + 13.7 * 39, 880, "#d9f1ef", TEAL, 2
     )
     txt(364, 813, "リード", 19, TEAL, True, "mm")
-    txt(380, 715, "空き 0.37", 18, INK, True)
+    txt(380, 715, "空き 0.45", 18, INK, True)
     txt(380, 608, "基板 1.00", 19, "white", True)
     txt(360, 923, "床 0.80", 18, INK, True)
     txt(76, 563, "青は上 0.10、下 0.05 の絶縁材", 17, BLUE)
@@ -173,7 +175,7 @@ def section():
     with (WORK / "case" / "plate_1.gcode").open() as file:
         layers = roads(file)
     for z, rows in layers.items():
-        if z < 8 or z > 11.41:
+        if z < S.h - 1.71 or z > S.h + 1.71:
             continue
         prev = z - 0.1
         for u, v, U, V, width in rows:
@@ -315,7 +317,104 @@ def exploded():
     )
 
 
+def leads():
+    start(
+        "04",
+        "302535 の余長は、電池の右側で平らに曲げる",
+        "右半分の収容部を上から見た図。基板は省略し、裏の端子位置を重ねています。左は図を 180° 回します。",
+    )
+
+    def point(x, y):
+        return 60 + (x - 17) * 15, 608 - y * 15
+
+    def area(x, y, X, Y, color, edge=None):
+        block(*point(x, Y), *point(X, y), color, edge)
+
+    # Exact rib contour in the plane of the leads.
+    frame = P["body"] ^ a.box(17, -23, 1, 81, 23, 3)
+    r.polygons(frame.slice(2), point, SILVER)
+    area(19, -21.5, 76, 21.5, "white")
+    area(19.5, -21, 75.5, 21, "#e2eff7", BLUE)
+    x, y, _, X, Y, _ = P["pack"].bounding_box()
+    area(x, y, X, Y, AMBER, ORANGE)
+    txt(*point(47.5, 2), "302535", 38, INK, True, "mm")
+    txt(*point(47.5, -1), "36 × 24.5 × 3", 22, INK, False, "mm")
+    area(19.5, -8, x - 1, 8, GREEN, TEAL)
+    for sign in [-1, 1]:
+        lo, hi = sorted([sign * 21, sign * (Y + 1)])
+        area(35.5, lo, 59.5, hi, GREEN, TEAL)
+        txt(*point(47.5, (lo + hi) / 2), "24 × 7.75", 21, INK, True, "mm")
+        lo, hi = sorted([sign * Y, sign * (Y - 4)])
+        area(X + 1, lo, 75.5, hi, GREEN, TEAL)
+        txt(*point(71, (lo + hi) / 2), "9 × 4", 18, INK, True, "mm")
+    txt(*point(24, 0), "9 × 16", 20, INK, True, "mm")
+    txt(*point(47.5, 24.3), "絶縁範囲 56 × 42", 19, BLUE, True, "mm")
+    txt(*point(70.6, 15), "余長", 19, BLUE, True, "mm")
+    line(*point(70.6, 13.8), *point(65.8, 13.8), BLUE, 1)
+    line(*point(65.8, 13.8), *point(65.8, 6.5), BLUE, 1)
+    line(*point(65.8, 6.5), *point(70.5, 6.5), BLUE, 1)
+    # A bundle centreline, not an electrical diagram or a prescribed bend radius.
+    curve = [(X, 0), (X + 0.5, 0)]
+    for u, v, lo, hi in [
+        (66, 2.25, -90, 0),
+        (70.5, 4.25, 180, 0),
+        (75, 2.25, 180, 270),
+    ]:
+        radius = 2.25
+        for angle in np.radians(np.linspace(lo, hi, 50)):
+            curve.append((u + radius * np.cos(angle), v + radius * np.sin(angle)))
+    curve.append((77.2, 0))
+    for p, q in itertools.pairwise(curve):
+        line(*point(*p), *point(*q), BLUE, 7)
+    for name in ("BAT+", "BAT-", "TS"):
+        r.polygons(P[name].slice(S.base - 0.4), point, INK)
+    txt(*point(78.6, 5), "BAT+", 16, INK, True, "mm")
+    txt(*point(79.2, -5), "BAT−", 16, INK, True, "mm")
+    txt(*point(76.9, -3.7), "TS", 15, INK, True, "mm")
+    line(1054, 232, 1054, 956)
+    for idx, (title, details, col) in enumerate(
+        [
+            (
+                "側面の絶縁材",
+                [
+                    "緑の 5 枚を絶縁シートに固定。",
+                    "高さは粘着層込み 2.5 以下。",
+                    "電池の四辺とは 1.0 空けます。",
+                ],
+                TEAL,
+            ),
+            (
+                "リードの余長",
+                [
+                    "青線は束の経路の例です。",
+                    "電池の上には重ねません。",
+                    "出口の幅 6 を空けます。",
+                ],
+                BLUE,
+            ),
+            (
+                "基板を下ろす前に",
+                [
+                    "配線がリブや電池を押す場合は",
+                    "取り付けを中止してください。",
+                    "端子は基板の表示と照合します。",
+                ],
+                ORANGE,
+            ),
+        ]
+    ):
+        top = 286 + idx * 237
+        txt(1092, top, title, 24, col, True)
+        for j, label in enumerate(details):
+            txt(1092, top + 54 + j * 41, label, 19, INK)
+    r.finish(
+        "step2_leads",
+        "電池とリードの最大寸法を測り、メーカー指定の曲げ半径と膨張余裕を優先します。絶縁範囲の右端は X = 75.5、出口の外端は X = 77.2 です。",
+    )
+
+
 if __name__ == "__main__":
     plates()
     section()
     exploded()
+    leads()

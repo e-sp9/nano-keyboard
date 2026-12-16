@@ -2,6 +2,7 @@
 
 import json
 from dataclasses import dataclass
+from decimal import ROUND_CEILING, Decimal
 from pathlib import Path
 
 import step1_architecture as a
@@ -9,6 +10,20 @@ from nano import box, union
 
 INPUT = Path(__file__).with_name("step2_fit.json")
 J = a.PRODUCTION
+END_WALL = 1.70
+POST_DEPTH = 6.0
+
+
+class PrintStack(a.Stack):
+    """Keep the closing rim and hinge on the same complete layer."""
+
+    @property
+    def h(self):
+        return round(super().h, 1)
+
+    @property
+    def shoulder(self):
+        return round(self.h - 1.70, 1)
 
 
 @dataclass(frozen=True)
@@ -27,8 +42,16 @@ class Fit:
     cap_radius: float
 
     @property
-    def stack(self):
+    def nominal(self):
         return a.Stack(self.cell, max(0, self.pack_max[2] - self.cell))
+
+    @property
+    def stack(self):
+        # Convert the input before addition. Never ceil a binary sum at a tie.
+        height = Decimal(str(max(self.cell, self.pack_max[2])))
+        offset = Decimal(str(a.FLOOR)) + Decimal("0.52")
+        base = (height + offset).quantize(Decimal("0.1"), rounding=ROUND_CEILING)
+        return PrintStack(self.cell, float(base - offset - self.cell))
 
     @property
     def holes(self):
@@ -65,7 +88,7 @@ def bosses(s):
     for x, y in a.PCB_SCREWS:
         yield x, y, s.base
     for x, y in a.CAP_SCREWS:
-        yield x, y, s.h - a.RECESS - 1
+        yield x, y, s.shoulder
 
 
 def drills(f, blank):
@@ -118,6 +141,16 @@ def pockets(f, blank):
 def case(f, blank=True):
     s = f.stack
     p = a.housing(s)
+    # Both sides of the joint land on the same layer. Lower the counterbore
+    # with the ear so that 1.00 of plastic remains under the screw head.
+    p["body"] -= box(a.JOIN, -40, s.shoulder, a.W, 40, s.h + 1)
+    p["endcap"] -= box(a.EDGE, -34.1, a.FLOOR, a.W - END_WALL, 34.1, s.face + 0.2)
+    for i, (x, y) in enumerate(a.CAP_SCREWS):
+        seat = s.shoulder + 1
+        ear = box(a.JOIN, y - 2.05, s.shoulder, a.JOIN + 5.7, y + 2.05, seat)
+        p["endcap"] += ear - a.cyl(x, y, 0.7, s.shoulder - 0.1, seat + 0.1)
+        p["endcap"] -= a.cyl(x, y, 1.05, seat, s.h + 1)
+        p[f"cap_screw{i}"] = a.screw(x, y, seat)
     body = a.h1(s, p["body"], J)
     plugs, tools = zip(*drills(f, blank))
     p["body"] = (body + union(plugs)) - union(tools)
@@ -178,12 +211,16 @@ def dummy(f):
 
 def pin_strip(f):
     s = f.stack
-    strip = box(0, 0, 0, 36, 6, 1) - a.cyl(0, 0, 1.5, -1, 2)
+    strip = box(0, 0, 0, 36, POST_DEPTH, 1) - a.cyl(0, 0, 1.5, -1, 2)
     for i in range(6):
         fixed = i < 3
         d = f.holes[int(not fixed)] + f.horizontal_loss + (i % 3 - 1) * 0.05
         x = 3 + 6 * i
         w = 1.1 if fixed else 1.52
+        # Brace along the insertion axis. Leave the bore open at the rear,
+        # maintain the original eye thickness and the free lower quadrant.
+        strip += box(x, w, 0, x + a.R, POST_DEPTH, s.h - 1.1)
+        strip += box(x + 1.1, w, 0, x + a.R, POST_DEPTH, s.h)
         strip += (a.axis(x, s.h, a.R, 0, w) + box(x, 0, 0, x + a.R, w, s.h)) - a.axis(
             x, s.h, d / 2, -1, w + 1
         )

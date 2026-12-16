@@ -25,7 +25,7 @@ def bare_board(path, offset):
     shape = reader.OneShape()
     BRepMesh_IncrementalMesh(shape, 0.002, False, 0.05, False)
     buf = BytesIO()
-    assert StlAPI_Writer().Write(shape, buf)
+    assert StlAPI_Writer().Write(shape, buf), (path, "failed to tessellate STEP")
     buf.seek(0)
     mesh = trimesh.load_mesh(buf, file_type="stl")
     if not mesh.is_volume or mesh.body_count != 1:
@@ -33,7 +33,7 @@ def bare_board(path, offset):
     board = a.M(
         Mesh64(np.array(mesh.vertices), np.array(mesh.faces, dtype=np.uint64))
     ).translate(offset)
-    assert a.volume(board) > 0
+    assert a.volume(board) > 0, (path, "empty substrate")
     return board
 
 
@@ -61,14 +61,18 @@ def clearance(f, p):
     # Keep all four side allowances within the insulated rectangle.
     x, y, z, X, Y, Z = p["pack"].bounding_box()
     keep = a.box(x - 0.5, y - 0.5, z, X + 0.5, Y + 0.5, Z + 0.30)
-    assert a.volume(keep - a.rect(*a.BAY, z, s.base)) <= EPS
+    assert a.volume(keep - a.rect(*a.BAY, z, s.base)) <= EPS, (
+        "pack and clearance outside insulated bay",
+        f.pack_max,
+        a.BAY,
+    )
     # Continuous clear prism for the leads to the inside edge of the terminals.
     lead = a.box(X, -2.5, 1, 77.2, 2.5, s.base - 1.4)
     for k, v in p.items():
         if k != "pack":
-            assert a.volume(v ^ keep) <= EPS, k
-            assert a.volume(v ^ lead) <= EPS, k
-    assert Z + 0.3 <= s.base - 0.1 + EPS
+            assert a.volume(v ^ keep) <= EPS, (k, "pack clearance")
+            assert a.volume(v ^ lead) <= EPS, (k, "lead passage")
+    assert Z + 0.3 <= s.base - 0.1 + EPS, ("gap above pack", s.base - 0.1 - Z)
 
 
 def sweep(f, p):
@@ -98,10 +102,19 @@ def check(f, board=None):
         if not travel:
             service(p)
             results = np.array(list(sweep(f, p)))
-            assert results.shape == (721, 3) and results.max() <= EPS
+            assert results.shape == (721, 3), ("incomplete sweep", results.shape)
+            assert results.max() <= EPS, ("hinge interference", results.max())
         if travel == a.TRAVEL:
             gap = min(p[k].min_gap(p["pcb_screw0"], 1) for k in p if k.startswith("PG"))
     return results.max(), gap
+
+
+def check_height(board, stack):
+    lo, hi = board.bounding_box()[2::3]
+    if not np.allclose([lo, hi], [stack.base, stack.face], atol=1e-5, rtol=0):
+        raise ValueError(
+            f"STEP Z={lo:.4f}..{hi:.4f} mm (thickness {hi - lo:.4f}), expected {stack.base:.4f}..{stack.face:.4f} mm. Check bare board thickness, orientation and --fit. --offset only translates; change its Z by {stack.base - lo:+.4f} mm for the bottom face."
+        )
 
 
 def main():
@@ -114,10 +127,7 @@ def main():
     board = None
     if args.board:
         board = bare_board(args.board, args.offset)
-        bounds = board.bounding_box()
-        np.testing.assert_allclose(
-            bounds[2::3], [f.stack.base, f.stack.face], atol=1e-5, rtol=0
-        )
+        check_height(board, f.stack)
         for x, y in a.SEATS:
             assert (
                 a.volume(a.lands(f.stack.face - 0.08).translate((x, y, 0)) - board)

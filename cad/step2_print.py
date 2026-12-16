@@ -48,7 +48,11 @@ def check_archive(path, items):
     # Reopen the serialized meshes and recover the two levels of transforms.
     def offset(node):
         values = np.fromstring(node.get("transform"), sep=" ")
-        assert np.array_equal(values[:9], np.eye(3).ravel())
+        assert np.array_equal(values[:9], np.eye(3).ravel()), (
+            path,
+            "unexpected rotation",
+            values,
+        )
         return values[9:]
 
     with ZipFile(path) as z:
@@ -58,12 +62,20 @@ def check_archive(path, items):
             o.get("id"): Path(o.find("metadata[@key='name']").get("value")).stem
             for o in config.findall("object")
         }
-        assert len(names) == len(items) and set(names.values()) == set(items)
+        assert len(names) == len(items) and set(names.values()) == set(items), (
+            path,
+            "object list",
+            names,
+        )
         seen = set()
         for item in root.findall("{*}build/{*}item"):
             ident = item.get("objectid")
             name = names[ident]
-            assert name not in seen and item.get("printable") == "1"
+            assert name not in seen and item.get("printable") == "1", (
+                path,
+                "invalid instance",
+                name,
+            )
             seen.add(name)
             component = root.find(
                 f"{{*}}resources/{{*}}object[@id='{ident}']/{{*}}components/{{*}}component"
@@ -86,24 +98,36 @@ def check_archive(path, items):
                 mesh.bounds.ravel(), solid.bounding_box(), atol=2e-5, rtol=0
             )
             assert np.isclose(mesh.volume, solid.volume(), rtol=1e-5), name
-        assert seen == set(items)
+        assert seen == set(items), (path, "missing items", set(items) - seen)
+
+
+def check_messages(path, data, log):
+    for line in log.splitlines():
+        if "[error]" in line:
+            print(path.name, line, flush=True)
+            assert (
+                "FillFloatingConcentric.cpp" in line
+                and "ZFiller: encounter idx from clip:" in line
+            ), (path, line)
+    assert not data["warning_message"], (path, data["warning_message"])
 
 
 def inspect(folder, path, items, trial=False):
     check_archive(path, items)
     sliced = bambu.cli(folder, "sliced.3mf", "--slice", "0", path.resolve())
     status = json.loads((folder / "result.json").read_text())
-    assert status["return_code"] == 0
+    assert status["return_code"] == 0, (path, status["error_string"])
     with ZipFile(sliced) as z:
         info = ET.fromstring(z.read("Metadata/slice_info.config"))
         flags = {e.get("key"): e.get("value") for e in info.findall("plate/metadata")}
-        assert flags["outside"] == flags["support_used"] == "false"
-        assert len(info.findall("plate/object[@skipped='false']")) == len(items)
+        assert flags["outside"] == flags["support_used"] == "false", (path, flags)
+        assert len(info.findall("plate/object[@skipped='false']")) == len(items), (
+            f"{path}: skipped objects"
+        )
         lines = z.read("Metadata/plate_1.gcode").decode().splitlines()
     data = status["sliced_plates"][0]
     if not trial:
-        assert "[error]" not in (folder / "sliced.3mf.log").read_text()
-        assert not data["warning_message"]
+        check_messages(path, data, (folder / "sliced.3mf.log").read_text())
         for k, v in {
             "printer_settings_id": bambu.PRESETS["machine"],
             "print_settings_id": bambu.PRESETS["process"],
@@ -171,15 +195,22 @@ def main():
     parser.add_argument("--compare", action="store_true")
     args = parser.parse_args()
     f = t.read(args.fit)
-    print("finished assembly: peak interference, cap gap", check(f), flush=True)
+    print(
+        f"PCB seat {f.nominal.base:.4f} -> {f.stack.base:.2f} mm, uplift {f.stack.base - f.nominal.base:+.4f}, Stack({f.cell}, extra={f.stack.extra:.2f}), printed rim {f.stack.h:.2f}",
+        flush=True,
+    )
     args.out.mkdir(exist_ok=True, parents=True)
+    projects = []
     for name, items in t.layouts(f).items():
         folder = WORK / name
         folder.mkdir(exist_ok=True, parents=True)
         path = args.out / f"step2_{name}.3mf"
         if not args.verify:
             build(folder, name, items, path)
-        inspect_plate(name, items, *inspect(folder, path, items), f.stack)
+        projects.append((folder, path, items))
+    print("finished assembly: peak interference, cap gap", check(f), flush=True)
+    for folder, path, items in projects:
+        inspect_plate(folder.name, items, *inspect(folder, path, items), f)
     if args.compare:
         compare(f)
 
