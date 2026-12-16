@@ -6,7 +6,7 @@ from pathlib import Path
 
 import step1_architecture as a
 from netlist import load
-from shapely.geometry import Polygon
+from shapely.geometry import Point, Polygon
 from shapely.ops import unary_union
 
 s = a.Stack()
@@ -93,7 +93,10 @@ out.mkdir(exist_ok=True, parents=True)
 n = load()
 assert set(pos) == set(n.comps)
 rib = section(a.housing(s)["body"], s.base - 0.01)
+# Round outwards so the chords of the polygons also clear the metal.
 contacts = unary_union([p for p in rib if p.intersects(board)]).intersection(board)
+contacts = contacts.buffer(0.303, quad_segs=16)
+heads = [Point(q).buffer(1.405, quad_segs=24) for q in a.PCB_SCREWS]
 (out / "data.json").write_text(
     json.dumps(
         [
@@ -104,6 +107,7 @@ contacts = unary_union([p for p in rib if p.intersects(board)]).intersection(boa
             a.ANT,
             [list(p.exterior.coords) for p in contacts.geoms],
             a.PCB,
+            [list(p.exterior.coords) for p in heads],
         ]
     )
 )

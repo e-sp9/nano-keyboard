@@ -129,7 +129,8 @@ for sign, depth in [(1, 23), (-1, 9)]:
     x1 = max(xy(edge.GetStart())[0], xy(edge.GetEnd())[0])
     path([(left, rail), (left, end), (right, end), (right, rail), (x1, rail)])
     # Tabs only along long edges. The fracture line is 0.30 inward.
-    for x in [8.5, 42.5, 75.8, 94.7]:
+    tabs = [8.5, 42.5, 75.8, 94.7] if sign > 0 else [8.5, 42.5, 59.5, 75.8]
+    for x in tabs:
         l, r = x - 2.8, x + 2.8
         path([(x0, y), (l, y), (l, rail), (x0, rail)])
         line((r, rail), (r, y))

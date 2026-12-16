@@ -20,7 +20,7 @@ Step 2 で足したファイルの出所と、適用するライセンスです�
 | 対象 | ライセンス | 使い方 |
 | --- | --- | --- |
 | KiCad 10.0.8 の標準フットプリントと立体モデル | [CC BY-SA 4.0 と設計への利用を認める例外](https://www.kicad.org/libraries/license/) | 基板にフットプリントを埋め込んだ。立体モデルは完成イメージに使用 |
-| `SW_SPDT_Shouhan_MSK12C02_Edge.kicad_mod` | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) と上記の例外 | [KiCad ライブラリの作者と貢献者](https://gitlab.com/kicad/libraries/kicad-footprints/-/tree/master/Button_Switch_SMD.pretty)による SW_SPDT_Shouhan_MSK12C02。外側のシェル用ランド 2 個を 0.05 mm 短くし、名前を変えた |
+| `SW_SPDT_Shouhan_MSK12C02_Edge.kicad_mod` | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) と上記の例外 | [KiCad ライブラリの作者と貢献者](https://gitlab.com/kicad/libraries/kicad-footprints/-/tree/master/Button_Switch_SMD.pretty)による SW_SPDT_Shouhan_MSK12C02。外側のシェル用ランド 2 個を 0.05 mm 短くし、位置決め穴 2 個を φ1.10 mm に広げ、名前を変えた |
 | ZMK（コミット `603bc3c`）と Zephyr | MIT、Apache-2.0 | ビルド時に取得する。リポジトリに入れていない |
 | ZMK のビルド用コンテナ | 各ソフトウェアのライセンス | ビルド時に取得する |
 

@@ -4,10 +4,13 @@
 import csv
 import json
 import math
+import os
 import re
+import shutil
 import subprocess
 import zipfile
 from collections import Counter, defaultdict
+from pathlib import Path
 
 import pytest
 import shapely as g
@@ -122,7 +125,7 @@ def test_manufacturer_lands_and_intentional_trims():
         for u, v, radius in a.PEG:
             hole = next(p for p in q if math.dist(p["xy"], (x + u, y + v)) < 1e-5)
             assert (
-                2 * radius <= hole["drill"][0] <= 2 * radius + 0.05
+                hole["drill"] == pytest.approx([2 * radius + 0.05] * 2)
                 and not hole["layers"]
             )
     assert 0.60 + 0.10 <= a.PCB * 0.9
@@ -148,6 +151,9 @@ def test_manufacturer_lands_and_intentional_trims():
         p = next(p for p in pads("J1") if math.dist(p["xy"], (x, y)) < 1e-5)
         assert p["drill"] == [0.6, length] and p["mask"] and not p["paste"]
     for p in pads("SW26"):
+        if not p["k"]:
+            assert p["drill"] == [1.10, 1.10] and not p["layers"]
+            assert p["drill"][0] - 0.20 >= 0.85 + 0.05
         if p["k"] == "SH":
             dx = p["xy"][0] - F["SW26"][0]
             trim = 0.05 if dx > 0 else 0
@@ -196,7 +202,8 @@ def test_raytac_pattern():
         )
     window = g.box(X + 2.75, Y - 2.3, X + 3.95, Y - 0.7)
     assert all(window.intersection(c).area < 1e-7 for (l, n), c in CU.items() if l == 3)
-    hole = g.Point(99.3, -22.75).buffer(0.62)
+    peg = next(p for p in pads("SW24") if p["xy"] == [99.3, -22.75])
+    hole = g.Point(peg["xy"]).buffer(peg["drill"][0] / 2)
     assert min(hole.distance(shape(p["shape"])) for p in pads("U1")) >= 0.2
 
 
@@ -211,7 +218,9 @@ def test_keepouts():
     for (l, n), c in CU.items():
         assert c.intersection(ant).area < 1e-7, (l, n)
         if l == 3:
-            assert c.intersection(ribs.buffer(-0.00001)).area < 1e-6, n
+            assert c.distance(ribs) >= 0.30, n
+        if l == 0:
+            assert min(c.distance(g.Point(q)) for q in a.PCB_SCREWS) >= 1.4, n
     bay = envelope(E["insulation"])
     for r, m in fitted(S).items():
         if r != "U1":
@@ -252,9 +261,12 @@ def test_nets_and_guard():
             assert w == 0.1356
     for (l, n), c in CU.items():
         if n in ["EN", "EN_HALL", "TS", "ISET", "VBAT_SENSE", "REV_DET", "XL1", "XL2"]:
-            for other in ["VBUS", "VBAT"]:
+            for other in BAT | {"VBUS"}:
+                if (n, other) == ("REV_DET", "BAT_S"):
+                    continue
                 if (l, other) in CU:
                     assert c.distance(CU[l, other]) >= 0.29999, (n, other)
+    assert CU[3, "TS"].distance(CU[3, "BAT_P"]) >= 0.50
     rev = CU[3, "REV_DET"]
     guard = CU[3, "BAT_S"]
     assert any(
@@ -387,6 +399,10 @@ def test_drc_and_parity(tmp_path):
         ],
         check=True,
     )
+    check_report(report)
+
+
+def check_report(report):
     data = json.loads(report.read_text())
     assert not data["schematic_parity"] and not data["unconnected_items"]
     assert Counter(v["type"] for v in data["violations"]) == Counter(
@@ -565,3 +581,137 @@ def test_gerber_apertures_and_coupon():
             for x in (4500000, 102550000):
                 for y in (4500000, 98500000):
                     assert f"X{x}Y{y}D03*" in film
+
+
+def test_power_clearances_and_thermal_vias():
+    for layer in range(4):
+        if (layer, "VBUS") in CU and (layer, "VBAT") in CU:
+            assert CU[layer, "VBAT"].distance(CU[layer, "VBUS"]) >= 0.30
+    switches = g.union_all(
+        [shape(p["shape"]) for p in P if p["r"].startswith("SW") and p["layers"] == [0]]
+    )
+    for name in ("VBUS", "VBAT"):
+        assert switches.distance(CU[0, name]) >= 0.30, name
+    pin = shape(pad("U2", 5)["shape"])
+    island = next(x for x in g.get_parts(CU[3, "GND"]) if x.covers(pin.centroid))
+    assert (
+        sum(
+            n == "GND"
+            and pin.distance(g.Point(xy)) <= 1.2
+            and island.covers(g.Point(xy))
+            for n, xy, *_ in V
+        )
+        >= 3
+    )
+
+    # The fixed module pad pitch leaves 0.4 mm for ROW2 to exit between
+    # XL2 and VBAT_SENSE. Check routed lines separately from pad edges.
+    def signal(net):
+        return g.union_all(
+            [
+                g.LineString([x, y]).buffer(w / 2)
+                for n, l, w, x, y in T
+                if l == 3 and n == net
+            ]
+        )
+
+    assert signal("XL2").distance(signal("ROW2")) >= 0.3
+
+
+@pytest.fixture(scope="module")
+def replotted(tmp_path_factory):
+    """Rebuild the panel in isolation. Never overwrite the ZIP being tested."""
+    root = tmp_path_factory.mktemp("panel")
+    work = root / ".scratch/a2"
+    work.mkdir(parents=True)
+    src = root / "kicad/nano"
+    src.mkdir(parents=True)
+    for suffix in [".kicad_pcb", ".kicad_pro", ".kicad_dru"]:
+        shutil.copy(PCB.with_suffix(suffix), src)
+    shutil.copy(PCB.parent / "fp-lib-table", src)
+    shutil.copytree(ROOT / "kicad/lib", root / "kicad/lib")
+    cli = kicad_cli()
+    kp = os.getenv(
+        "KICAD_PYTHON",
+        Path(cli).resolve().parents[1]
+        / "Frameworks/Python.framework/Versions/Current/bin/python3",
+    )
+    subprocess.run([kp, ROOT / "kicad/layout/panel.py"], check=True, cwd=root)
+    panel = work / "panel.kicad_pcb"
+    subprocess.run(
+        [
+            cli,
+            "pcb",
+            "drc",
+            "--refill-zones",
+            "--save-board",
+            "--severity-all",
+            "--format",
+            "json",
+            "-o",
+            work / "panel.json",
+            panel,
+        ],
+        check=True,
+    )
+    check_report(work / "panel.json")
+    subprocess.run(
+        [
+            cli,
+            "pcb",
+            "export",
+            "gerbers",
+            "--use-drill-file-origin",
+            "--no-protel-ext",
+            "--layers",
+            "F.Cu,In1.Cu,In2.Cu,B.Cu,F.Mask,B.Mask",
+            "-o",
+            str(work) + "/",
+            panel,
+        ],
+        check=True,
+    )
+    return panel
+
+
+def compare_gerber(panel, layers):
+    with zipfile.ZipFile(DIR / "nano-panel.zip") as archive:
+        for layer in layers:
+            # Compare every aperture definition, flash, line and region.
+            plot = (panel.parent / f"panel-{layer}.gbr").read_bytes()
+            expected = re.sub(
+                rb"(?m)^(?:G04 Created by|G04 #@! TF.CreationDate|%TF.CreationDate).*\n",
+                b"",
+                plot,
+            )
+            assert archive.read(f"nano-{layer}.gbr") == expected, layer
+
+
+def test_gerber_copper(replotted):
+    compare_gerber(replotted, ["F_Cu", "In1_Cu", "In2_Cu", "B_Cu"])
+
+
+def test_mask_openings(replotted):
+    # Pad openings are 1:1, including NPTH. The two solder jumpers
+    # intentionally open the 0.30 mm gap between their pad halves.
+    jumpers = [
+        ["JP3", "B.Mask", [92.35, 17.95], [92.65, 19.45], 0],
+        ["JP4", "B.Mask", [91.45, 4.65], [89.95, 4.95], 0],
+    ]
+    assert sorted(D["mask_items"]) == jumpers
+    for ref, _, start, end, _ in jumpers:
+        gap = g.box(*start, *end)
+        for (layer, net), copper in CU.items():
+            if layer == 3 and not (ref == "JP3" and net in {"VBAT", "VBAT_SW"}):
+                assert gap.intersection(copper).area < 1e-8, (ref, net)
+    # Only the eight rail fiducials have a positive mask expansion.
+    panel = read(replotted)
+    fiducials = [
+        ["TOOLS", "margin", [x, y], 0.5]
+        for x in [5.35, 103.4]
+        for y in [54, -40]
+        for _ in range(2)
+    ]
+    assert sorted(panel["mask_items"]) == sorted([*jumpers, *fiducials])
+    assert all(v[-1] and v[-2] for v in panel["vias"])
+    compare_gerber(replotted, ["F_Mask", "B_Mask"])

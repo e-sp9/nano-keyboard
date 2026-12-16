@@ -15,7 +15,7 @@ PCB = ROOT / "kicad/nano/nano.kicad_pcb"
 
 
 @cache
-def read():
+def read(path=PCB):
     py = os.getenv(
         "KICAD_PYTHON",
         Path(kicad_cli()).resolve().parents[1]
@@ -23,7 +23,7 @@ def read():
     )
     return json.loads(
         subprocess.run(
-            [py, ROOT / "kicad/layout/inspect_pcb.py", PCB],
+            [py, ROOT / "kicad/layout/inspect_pcb.py", path],
             check=True,
             capture_output=True,
         ).stdout

@@ -31,6 +31,45 @@ def layer(v):
     return layers.index(v.GetLayer())
 
 
+def mask_items():
+    # Any opening other than a pad flash needs explicit review, including
+    # mask shapes inside a footprint or exposed track segments.
+    graphics = [("", v) for v in b.GetDrawings()]
+    for f in b.GetFootprints():
+        ref = f.GetReference()
+        graphics.extend((ref, v) for v in f.GraphicalItems())
+        graphics.extend((ref, v) for v in f.GetFields() if v.IsVisible())
+        for a in f.Pads():
+            for mask, cu in ((p.F_Mask, p.F_Cu), (p.B_Mask, p.B_Cu)):
+                if not a.IsOnLayer(mask):
+                    continue
+                hole = a.GetAttribute() == p.PAD_ATTRIB_NPTH
+                if hole and a.GetSize() != a.GetDrillSize():
+                    yield [ref, "oversized NPTH", xy(a.GetPosition())]
+                if not hole and not a.IsOnLayer(cu):
+                    yield [ref, "no land", xy(a.GetPosition())]
+                margin = a.GetSolderMaskExpansion(mask)
+                if margin:
+                    yield [ref, "margin", xy(a.GetPosition()), margin / 1e6]
+    for ref, v in graphics:
+        if v.GetLayer() in (p.F_Mask, p.B_Mask):
+            if isinstance(v, p.PCB_SHAPE) and v.GetShape() == p.SHAPE_T_RECT:
+                yield [
+                    ref,
+                    v.GetLayerName(),
+                    xy(v.GetStart()),
+                    xy(v.GetEnd()),
+                    v.GetWidth(),
+                ]
+            else:
+                yield [ref, "graphic", xy(v.GetPosition())]
+        if isinstance(v, p.PCB_SHAPE) and v.HasSolderMask():
+            yield [ref, "unmasked shape", xy(v.GetPosition())]
+    for t in b.GetTracks():
+        if not isinstance(t, p.PCB_VIA) and t.HasSolderMask():
+            yield [net(t), "unmasked track", xy(t.GetStart())]
+
+
 fps = {}
 pads = []
 bridges = {}
@@ -103,6 +142,7 @@ print(
     json.dumps(
         {
             "fps": fps,
+            "mask_items": list(mask_items()),
             "bridges": bridges,
             "pads": pads,
             "tracks": tracks,

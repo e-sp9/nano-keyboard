@@ -10,7 +10,7 @@ from pathlib import Path
 import pcbnew as p
 
 base = Path(".scratch/a2")
-edge, pos, comps, nets, ant, contacts, thickness = json.loads(
+edge, pos, comps, nets, ant, contacts, thickness, heads = json.loads(
     (base / "data.json").read_text()
 )
 b = p.BOARD()
@@ -96,7 +96,7 @@ def zone(i, points, name="", keep=False, priority=0, gap=0.16):
         z.SetDoNotAllowFootprints(False)
         z.SetDoNotAllowTracks(True)
         z.SetDoNotAllowVias(True)
-        z.SetDoNotAllowPads(name != "Chassis")
+        z.SetDoNotAllowPads(name not in ("Chassis", "Screw head"))
         z.SetDoNotAllowZoneFills(True)
     else:
         z.SetNet(net[name])
@@ -120,6 +120,8 @@ for i in range(4):
     zone(i, rect(0, -34, 109, 34), "GND", gap=0.4 if i == 0 else 0.16)
 for ring in contacts:
     zone(0, ring[:-1], "Chassis", True)
+for ring in heads:
+    zone(2, ring[:-1], "Screw head", True)
 guard = [
     (85.45, -2.93),
     (85.45, -1.94),

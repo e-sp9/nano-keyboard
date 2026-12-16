@@ -109,15 +109,15 @@ def pg1316s():
             smd(n, "3", "rect", x, y, 2.0, 2.0, i=i)
             for i, (x, y) in enumerate([(-6.35, -6), (6.35, -6), (-6.35, 6), (6.35, 6)])
         ],
-        npth(n, 0, 5.8, -2.75, 1.24),
-        npth(n, 1, -5.8, 2.75, 1.04),
+        npth(n, 0, 5.8, -2.75, 1.25),
+        npth(n, 1, -5.8, 2.75, 1.05),
         *box(n, "fab", "F.Fab", -6.75, -6.5, 6.75, 6.5),
         *box(n, "crt", "F.CrtYd", -7.5, -7.15, 7.5, 7.15, 0.05),
     ]
     return n, footprint(
         n,
         "Kailh PG1316S key switch. Lands 4x 2.0x2.0 at (6.35, 6.00), 2x 1.55x2.00 "
-        "at (2.50, 2.65), locating holes 1.20 and 1.00 +0.05/0. Courtyard is the "
+        "at (2.50, 2.65), locating holes 1.25 and 1.05. Request NPTH tolerance per HANDOVER_A2. Courtyard is the "
         "board-level frame and lands. No holes in the lands.",
         "https://www.kailhswitch.com/uploads/15927/files/CPG1316S01D02-data-sheet.pdf",
         "smd",
@@ -252,6 +252,9 @@ def slide():
     src = (root / "Button_Switch_SMD.pretty" / (name + ".kicad_mod")).read_text()
     pattern = r'(\(pad "SH" smd roundrect\s+\(at -?3.675 )1.1\)(\s+\(size 1.05 )0.7\)'
     modified, count = re.subn(pattern, r"\g<1>1.075)\g<2>0.65)", src)
+    assert count == 2
+    holes = r"(\(pad \"\" np_thru_hole circle\s+\(at -?1.5 0\)\s+\(size )0.85 0.85\)(\s+\(drill )0.85\)"
+    modified, count = re.subn(holes, r"\g<1>1.1 1.1)\g<2>1.1)", modified)
     assert count == 2
     return name + "_Edge", modified.replace(
         '"' + name + '"', '"' + name + '_Edge"'
