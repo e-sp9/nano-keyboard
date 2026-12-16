@@ -1,0 +1,14 @@
+file_format: "1"
+id: nano
+name: nano
+type: board
+url: https://github.com/e-sp9/nano-keyboard
+arch: arm
+features:
+  - keys
+outputs:
+  - usb
+  - ble
+siblings:
+  - nano_left//zmk
+  - nano_right//zmk

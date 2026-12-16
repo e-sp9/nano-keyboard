@@ -1,0 +1,10 @@
+/*
+ * Copyright (c) 2026 e-sp9
+ * SPDX-License-Identifier: MIT
+ */
+
+#include "nano.dtsi"
+
+&matrix_transform0 {
+    col-offset = <6>;
+};

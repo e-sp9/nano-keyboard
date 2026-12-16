@@ -1,0 +1,56 @@
+{
+  "board": {
+    "design_settings": {}
+  },
+  "erc": {
+    "erc_exclusions": [],
+    "meta": {
+      "version": 0
+    }
+  },
+  "libraries": {
+    "pinned_footprint_libs": [],
+    "pinned_symbol_libs": []
+  },
+  "meta": {
+    "filename": "nano.kicad_pro",
+    "version": 3
+  },
+  "net_settings": {
+    "classes": [
+      {
+        "name": "Default",
+        "clearance": 0.13,
+        "track_width": 0.15,
+        "via_diameter": 0.5,
+        "via_drill": 0.3
+      }
+    ],
+    "meta": {
+      "version": 4
+    }
+  },
+  "schematic": {
+    "legacy_lib_dir": "",
+    "legacy_lib_list": []
+  },
+  "sheets": [
+    [
+      "b7289506-9c24-5bca-af34-0a278ca9a59b",
+      "Root"
+    ],
+    [
+      "5fb179a5-4da6-579e-98cc-284dbe0bc5eb",
+      "power"
+    ],
+    [
+      "fbacfe82-2647-5069-a7bc-3193af96fcbc",
+      "mcu"
+    ],
+    [
+      "27fbb835-772f-5636-ad99-20f4eb625ccc",
+      "matrix"
+    ]
+  ],
+  "text_variables": {}
+}

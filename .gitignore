@@ -4,3 +4,7 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .DS_Store
+*-backups/
+*.kicad_prl
+*.lck
+fp-info-cache

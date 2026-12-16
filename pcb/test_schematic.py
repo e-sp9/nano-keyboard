@@ -1,0 +1,314 @@
+# SPDX-License-Identifier: MIT
+"""Connection rules for the schematic, checked on the netlist kicad-cli exports."""
+
+import json
+import os
+import re
+import tomllib
+from pathlib import Path
+
+import gen_schematic
+import pytest
+from netlist import ROOT, erc, load
+
+N = load()
+PINMAP = tomllib.loads((ROOT / "pcb" / "pinmap.toml").read_text())
+PADS = {int(k): v for k, v in PINMAP["pads"].items()}
+U = PINMAP["module_ref"]
+GND = "GND"
+
+
+def pad(name):
+    (found,) = [n for n, v in PADS.items() if v == name]
+    return found
+
+
+def nodes(*pairs):
+    return frozenset((ref, str(pin)) for ref, pin in pairs)
+
+
+def net_of(ref, pin):
+    return N.on(N.net(ref, pin))
+
+
+def value(ref):
+    return N.comps[ref]["value"]
+
+
+def test_erc_has_no_violations_or_exclusions():
+    found, excluded, report = erc()
+    assert report["kicad_version"] == "10.0.8"
+    assert report["included_severities"] == ["error", "warning", "exclusion"]
+    assert found == [] and excluded == []
+    project = json.loads((ROOT / "kicad" / "nano" / "nano.kicad_pro").read_text())
+    assert project["erc"]["erc_exclusions"] == []
+    # nothing is muted beyond the four checks KiCad 10 ignores by default
+    assert {c["key"] for c in report["ignored_checks"]} == {
+        "single_global_label",
+        "four_way_junction",
+        "simulation_model_issue",
+        "footprint_filter",
+    }
+
+
+def test_charge_status_drives_only_the_led():
+    assert net_of("U2", 3) == nodes(("U2", 3), ("D25", 1))  # cathode is pad 1
+    assert net_of("D25", 2) == nodes(("D25", 2), ("R4", 2))
+    assert N.net("R4", 1) == "VBUS" and value("R4") == "1k"
+
+
+def test_hall_output_reaches_only_resistor_and_slide_switch():
+    assert net_of("U5", 2) == nodes(("U5", 2), ("R8", 1))
+    assert value("R8") == "10k"
+    assert net_of("R8", 2) == nodes(("R8", 2), ("SW26", 1))
+    assert N.net("SW26", 3) == GND
+    assert N.net("U5", 1) == "VBAT" and N.net("U5", 3) == GND
+
+
+def always_on_domain():
+    """Nets that can carry USB or battery voltage while the load switch is off.
+
+    Walk from VBUS and the battery pad through every part except
+    U3 (the load switch that isolates the rest), U6 (its diodes conduct from
+    the data lines to VBUS only, USBLC6-2 data sheet p.1), J1 (separate
+    contacts) and capacitors.
+    """
+    by_ref = {}
+    for (ref, _pin), net in N.pins.items():
+        by_ref.setdefault(ref, set()).add(net)
+    blocked = {"U3", "U6", "J1", U}
+    domain, todo = set(), ["VBUS", N.net("J2", 1)]
+    while todo:
+        net = todo.pop()
+        if net in domain or net == GND:
+            continue
+        domain.add(net)
+        for ref, _pin in N.on(net):
+            if ref in blocked or ref.startswith("C"):
+                continue
+            todo.extend(by_ref[ref])
+    return domain
+
+
+def test_no_back_feed_into_the_module_when_closed():
+    domain = always_on_domain()
+    expected = {"VBUS", "VBUS_NRF", "VBAT", "/power/VBAT_SW", "/power/EN", "/power/TS"}
+    expected |= {"/power/CHG", "/power/HALL_OUT", "/power/ISET", "/power/BAT_F"}
+    assert expected <= domain
+    assert domain.isdisjoint({"VDD", "/power/VSW", "VBAT_SENSE", "USB_DP", "USB_DM"})
+    touching = {node for net in domain for node in N.on(net) if node[0] == U}
+    assert touching == nodes((U, pad("VBUS")))
+    assert net_of(U, pad("VBUS")) == nodes((U, 32), ("R3", 2), ("C3", 1), ("TP6", 1))
+    assert N.net("R3", 1) == "VBUS" and value("R3") == "2.2"
+
+
+def test_usb_sink_terminations_and_esd_path():
+    for cc, r in (("A5", "R1"), ("B5", "R2")):
+        assert net_of("J1", cc) == nodes(("J1", cc), (r, 1))
+        assert N.net(r, 2) == GND and value(r) == "5.1k"
+    for a, b, esd_in, esd_out, name in (
+        ("A6", "B6", 1, 6, "D+"),
+        ("A7", "B7", 3, 4, "D-"),
+    ):
+        assert net_of("J1", a) == nodes(("J1", a), ("J1", b), ("U6", esd_in))
+        assert net_of("U6", esd_out) == nodes(("U6", esd_out), (U, pad(name)))
+    assert N.net("U6", 2) == GND and N.net("U6", 5) == "VBUS"
+    assert {N.net("J1", p) for p in ("A4", "A9", "B4", "B9")} == {"VBUS"}
+    assert {N.net("J1", p) for p in ("A1", "A12", "B1", "B12", "SH")} == {GND}
+    for sbu in ("A8", "B8"):
+        assert net_of("J1", sbu) == nodes(("J1", sbu))
+    assert N.on("VBUS") == nodes(
+        *[("J1", p) for p in ("A4", "A9", "B4", "B9")],
+        ("C1", 1),
+        ("TP1", 1),
+        ("U2", 6),
+        ("U6", 5),
+        ("R3", 1),
+        ("R4", 1),
+    )
+
+
+def test_battery_path_order():
+    assert net_of("J2", 1) == nodes(("J2", 1), ("F1", 1))
+    assert net_of("F1", 2) == nodes(("F1", 2), ("Q1", 3))  # drain on the cell side
+    assert N.net("Q1", 2) == "VBAT" and N.net("Q1", 1) == GND
+    assert N.net("J2", 2) == GND
+    assert N.on("VBAT") == nodes(
+        ("Q1", 2), ("U2", 2), ("C2", 1), ("U5", 1), ("C4", 1), ("JP3", 1), ("TP2", 1)
+    )
+    assert value("F1") == "0.75A" and value("Q1") == "AO3401A"
+
+
+def test_cut_off_separates_always_on_parts_from_the_load():
+    assert net_of("U3", 4) == nodes(("U3", 4), ("JP3", 2), ("C5", 1))
+    vsw = net_of("U3", 1)
+    assert vsw == nodes(("U3", 1), ("C6", 1), ("U4", 3), ("R10", 1), ("TP3", 1))
+    assert N.net("U4", 2) == "VDD" and N.net("U4", 1) == GND
+    assert N.on("VDD") == nodes(
+        ("U4", 2), ("C7", 1), ("C8", 1), (U, pad("VDD")), (U, pad("VDDH")), ("J3", 3)
+    )
+    assert {N.net("U3", 2), N.net("U3", 5)} == {GND}
+    assert net_of("U3", 6) == nodes(("U3", 6))
+    assert net_of(U, pad("DCCH")) == nodes((U, pad("DCCH")))
+
+
+def test_enable_has_pull_down():
+    assert net_of("U3", 3) == nodes(("U3", 3), ("SW26", 2), ("R9", 1), ("TP4", 1))
+    assert N.net("R9", 2) == GND and value("R9") == "2.2M"
+
+
+def test_battery_divider_feeds_an_analog_input():
+    sense = PINMAP["signals"]["VBAT_SENSE"]
+    assert sense["pin"] in PINMAP["ain"] and PINMAP["ain"][sense["pin"]] == sense["ain"]
+    top, bottom = sense["top_ref"], sense["bottom_ref"]
+    assert N.on("VBAT_SENSE") == nodes((top, 2), (bottom, 1), (U, pad(sense["pin"])))
+    assert N.net(top, 1) == N.net("U3", 1) and N.net(bottom, 2) == GND
+    scale = {"k": 1e3, "M": 1e6}
+    ohms = {r: float(value(r)[:-1]) * scale[value(r)[-1]] for r in (top, bottom)}
+    assert ohms == {top: sense["top_ohms"], bottom: sense["bottom_ohms"]}
+
+
+def test_charger_settings():
+    iset = net_of("U2", 4)
+    assert iset == nodes(("U2", 4), ("R5", 1), ("JP1", 1), ("TP5", 1))
+    assert value("R5") == "6.2k" and N.net("R5", 2) == GND
+    assert net_of("JP1", 2) == nodes(("JP1", 2), ("R6", 1))
+    assert value("R6") == "4.7k" and N.net("R6", 2) == GND
+    assert value("JP1") == "OPEN" and "Open" in N.comps["JP1"]["footprint"]
+    ts = net_of("U2", 1)
+    assert ts == nodes(("U2", 1), ("R7", 1), ("JP2", 1), ("J2", 3))
+    assert value("R7") == "240k" and N.net("R7", 2) == GND
+    assert net_of("JP2", 2) == nodes(("JP2", 2), ("RT1", 1))
+    assert N.net("RT1", 2) == GND and "Bridged" in N.comps["JP2"]["footprint"]
+    assert "Bridged" in N.comps["JP3"]["footprint"]
+
+
+def test_reset_and_crystal_pins_have_no_other_use():
+    fixed = PINMAP["fixed"]
+    assert net_of(U, pad(fixed["RESET"])) == nodes((U, 40), ("SW25", 1), ("J3", 5))
+    assert N.net("SW25", 2) == GND
+    assert net_of(U, pad(fixed["XL1"])) == nodes((U, 17), ("Y1", 1), ("C9", 1))
+    assert net_of(U, pad(fixed["XL2"])) == nodes((U, 18), ("Y1", 2), ("C10", 1))
+    assert {N.net("C9", 2), N.net("C10", 2)} == {GND}
+    assert value("C9") == value("C10") == "12p"
+    assert net_of(U, pad("SWDIO")) == nodes((U, 51), ("J3", 1))
+    assert net_of(U, pad("SWDCLK")) == nodes((U, 53), ("J3", 2))
+    assert N.net("J3", 4) == GND
+
+
+def test_matrix_has_one_diode_per_key_in_one_direction():
+    rows, cols = PINMAP["matrix"]["rows"], PINMAP["matrix"]["cols"]
+    seen = set()
+    for i in range(rows * cols):
+        sw, d = f"SW{i + 1}", f"D{i + 1}"
+        r, c = divmod(i, cols)
+        assert N.comps[sw]["Key"] == f"R{r}C{c}"
+        assert N.net(sw, 1) == f"COL{c}"
+        assert net_of(sw, 2) == nodes((sw, 2), (d, 2))  # anode (pad 2) at the switch
+        assert N.net(d, 1) == f"ROW{r}"  # cathode (pad 1) at the row
+        assert N.net(sw, 3) == GND
+        assert value(d) == "1N4148WT"
+        seen.add((N.net(sw, 1), N.net(d, 1)))
+    assert len(seen) == rows * cols == 24
+    assert len(N.refs("D")) == 26  # 24 key diodes, charge LED, unpopulated LED
+    for r in range(rows):
+        assert len(N.on(f"ROW{r}")) == cols + 1
+    for c in range(cols):
+        assert len(N.on(f"COL{c}")) == rows + 1
+
+
+def expected_module_nets():
+    m, fixed = PINMAP["matrix"], PINMAP["fixed"]
+    want = {p: f"ROW{i}" for i, p in enumerate(m["row_pins"])}
+    want |= {p: f"COL{i}" for i, p in enumerate(m["col_pins"])}
+    want[PINMAP["signals"]["VBAT_SENSE"]["pin"]] = "VBAT_SENSE"
+    want[PINMAP["signals"]["STAT_LED"]["pin"]] = "/mcu/STAT_LED"
+    for net in ("XL1", "XL2", "RESET", "SWDIO", "SWDCLK"):
+        want[fixed[net]] = f"/mcu/{net}"
+    want[fixed["USB_DP"]], want[fixed["USB_DM"]] = "USB_DP", "USB_DM"
+    want[fixed["VBUS_NRF"]] = "VBUS_NRF"
+    want |= {p: "VDD" for p in fixed["VDD"]}
+    want[fixed["GND"]] = GND
+    return want
+
+
+def test_every_module_pad_is_assigned_or_left_open():
+    want = expected_module_nets()
+    assert set(want) <= set(PADS.values())  # every used pin exists on the module
+    assert sorted(PADS) == list(range(1, 62))
+    for num, name in PADS.items():
+        got = N.net(U, num)
+        if name in want:
+            assert got == want[name], (num, name)
+        else:
+            assert got.startswith("unconnected-") and len(N.on(got)) == 1, (num, name)
+    assert N.comps[U]["footprint"] == "RF_Module:Raytac_MDBT50Q"
+
+
+def test_pin_choices_stay_inside_the_allowed_pools():
+    m, swap = PINMAP["matrix"], PINMAP["swap"]
+    gpio = [*m["row_pins"], *m["col_pins"], PINMAP["signals"]["STAT_LED"]["pin"]]
+    sense = PINMAP["signals"]["VBAT_SENSE"]["pin"]
+    assert len(set(gpio) | {sense}) == len(gpio) + 1  # no pin used twice
+    assert set(gpio) <= set(swap["gpio_pool"]) and sense in swap["ain_pool"]
+    assert set(swap["ain_pool"]) == set(PINMAP["ain"])
+    assert set(swap["reserved"]).isdisjoint({*gpio, sense})
+    assert set(swap["gpio_pool"]) | set(swap["reserved"]) == {
+        v for v in PADS.values() if v.startswith("P")
+    }
+    assert swap["unused_policy"]
+
+
+def test_unpopulated_status_led():
+    led = PINMAP["signals"]["STAT_LED"]["pin"]
+    assert net_of(U, pad(led)) == nodes((U, pad(led)), ("R12", 1))
+    assert net_of("R12", 2) == nodes(("R12", 2), ("D26", 2)) and N.net("D26", 1) == GND
+    assert N.comps["R12"]["dnp"] and N.comps["D26"]["dnp"]
+    assert [r for r, c in N.comps.items() if c["dnp"]] == ["D26", "R12"]
+
+
+@pytest.mark.parametrize(
+    "tp,net",
+    [
+        ("TP1", "VBUS"),
+        ("TP2", "VBAT"),
+        ("TP3", "/power/VSW"),
+        ("TP4", "/power/EN"),
+        ("TP5", "/power/ISET"),
+        ("TP6", "VBUS_NRF"),
+    ],
+)
+def test_test_points(tp, net):
+    assert N.net(tp, 1) == net
+    assert N.comps[tp]["footprint"] == "TestPoint:TestPoint_Pad_D1.0mm"
+
+
+def test_diode_symbols_use_pad_1_as_cathode():
+    """KiCad's diode and LED footprints number the cathode 1. The symbols must agree."""
+    for name in ("D_H", "LED_H"):
+        pins = {p.number: (p.name, p.x) for p in gen_schematic.LIBRARY[name].pins}
+        assert pins == {"1": ("K", 3), "2": ("A", -3)}
+    for ref in N.refs("D"):
+        assert N.comps[ref]["footprint"].split(":")[0] in ("Diode_SMD", "LED_SMD")
+    # three-pin parts: TO-236 for the TI and AOS parts, the wider body for Torex
+    footprints = {r: N.comps[r]["footprint"].split(":")[1] for r in ("U4", "U5", "Q1")}
+    assert footprints == {"U4": "SOT-23-3", "U5": "SOT-23", "Q1": "SOT-23"}
+
+
+def test_pad_table_matches_kicad_symbol_for_the_module():
+    """KiCad's own MDBT50Q-1MV2 symbol is a second source for the 61 pad names."""
+    candidates = [
+        os.environ.get("KICAD10_SYMBOL_DIR", ""),
+        "/Applications/KiCad/KiCad.app/Contents/SharedSupport/symbols",
+        "/usr/share/kicad/symbols",
+    ]
+    found = [Path(c) / "RF_Module.kicad_sym" for c in candidates if c]
+    found = [f for f in found if f.exists()]
+    if not found:
+        pytest.skip("KiCad symbol library not installed")
+    text = found[0].read_text()
+    body = text[text.index('(symbol "MDBT50Q-1MV2"') :]
+    body = body[: body.index('\n\t(symbol "', 10)]
+    pins = re.findall(r'\(name "([^"]*)"[\s\S]*?\(number "(\d+)"', body)
+    theirs = {int(num): name for name, num in pins}
+    assert theirs == PADS
