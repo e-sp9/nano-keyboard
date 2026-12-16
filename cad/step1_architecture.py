@@ -18,15 +18,25 @@ from nano import ROOT, along_y, box, centres, rounded, union
 
 OUT = ROOT / ".scratch" / "step1"
 ANGLES = np.linspace(0, 180, 721)  # rotation from flat
-W, D = 107.6, 38.2
+W, D = 108.0, 38.2
 R, BORE, RELIEF = 1.70, 0.80, 1.95
 FLOOR, FOOT, PCB = 0.80, 0.10, 1.0
 TRAVEL, KEY, CAP = 1.80, 3.429 + 0.70, 16.30
 SEATS = [(x, y) for x, y, _ in centres(False)]
-SCREWS = [(x, y) for x in (10, 53, 89) for y in (-35.8, 35.8)]
+CORNER = 1.40  # minimum accepted cap radius, check incoming parts
+PCB_SCREWS = [(x, y) for x in (17, 85) for y in (-17, 17)]
+JOIN, EDGE, LIP = W - 13.1, W - 1.8, W - 6.1
+CAP_SCREWS = [(JOIN + 2.8, y) for y in (-36.15, 36.15)]
+# JCIS type 1 pan head M1.2 x 2.5, dimensions in mm
+THREAD, LENGTH, HEAD, HEIGHT = 1.2, 2.5, 1.80, 0.50
+RECESS = 0.65
+PIN, PRESS = 1.5, 0.005  # diametral interference target before pressing
 FEET = [(x, y) for x in (7, 86) for y in (-30, 30)]
-ANT = (102, -34.5, -1, W + 1, -14.5, 12)
-HALL_X = 104.0
+BAY = (47.5, 0, 56, 42)
+ANT = (EDGE - 3.8, -34.5, -1, W + 1, -14.5, 12)
+HALL_X, HALL_Y = W - 3.6, -12
+# Local outward face (-X for open, +Z for closed), before rotating left.
+POLES = {"open0": "S", "open1": "N", "close0": "S", "close1": "N"}
 MOUTH = W - 0.1
 PEG = [(-5.8, -2.75, 0.50), (5.8, 2.75, 0.60)]  # Cartesian, not KiCad screen Y
 LANDS = [(x, y, 2, 2) for x in (-6.35, 6.35) for y in (-6, 6)] + [
@@ -37,14 +47,15 @@ LANDS = [(x, y, 2, 2) for x in (-6.35, 6.35) for y in (-6, 6)] + [
 @dataclass(frozen=True)
 class Stack:
     cell: float = 2.0
+    extra: float = 0.0  # measured thickness above the nominal cell
 
     def __post_init__(self):
-        if self.cell not in (2, 3):
-            raise ValueError("Choose a 2 mm or 3 mm pack")
+        if self.cell not in (2, 3) or self.extra < 0:
+            raise ValueError("Choose 2 or 3 mm and a nonnegative allowance")
 
     @property
     def base(self):
-        return FLOOR + self.cell + 0.52
+        return FLOOR + self.cell + self.extra + 0.52
 
     @property
     def face(self):
@@ -63,23 +74,31 @@ class Stack:
 class Hinge:
     edge: float = D
     length: float = 4.0
-    gap: float = 0.2
+    gap: float = 0.14
 
     @property
     def start(self):
-        return self.edge - self.length - (0.1 if self.edge == D else 0)
+        return self.edge - self.length - 0.10
 
     @property
     def inner(self):
-        return self.start + (self.length - self.gap) / 2
+        return self.start + 1.10
 
     @property
     def outer(self):
-        return self.inner + self.gap
+        return self.edge - 1.20
+
+    @property
+    def intervals(self):
+        # Outer fork at +Y, single moving eye at -Y on the same part.
+        return [
+            (self.start, self.inner),
+            (self.outer, self.edge),
+            (-self.outer + self.gap, -self.inner - self.gap),
+        ]
 
 
 PRODUCTION = Hinge()
-COMPACT = Hinge(37.0, 3.0)
 
 
 def cyl(x, y, r, z, Z, top=None):
@@ -104,11 +123,6 @@ def opposite(p):
     return p.rotate((0, 0, 180))
 
 
-def orient(x, y, turn):
-    # Rotate the two outside switches flanking USB, including their holes.
-    return 90 if turn and x == 93.5 and abs(y) == 8.5 else 0
-
-
 def lands(z):
     return union([rect(u, v, w, d, z, z + 0.07) for u, v, w, d in LANDS])
 
@@ -128,28 +142,28 @@ def tab_positions():
 
 def keyboard(s, travel=0, cap=CAP):
     z = s.face
-    board = box(0.85, -33.5, s.base, 105.8, 33.5, z) + box(
-        104, -6.75, s.base, MOUTH, 6.75, z
+    board = box(0.85, -33.5, s.base, EDGE, 33.5, z) + box(
+        EDGE - 2.0, -6.75, s.base, MOUTH, 6.75, z
     )
     holes = [
         usb_cut(s.base),
-        *[cyl(104.2, y, 0.425, s.base - 0.1, z + 0.1) for y in (22.5, 25.5)],
+        *[cyl(x, y, 0.70, s.base - 0.1, z + 0.1) for x, y in PCB_SCREWS],
+        *[cyl(W - 3.4, y, 0.425, s.base - 0.1, z + 0.1) for y in (22.5, 25.5)],
     ]
     for x, y, length in tab_positions():
         holes.append(rect(x, y, length, 0.60, s.base - 0.1, z + 0.1, 0.295))
     pins = union([cyl(u, v, r, z - 0.60, z + 0.1) for u, v, r in PEG])
     drills = union([cyl(u, v, r + 0.02, s.base - 0.1, z + 0.1) for u, v, r in PEG])
-    # One envelope per switch. Preserve the complete rectangular skirt, metal
+    # One envelope per switch. Preserve the unmodified rounded skirt, metal
     # frame, upper hooks, scissors, anchors and two locating bosses.
     fixed = rect(0, 0, 13.5, 13, z, z + 1.6)
     moving = rect(0, 0, 13.31, 13, z + 1.4, z + KEY - 0.70 - travel)
-    skirt = rect(0, 0, cap, cap, z + KEY - 2.25 - travel, z + KEY - travel)
+    skirt = rect(0, 0, cap, cap, z + KEY - 2.25 - travel, z + KEY - travel, CORNER)
     switch = union([fixed, moving, skirt, lands(z), pins])
     parts = {}
     for i, (x, y) in enumerate(SEATS):
-        angle = orient(x, y, True)
-        holes.append(drills.rotate((0, 0, angle)).translate((x, y, 0)))
-        parts[f"PG{i:02}"] = switch.rotate((0, 0, angle)).translate((x, y, 0))
+        holes.append(drills.translate((x, y, 0)))
+        parts[f"PG{i:02}"] = switch.translate((x, y, 0))
     parts["main"] = board - union(holes)
     return parts
 
@@ -172,39 +186,40 @@ def usb(s):
 
 def electronics(s, nina=False):
     b = s.base
-    # Keep a continuous 62 x 42 bay free of backside components. The cell
-    # bounding box must include protection and wrapping, not just the pouch.
+    # The 203040 is a bare-cell placeholder. Add measured pack allowance.
     length, width = (40, 30) if s.cell == 2 else (50, 34)
     parts = {
-        "pack": rect(45, 0, length, width, 0.85, 0.85 + s.cell),
-        "pad": rect(45, 0, length, width, FLOOR, 0.85),
-        "insulation": rect(45, 0, 62, 42, b - 0.1, b),
+        "pack": rect(*BAY[:2], length, width, 0.85, 0.85 + s.cell + s.extra),
+        "liner": rect(*BAY, FLOOR, 0.85),
+        "insulation": rect(*BAY, b - 0.1, b),
         "USB": usb(s),
-        "Hall": rect(HALL_X, 12, 3, 3, b - 1.12, b),
+        "Hall": rect(HALL_X, HALL_Y, 3, 3, b - 1.12, b),
         "slide": union(
             [
-                box(101.35, 19.8, b - 1.5, 105.6, 28.2, b),
-                box(105.5, 22.55, b - 1.4, 107.05, 25.45, b - 0.1),
-                *[cyl(104.2, y, 0.375, b - 0.1, b + 0.55) for y in (22.5, 25.5)],
+                box(W - 6.25, 19.8, b - 1.5, EDGE - 0.2, 28.2, b),
+                box(EDGE - 0.3, 22.55, b - 1.4, W - 0.55, 25.45, b - 0.1),
+                *[cyl(W - 3.4, y, 0.375, b - 0.1, b + 0.55) for y in (22.5, 25.5)],
             ]
         ),
-        "reset": rect(83, 26, 5.2, 5.2, b - 1.55, b),
-        "SWD": union([cyl(84, -15 + 2.54 * i, 0.65, b - 0.05, b) for i in range(5)]),
-        "leads": box(76, -2, b - 1.3, 80, 2, b),
+        "reset": rect(83, 24, 5.2, 5.2, b - 1.55, b),
+        "SWD": union([cyl(80.5, -15 + 2.54 * i, 0.65, b - 0.05, b) for i in range(5)]),
+        "BAT+": rect(78.5, 1.6, 2.4, 1.6, b - 1.3, b),
+        "BAT-": cyl(79.2, -1.6, 0.9, b - 1.3, b),
+        "TS": rect(77.5, -0.6, 1, 1, b - 1.3, b),
     }
     if nina:
-        parts["NINA"] = box(90.8, -29.5, b - 2.63, 105.8, -19.5, b)
+        parts["NINA"] = box(EDGE - 15, -29.5, b - 2.63, EDGE, -19.5, b)
     else:
-        parts["Raytac"] = box(90.3, -29.75, b - 2.25, 105.8, -19.25, b)
+        parts["Raytac"] = box(EDGE - 15.5, -29.75, b - 2.25, EDGE, -19.25, b)
     for name, x, y, w, d, h in [
         ("BQ21040", 82, 6, 3.2, 3.2, 1.45),
-        ("SiP32431", 87, 6, 2.5, 2.5, 1.1),
+        ("SiP32431", 85.5, 6, 2.5, 2.5, 1.1),
         ("XC6206", 92, 6, 3.2, 3.2, 1.4),
         ("USBLC6", 95, 0, 3.2, 3.2, 1.45),
         ("AO3401A", 84, 0, 3.2, 3.2, 1.3),
         ("fuse", 89, 0, 3.4, 1.8, 0.6),
         ("NTC", 78.5, 4, 1.1, 0.6, 0.55),
-        ("LED", 98, 8, 1.7, 0.9, 0.65),
+        ("LED", HALL_X, 8.5, 1.7, 0.9, 0.65),
         ("crystal", 94, -14, 3.3, 1.6, 0.95),
     ]:
         parts[name] = rect(x, y, w, d, b - h, b)
@@ -212,80 +227,94 @@ def electronics(s, nina=False):
         parts[f"D{i + 1}"] = rect(
             17 + 5 * (i % 12), -26 if i < 12 else 26, 2.4, 1.5, b - 0.8, b
         )
-    for i in range(22):  # RC, CC, crystal loads, LED and charge-set resistor
-        parts[f"RC{i + 1}"] = rect(
-            79.2 + 3.4 * (i % 6), 11 + 2.6 * (i // 6), 2.4, 1.55, b - 0.85, b
-        )
+    for i in range(24):
+        # Clear the mounting boss and the locating holes under the switches.
+        x, y = 78.6 + 3.4 * (i % 6), 11 + 2.6 * (i // 6)
+        if i in (1, 14, 20):
+            x, y = W - 8.4, {1: 13.6, 14: 16.2, 20: 18.8}[i]
+        parts[f"RC{i + 1}"] = rect(x, y, 2.4, 1.55, b - 0.85, b)
     return parts
 
 
-def housing(s, edge=D):
-    # Separate end cap with continuous floor under USB. Board seats stay
-    # below the skirt. Screw heads are on the underside, outside the PCB.
+def screw(x, y, seat):
+    return cyl(x, y, THREAD / 2, seat - LENGTH, seat) + cyl(
+        x, y, HEAD / 2, seat, seat + HEIGHT
+    )
+
+
+def blind(x, y, seat):
+    # Major diameter envelope, with 0.5D overrun for the blind thread.
+    return cyl(x, y, THREAD / 2, seat - LENGTH - THREAD / 2, seat)
+
+
+def housing(s):
     h = s.h
-    rise = s.cell - 2
-    frame = paired(box(0, 34.1, FLOOR + rise, 94.5, edge, h))
-    tray = box(0, -edge, 0, 94.5, edge, FLOOR) + box(
-        0, -33.5, 0, 2.4, 33.5, s.base - 0.02
+    body = box(0, -D, 0, JOIN, D, FLOOR) + paired(box(0, 34.1, 0, JOIN, D, h))
+    body += box(0, -33.5, 0, 2.4, 33.5, s.base)
+    body += box(0, -33.5, 0, 0.8, 33.5, s.face - 0.1)  # insertion stop
+    seats = rect(*BAY[:2], 59.4, 45.4, 0.7, s.base, 2) - rect(
+        *BAY[:2], 57, 43, 0.6, s.base + 0.1, 1.5
     )
-    if rise:
-        tray += paired(box(0, 34.1, 0, 94.5, edge, FLOOR + rise))
-    seats = rect(45, 0, 65, 45, 0.7, s.base - 0.1, 2) - rect(
-        45, 0, 63, 43, 0.6, s.base, 1.5
-    )
-    seats -= box(75, -3, 0, 79, 3, s.base)
-    tray += seats
-    parts = {"bond": seats.slice(1).extrude(0.1).translate((0, 0, s.base - 0.1))}
-    tray -= cyl(83, 26, 0.75, -1, 1)
+    body += seats - box(75, -3, 0, 79, 3, s.base + 0.1)
+    body -= cyl(83, 24, 0.75, -1, 1)
+    parts = {}
     for i, (x, y) in enumerate(FEET):
-        tray += cyl(x, y, 3.45, 0.7, 1.1)
-        tray -= cyl(x, y, 2.65, -1, 0.2)
+        body += cyl(x, y, 3.45, 0.7, 1.1)
+        body -= cyl(x, y, 2.65, -1, 0.2)
         parts[f"foot{i}"] = cyl(x, y, 2.5, -FOOT, 0.2)
-    for i, (x, y) in enumerate(SCREWS):
-        y += np.sign(y) * (edge - D) / 2
-        tray -= cyl(x, y, 0.94, -1, 1 + rise) + cyl(x, y, 1.63, -0.05, 0.64, 0.94)
-        frame -= cyl(x, y, 0.8, 0.7 + rise, 3.90 + rise)
-        parts[f"M1.6_{i}"] = cyl(x, y, 0.8, 0.65, 3.08 + rise) + cyl(
-            x, y, 1.50, 0.08, 0.78, 0.80
-        )
-    end = box(94.5, -edge, 0, W, edge, FLOOR) + box(106, -edge, 0, W, edge, h)
-    end += box(102, -edge, s.face + 0.2, W, edge, h) + paired(
-        box(94.5, 34.1, 0, W, edge, h)
-    )
-    end -= box(105.9, -7, s.base - 2.42, W + 1, 7, s.face + 0.20)
-    end -= box(105.9, 22, s.base - 1.7, W + 1, 26, s.base + 0.1)
-    end -= box(101.8, -14.2, h - 2.50, 106.2, -9.8, h + 1)
-    parts["trigger"] = cyl(HALL_X, -12, 2, h - 2.50, h - 0.50)
+    for i, (x, y) in enumerate(PCB_SCREWS):
+        body += cyl(x, y, 1.55, 0.7, s.base)
+        body -= blind(x, y, s.face)
+        parts[f"pcb_screw{i}"] = screw(x, y, s.face)
+
+    end = box(JOIN, -D, 0, W, D, FLOOR) + box(EDGE + 0.05, -D, 0, W, D, h)
+    end += box(LIP, -D, s.face + 0.2, W, D, h) + paired(box(JOIN, 34.1, 0, W, D, h))
+    end -= box(EDGE, -7, s.base - 2.42, W + 1, 7, s.face + 0.20)
+    end -= box(EDGE, 22, s.base - 1.7, W + 1, 26, s.base + 0.1)
+    end -= cyl(HALL_X, -HALL_Y, 1.6, h - 2.50, h + 1)
+    parts["trigger"] = cyl(HALL_X, -HALL_Y, 1.5, h - 2.50, h - 0.50)
+    for i, (x, y) in enumerate(CAP_SCREWS):
+        # Withdraw the cap along +X after removing the two top screws.
+        seat = h - RECESS
+        body += box(JOIN - 0.1, y - 2.05, 0, JOIN + 5.6, y + 2.05, seat - 1)
+        body -= blind(x, y, seat)
+        end -= box(JOIN - 0.2, y - 2.05, -1, JOIN + 5.7, y + 2.05, seat - 1)
+        end -= cyl(x, y, 0.70, seat - 1.1, h + 1) + cyl(x, y, 1.05, seat, h + 1)
+        parts[f"cap_screw{i}"] = screw(x, y, seat)
+
     for i, sign in enumerate((-1, 1)):
         y = sign * 18
-        tray -= rect(-1.66, y, 1.70, 6.4, -0.2, 1.15, 0.55).rotate((0, 90, 0))
-        parts[f"open{i}"] = box(0.05, y - 2.5, 0.91, 1.05, y + 2.5, 2.41)
-        y = sign * (34.1 + edge) / 2
-        end -= rect(99, y, 6.4, 1.8, h - 1.15, h + 0.1, 0.55)
-        parts[f"close{i}"] = rect(99, y, 5, 1.5, h - 1.05, h - 0.05)
-    parts.update(frame=frame, tray=tray, endcap=end)
+        body -= cyl(-1.95, y, 1.10, -0.2, 1.15).rotate((0, 90, 0))
+        parts[f"open{i}"] = cyl(-1.95, y, 1, 0.05, 1.05).rotate((0, 90, 0))
+        y = sign * 36.15
+        body -= cyl(76, y, 1.1, h - 1.15, h + 0.1)
+        parts[f"close{i}"] = cyl(76, y, 1, h - 1.05, h - 0.05)
+    parts.update(body=body, endcap=end)
     return parts
 
 
-def h1(s, frame, j):
+def h1(s, body, j, *, pressed=True):
     h = s.h
+    # Through the outer lug first: the inner fork lug is the press seat.
+    body -= axis(0, h, RELIEF, j.inner, j.outer)
+    body -= axis(0, h, RELIEF, -40, -j.outer + j.gap)
+    body -= axis(0, h, RELIEF, -j.inner - j.gap, -33.8)
+    for a, b in j.intervals:
+        body += axis(0, h, R, a, b) + box(0, a, h - 3, R, b, h)
+    fixed = PIN if pressed else PIN - PRESS
+    body -= axis(0, h, fixed / 2, 33.8, j.inner)
+    body -= axis(0, h, BORE, j.inner, 40)
+    return body - axis(0, h, BORE, -40, -33.8)
 
-    def lug(a, b):
-        return axis(0, h, R, a, b) + box(0, a, h - 3, R, b, h)
 
-    frame -= axis(0, h, RELIEF, j.inner, 40) + axis(0, h, RELIEF, -j.outer, -33.8)
-    frame += lug(j.start, j.inner) + lug(-j.edge, -j.outer)
-    return frame - paired(axis(0, h, BORE, 33.7, 40))
-
-
-def assembly(s=Stack(), travel=0, j=PRODUCTION, nina=False):
-    parts = {**keyboard(s, travel), **electronics(s, nina), **housing(s, j.edge)}
-    parts["frame"] = h1(s, parts["frame"], j)
+def assembly(s=Stack(), travel=0, nina=False):
+    parts = {**keyboard(s, travel), **electronics(s, nina), **housing(s)}
+    parts["body"] = h1(s, parts["body"], PRODUCTION)
     return parts
 
 
 def pins(s, j=PRODUCTION):
-    return paired(axis(0, s.h, 0.75, j.start, j.start + j.length))
+    return paired(axis(0, s.h, PIN / 2, j.start, j.start + j.length))
 
 
 def overlaps(parts):
@@ -315,7 +344,7 @@ def fold(p, pivot_x, pivot_z, angle):
 def h2(s):
     # End pockets are open to Y. Pin anchored in the rear of the pocket.
     a = s.h / 2
-    frame = housing(s)["frame"] - paired(box(-1, D - 1.6, -1, a + 2, D + 1, 12))
+    frame = housing(s)["body"] - paired(box(-1, D - 1.6, -1, a + 2, D + 1, 12))
     frame -= paired(axis(a, a, BORE, 34, D + 1))
     eyes = axis(a, a, R, D - 1.4, D - 0.1) + axis(-a, a, R, D - 1.4, D - 0.1)
     link = eyes + box(-a, D - 1.4, a - R, a, D - 0.1, a + R)
@@ -361,10 +390,14 @@ def sweep_h1(s, parts, angles, j=PRODUCTION):
     clip = paired(box(-2, 32.4, s.h - 3.5, 3, 40, s.h + 2))
     right = union([v ^ clip for v in parts.values()])
     left = opposite(right)
-    pin = pins(s, j)
+    # Each pin is press-fitted to its fork. Its polygonal facets must
+    # rotate with that fork, including at non-integer facet angles.
+    shaft = axis(0, s.h, PIN / 2, j.start, j.start + j.length)
     for t in angles:
         moving = fold(right, 0, s.h, t)
-        yield t, volume(left ^ moving), volume(pin ^ moving)
+        moving_pin = fold(shaft, 0, s.h, t)
+        pin_volume = volume(moving_pin ^ left) + volume(opposite(shaft) ^ moving)
+        yield t, volume(left ^ moving), pin_volume
 
 
 def sweep_h2(s, angles):
@@ -373,7 +406,7 @@ def sweep_h2(s, angles):
         **housing(s),
         **keyboard(s),
         **electronics(s),
-        "frame": frame,
+        "body": frame,
         "pin": pin,
     }
     band = box(-1, -40, -1, s.h + 1, 40, 13)
@@ -395,7 +428,7 @@ def generate():
             f"H1-{cell}mm",
         )
         frame, pin, links = h2(s)
-        other = {**p, "frame": frame, "pin": pin}
+        other = {**p, "body": frame, "pin": pin}
         export(
             {
                 **other,

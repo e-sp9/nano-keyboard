@@ -112,8 +112,8 @@ def section():
     for z in (0, 0.8, S.base, S.face, S.h):
         line(55, xy(0, z)[1], 1024, xy(0, z)[1])
     for k, color in [
-        ("tray", SILVER),
-        ("pad", ORANGE),
+        ("body", SILVER),
+        ("liner", ORANGE),
         ("pack", AMBER),
         ("main", GREEN),
         ("insulation", TEAL),
@@ -125,7 +125,7 @@ def section():
         X, Y = xy(x, S.face + a.KEY - a.TRAVEL)
         line(X - 115, Y, X + 115, Y, BLUE, 2)
         txt(X, Y - 21, "↓   1.80", 16, BLUE, True, "mm")
-    txt(*xy(45, 1.85), "203040    /    2.00", 18, INK, True, "mm")
+    txt(*xy(45, 1.85), "203040    /    公称 2.00 で仮置き", 18, INK, True, "mm")
     txt(
         55,
         531,
@@ -141,7 +141,7 @@ def section():
             ("共通基板", "1.00"),
             ("絶縁と空間", "0.47"),
             ("電池", "2.00  /  3.00"),
-            ("固定材と底板", "0.85"),
+            ("絶縁材と底板", "0.85"),
             ("片側の厚さ", "8.70  /  9.70"),
         ]
     ):
@@ -158,7 +158,7 @@ def section():
 
     mask = a.box(93, -1, -1, 116, 1, 11)
     for k, color in [
-        ("tray", SILVER),
+        ("body", SILVER),
         ("endcap", "#afdce6"),
         ("main", GREEN),
         ("USB", AMBER),
@@ -170,21 +170,36 @@ def section():
     txt(*side(111.9, S.usb_axis), "外被 5.0", 18, INK, True, "mm")
     txt(*side(96.4, 5.2), "主基板", 18, TEAL, True, "mm")
     txt(*side(104.8, 6.5), "樹脂", 18, INK, True, "mm")
-    txt(757, 719, "2 mm の電池と標準の足で、端子中心は机上 2.64 mm。", 21, INK, True)
-    txt(757, 768, "外被厚 5.0 mm なら机まで 0.14 mm。6.5 mm なら 0.61 mm 重なる。", 19)
-    txt(757, 820, "厚いプラグを使う場合は、足の出を 0.10 から 0.80 mm に増やす。", 19)
-    txt(757, 900, "標準の足で閉じた厚さ    17.60  /  19.60 mm", 24, TEAL, True)
+    txt(744, 697, "外被 5.0 なら机まで 0.14。6.5 なら足の出を 0.80 に増やす。", 20)
+    line(744, 731, 1500, 731)
+    # Actual plan section at screw head height with bottomed-out keys.
+    keys = a.keyboard(S, a.TRAVEL)
+    mask = a.box(14, -20, S.face, 20, -14, S.face + 1)
+
+    def detail(x, y):
+        return 852 + (x - 17) * 33, 855 - (y + 17) * 33
+
+    for name, obj in keys.items():
+        if name.startswith("PG"):
+            polygons((obj ^ mask).slice(S.face + 0.3), detail, LIGHT, SOFT)
+    polygons(P["pcb_screw0"].slice(S.face + 0.3), detail, INK)
+    line(840, 855, 864, 855, "white", 3)
+    line(852, 843, 852, 867, "white", 3)
+    txt(1000, 790, "C    キー 4 個の角から基板を固定", 21, INK, True)
+    txt(1000, 847, "M1.2 × 2.5　頭径 1.80、高さ 0.50", 19)
+    txt(1000, 895, "底打ち時も頭の周りに 0.175 残る。", 19, TEAL, True)
+    txt(1000, 937, "16.30 角、角半径 1.40 の場合", 17, SOFT)
     finish(
         "step1_section",
-        "厚さは公称値。USB-C の図は Y = 0 の断面で、プラグは外被のみ。電池の寸法には保護回路と外装を含める。",
+        "厚さは公称値。USB-C の図は Y = 0 の断面で、プラグは外被のみ。電池はセル公称寸法で仮置きし、保護回路と外装を含む最大厚を測って底の深さを決める。",
     )
 
 
 def plan():
     start(
         "02    /    PACKING",
-        "右半分の部品配置と、外端の樹脂カバー",
-        "キー側から透かして見る。左半分は基板を 180° 回し、閉じたときにホールセンサーと相手の磁石を合わせる。",
+        "右半分の部品配置とねじの位置　108.0 × 76.4 mm",
+        "キー側から透かして見る。基板上の全キーは 0°。左側は基板ごと 180° 回す。水色の樹脂カバーは右に引き抜く。",
     )
 
     def xy(x, y):
@@ -195,10 +210,12 @@ def plan():
         block(*xy(x, Y), *xy(X, y), col, edge)
 
     area((0, -a.D, 0, a.W, a.D, 0), SILVER)
-    area((94.5, -a.D, 0, a.W, a.D, 0), "#9ed9e8")
+    area((a.JOIN, -a.D, 0, a.W, a.D, 0), "#9ed9e8")
     polygons(P["main"].slice(S.base + 0.5), xy, LIGHT, SOFT)
-    for x, y in a.SEATS:
-        area((x - 8.15, y - 8.15, 0, x + 8.15, y + 8.15, 0), None, "#c3cfd8")
+    for x, y in a.CAP_SCREWS:
+        area((a.JOIN, y - 2.05, 0, a.JOIN + 5.6, y + 2.05, 0), SILVER, SOFT)
+    for i in range(len(a.SEATS)):
+        polygons(P[f"PG{i:02}"].slice(S.face + a.KEY - 0.01), xy, None, "#c3cfd8")
     area(P["insulation"].bounding_box(), "#fff3d4", ORANGE)
     for k, v in P.items():
         if k.startswith(("RC", "D")) or k in (
@@ -211,41 +228,48 @@ def plan():
             "SiP32431",
             "USBLC6",
             "fuse",
-            "leads",
+            "BAT+",
+            "BAT-",
+            "TS",
             "reset",
         ):
             area(v.bounding_box(), "#aec2dd")
     for k, col in [("pack", AMBER), ("Raytac", GREEN), ("Hall", RED)]:
         area(P[k].bounding_box(), col)
-    area((102, -34.5, 0, 105.8, -14.5, 0), "#70d5ef", TEAL)
+    area((a.ANT[0], a.ANT[1], 0, a.EDGE, a.ANT[4], 0), "#70d5ef", TEAL)
     polygons(P["USB"].slice(S.base - 0.3), xy, AMBER)
     polygons(P["slide"].slice(S.base - 0.4), xy, TEAL)
     for i in range(len(a.SEATS)):
         for contour in P[f"PG{i:02}"].slice(S.face - 0.3).to_polygons():
             X, Y = xy(*contour.mean(axis=0))
             dot(X, Y, 5.5, TEAL, "white")
-    for i in range(2):
-        for k in ("open", "close"):
-            area(P[k + str(i)].bounding_box(), RED)
-    dot(*xy(a.HALL_X, -12), 19, RED)
-    for x, y in a.SCREWS:
+    for k, pole in a.POLES.items():
+        lo, hi = np.array(P[k].bounding_box()).reshape(2, 3)
+        u, v, _ = (lo + hi) / 2
+        X, Y = xy(u, v)
+        dot(X, Y, 12, RED)
+        txt(X, Y, pole, 15, "white", True, "mm")
+    dot(*xy(a.HALL_X, -a.HALL_Y), 15, RED)
+    for x, y in a.PCB_SCREWS + a.CAP_SCREWS:
         X, Y = xy(x, y)
-        dot(X, Y, 13, INK)
+        dot(X, Y, 12, INK)
         line(X - 6, Y, X + 6, Y, "white", 2)
         line(X, Y - 6, X, Y + 6, "white", 2)
     for i in range(5):
-        dot(*xy(84, -15 + i * 2.54), 6, BLUE)
+        dot(*xy(80.5, -15 + i * 2.54), 6, BLUE)
     for x, y, t in [
-        (45, 2, "203040   /   40 × 30"),
-        (45, -2, "2.00 mm"),
-        (45, 18, "62 × 42"),
+        (47.5, 2, "203040   /   公称 40 × 30"),
+        (47.5, -2, "厚さ 2.00 で仮置き"),
+        (47.5, 18, "56 × 42"),
         (96.2, -24.5, "BLE"),
-        (104, 0, "USB"),
-        (86, -19, "SWD"),
+        (104.6, 0, "USB"),
+        (80, -18, "SWD"),
     ]:
         txt(*xy(x, y), t, 16, INK, True, "mm")
-    for y in (-36.1, 36.1):
-        area((-1.7, y - 1.9, 0, 1.7, y + 1.9, 0), BLUE)
+    for low, high in a.PRODUCTION.intervals:
+        for sign in (-1, 1):
+            y, Y = sorted([low * sign, high * sign])
+            area((-1.7, y, 0, 1.7, Y, 0), BLUE if sign > 0 else GREEN)
     for i, (c, label, sub) in enumerate(
         [
             (TEAL, "位置決めボス", "各キーに 2 本ずつ"),
@@ -254,7 +278,7 @@ def plan():
             ("#70d5ef", "アンテナの下", "全層で銅箔を除く"),
             ("#aec2dd", "電源・制御部品", "上下の列にダイオード"),
             (RED, "磁石とセンサー", "外端の四角がセンサー"),
-            (INK, "皿ねじ 6 本", "前後の枠を底から固定"),
+            (INK, "上から締める M1.2", "基板 4 本、カバー 2 本"),
             (BLUE, "ヒンジと SWD 端子", "折り目に軸、右に 5 端子"),
         ]
     ):
@@ -264,7 +288,7 @@ def plan():
         txt(1180, y + 32, sub, 18, SOFT)
     finish(
         "step1_packing",
-        "単位 mm。配線前の部品配置。青緑の丸は基板内のボス。電池の上に部品は実装しない。",
+        "保持磁石は各ハーフの後ろ（+Y）が N、手前（−Y）が S。中央では合わせ面、前後の枠では上面にその極を向ける。",
     )
 
 
@@ -272,18 +296,18 @@ def hinges():
     start(
         "03    /    KINEMATICS",
         "1 軸なら閉じ切れる。2 軸は途中で端面とキーが重なる",
-        "Y = 34.4 の実断面。2 軸のリンクは端部から投影。橙はステンレスピン、赤は断面の重なり。",
+        "Y = 34.4 の断面。橙はステンレスピン、赤は断面の重なり。2 軸のリンクは端部から投影。体積は全幅で計算。",
     )
     f, pin, bar = a.h2(S)
     rows = list(a.sweep_h2(S, np.linspace(0, 180, 721)))
     good = list(a.sweep_h1(S, P, np.linspace(0, 180, 721)))
-    for j, (fr, p) in enumerate([(P["frame"], a.pins(S)), (f, pin)]):
+    for j, (fr, p) in enumerate([(P["body"], a.pins(S)), (f, pin)]):
         y = 250 + j * 300
         txt(55, y, ["H1    /    1 軸", "H2    /    2 軸"][j], 24, INK, True)
         txt(55, y + 49, ["ナックル R1.70", "軸間 8.70"][j], 20, SOFT)
         txt(55, y + 88, ["上に 1.70 突出", "突出 0.00"][j], 20, SOFT)
         txt(55, y + 147, ["干渉なし", "干渉あり"][j], 24, [TEAL, RED][j], True)
-        fixed = a.opposite(fr + P["tray"])
+        fixed = a.opposite(fr)
         for i, t in enumerate([0, 90, 180]):
             x = 480 + i * 405
             txt(x, y - 21, ["展開 180°", "中間 90°", "閉 0°"][i], 18, SOFT, True, "mm")
@@ -296,7 +320,7 @@ def hinges():
                 return x + 10 * u, y + 205 - 10 * v
 
             mask = a.box(-18, 33, -0.1, 18, 37, 19)
-            moving = move(fr + P["tray"])
+            moving = move(fr)
             for side, color in [
                 (fixed, SILVER),
                 (moving, GREEN),
@@ -317,18 +341,30 @@ def hinges():
                 "mm",
             )
     line(52, 816, 1508, 816)
-    txt(55, 862, "H2    左右の重なり体積", 20, INK, True)
+    txt(55, 854, "H1    後端の 3 ナックルとピンのはめあい", 19, INK, True)
+    joint = a.PRODUCTION
+    for lo, hi in joint.intervals:
+        x, X = sorted(60 + (abs(c) - joint.start) * 140 for c in (lo, hi))
+        block(x, 885, X, 935, GREEN if lo > 0 else SILVER, INK)
+        txt((x + X) / 2, 910, f"{hi - lo:.2f}", 17, INK, True, "mm")
+    txt(55, 970, "内側から圧入部、回転部、案内部。軸方向の隙間は各 0.14。", 17, SOFT)
     t_peak, v_peak, _ = max(rows, key=lambda row: row[1])
-    txt(55, 912, f"最大 {v_peak:.3f} mm³", 26, RED, True)
-    txt(55, 953, f"開き角 {180 - t_peak:.2f}°", 19, SOFT)
+    txt(
+        729,
+        854,
+        f"H2    開き角 {180 - t_peak:.2f}° で最大 {v_peak:.3f} mm³",
+        20,
+        RED,
+        True,
+    )
     for t, b, c in rows:
-        x = 390 + t * 6
-        line(x, 947, x, 947 - b * 0.38, RED, 2)
+        x = 736 + t * 4.1
+        line(x, 947, x, 947 - b * 0.25, RED, 2)
     for n in [180, 135, 90, 45, 0]:
-        txt(390 + (180 - n) * 6, 971, str(n) + "°", 16, SOFT, False, "mm")
+        txt(736 + (180 - n) * 4.1, 971, str(n) + "°", 16, SOFT, False, "mm")
     finish(
         "step1_hinge_kinematics",
-        "電池 2 mm 仕様の全幅での体積。0.25° 刻みの 721 姿勢。H2 は左右等角の理想同期、剛体リンク、角形端面を仮定。",
+        "セル公称 2 mm で仮置きした全幅での体積。0.25° 刻みの 721 姿勢。H2 は左右等角の理想同期、剛体リンク、角形端面を仮定。",
     )
 
 
