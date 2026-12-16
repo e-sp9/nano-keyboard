@@ -335,10 +335,15 @@ C_OUT = "CL21A225KBQNNNE"  # C2 on the charger output
 R_GATE, R_DETECT = 10e3, 1.0e6
 # lowest insulation resistance between two nets that the layout has to keep
 BOARD_INSULATION = 100e6
+# pass values in A for the measured current of a reversed cell, by temperature.
+# The test looks for a protection that does not work (milliamperes, or current
+# in the charging direction), so these sit above the design figures.
+REVERSE_PASS = {25: 15e-6, 55: 20e-6}
 R_SWD, R_USB_SERIES = 1e3, 0.0
 C_XTAL, C_XTAL_TOL = 12e-12, 0.05
 R_TOL = 0.01
-R_TC = 100e-6 * 25  # 0402 thick film, 25 K either side of 25 degC
+R_TC_PER_K = 100e-6  # 0402 thick film
+R_TC = R_TC_PER_K * 25  # 25 K either side of 25 degC
 CELLS_MAH = (210, 230, 240)  # the first prototype takes cells in this range
 CELL_CHARGE_C = 0.5  # assumed limit of the cell, to be read from its data sheet
 CELL_CHARGE_TEMP = (0.0, 45.0)  # degC, assumed limit of the cell
@@ -346,9 +351,17 @@ CELL_V = (2.5, 4.25)  # V at the pads, from the protection cut-off to a full cel
 TEMP_RANGE = (-10.0, 60.0)  # degC, the span every check covers
 
 
-def spread(nominal):
-    d = R_TOL + R_TC
+def spread(nominal, drift=R_TC):
+    d = R_TOL + drift
     return nominal * (1 - d), nominal, nominal * (1 + d)
+
+
+def drift_at(celsius):
+    """Resistor drift to allow for at one temperature: the usual 25 K span at least.
+
+    A check at 55 degC lies 30 K from 25 degC, past the span R_TC covers.
+    """
+    return R_TC_PER_K * max(25.0, abs(celsius - 25.0))
 
 
 def parallel(a, b):
@@ -619,7 +632,12 @@ def hot_plug_corner(r_nominal=R_VBUS, c_in=C_VBUS_IN, c_pin=C_VBUS_NRF):
 
 
 def ring_energy(vs=USB_C_VBUS_MAX):
-    """Upper bound in J of the energy that can overshoot at the connector node."""
+    """Energy in J that C1 holds at the supply voltage, at its largest nominal value.
+
+    A scale to set beside the rated surge of U6 and nothing more. The connector
+    node passes the supply voltage while the plug rings, so this is neither the
+    most C1 stores during the transient nor a bound on what U6 absorbs.
+    """
     c = MLCC[C_VBUS_IN][0] * (1 + MLCC_TOL)
     return 0.5 * c * vs * vs
 
@@ -664,21 +682,31 @@ def reverse_detected(v_cell):
     return q3 and q2
 
 
-def reverse_steady_current(v_cell=CELL_V[1], usb=True, celsius=25):
-    """Upper bound in A of the current through a reversed cell once the path is cut.
+def reverse_steady_current(v_cell=CELL_V[1], usb=True, celsius=25, ground_path=None):
+    """Design figure in A for the current through a reversed cell once the path is cut.
 
-    Every term flows out of the board into the BAT+ pad, which discharges the
-    cell: R14 through Q3, the drain leakage of Q1, the gate leakage of the
+    The sum of the data-sheet limits of the parts and of one assumed leakage
+    path. Every term flows out of the board into the BAT+ pad, which discharges
+    the cell: R14 through Q3, the drain leakage of Q1, the gate leakage of the
     three FETs and the insulation of the board. No node of the board lies below
     the BAT+ pad, so nothing can flow the other way.
+
+    Two inputs are assumptions and not limits. AOS gives the gate leakage at
+    25 degC and VDS = 0 only, and the same figure is used at 55 degC. The board
+    counts as a single path of BOARD_INSULATION across the full voltage.
+    ground_path adds a second path in ohm from ground to the negative nets,
+    which carries the cell voltage: the guard and ground both leaking into
+    REV_DET. The pass values of the bring-up procedure are REVERSE_PASS, looser
+    than this figure.
     """
     across = (BQ_VREG[2] if usb else 0.0) + v_cell
     return (
-        across / spread(R_DETECT)[0]
+        across / spread(R_DETECT, drift_at(celsius))[0]
         + PFET_IDSS[celsius]
         + 2 * PFET_IGSS
         + NFET_IGSS
         + across / BOARD_INSULATION
+        + (v_cell / ground_path if ground_path else 0.0)
     )
 
 
@@ -689,13 +717,14 @@ def reverse_rail_dip(v_cell=CELL_V[1], celsius=55):
     is open. R14, the leakage of Q1 and two gates draw their current from
     ground through R13 and Q2, so the node sits that drop below ground.
     """
+    drift = drift_at(celsius)
     current = (
-        v_cell / spread(R_DETECT)[0]
+        v_cell / spread(R_DETECT, drift)[0]
         + PFET_IDSS[celsius]
         + 2 * PFET_IGSS
         + v_cell / BOARD_INSULATION
     )
-    return -current * spread(R_GATE)[2]
+    return -current * spread(R_GATE, drift)[2]
 
 
 def reverse_stress(v_cell=CELL_V[1]):
@@ -714,6 +743,18 @@ def detect_leak_drop(r_detect=R_DETECT, v_bat=BQ_VREG[2]):
     """
     leak = PFET_IGSS + NFET_IGSS + v_bat / BOARD_INSULATION
     return leak * spread(r_detect)[2]
+
+
+def detect_leak_limit(r_detect=R_DETECT, v_bat=BQ_VREG[2]):
+    """Insulation in ohm from REV_DET to ground at which Q2 would start to conduct.
+
+    A plain estimate: the leakage that pulls REV_DET down by the lowest
+    threshold of Q2, with the two gate limits of detect_leak_drop and without
+    the body diode of Q3. BOARD_INSULATION is the condition the layout and the
+    acceptance test keep, several times above this.
+    """
+    vth = PFET_VTH[0]
+    return (v_bat - vth) / (vth / spread(r_detect)[2] - PFET_IGSS - NFET_IGSS)
 
 
 def polarity_check(v_cell, backwards, celsius=25):
@@ -740,12 +781,17 @@ def gate_on_ground():
     return PFET_VTH[2], low
 
 
+# nominal capacitance from VBAT to ground with JP3 and JP4 closed: C2, C4 and C5
+C_VBAT_NOMINAL = (2.2e-6, 0.1e-6, 1.0e-6)
+
+
 def hot_attach_c2_charge(v_cell=CELL_V[1]):
     """Charge in C the output capacitor can hold against a reversed cell.
 
     Only the share of C2. The charge that crosses the cell when a reversed cell
-    touches a board with USB power also depends on parts this file does not
-    model, so this is not a bound on the total.
+    touches a board with USB power also depends on C4, C5, the charger and the
+    FETs, which this file does not model, so this is not a bound on the total.
+    pcb/DESIGN.md quotes a reviewer's transient calculation as an example.
     """
     return MLCC[C_OUT][0] * (1 + MLCC_TOL) * (BQ_VREG[2] + v_cell)
 

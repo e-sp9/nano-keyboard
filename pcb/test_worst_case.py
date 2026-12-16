@@ -262,7 +262,7 @@ def test_usb_hot_plug_at_the_capacitor_corners():
     c_pin = c.mlcc(c.C_VBUS_NRF, floor, constant=c.USB_C_VBUS_MAX)
     assert round(floor, 3) == 0.77 and round(1e6 * c_pin(0), 2) == 2.32
     connector, pin = c.hot_plug_corner()
-    assert (round(connector, 1), round(pin, 2)) == (9.3, 5.52)
+    assert (round(connector, 2), round(pin, 2)) == (9.33, 5.52)
     # at least 0.2 V under the absolute maximum of the module's VBUS pin
     assert pin <= c.NRF_VBUS_ABS - 0.2 - 0.08
     assert connector < c.BQ_ABS["IN"] / 3
@@ -272,10 +272,16 @@ def test_usb_hot_plug_at_the_capacitor_corners():
     # the LED branch as a load only lowers the peak
     r = c.r_vbus()[0]
     c_in = c.mlcc(c.C_VBUS_IN, 1 + c.MLCC_TOL, constant=0.0)
-    alone = c.hot_plug_worst(c_in, c_pin, r=r)[1]
+    held, alone = c.hot_plug_worst(c_in, c_pin, r=r)
     assert (
         c.hot_plug_worst(c_in, c_pin, r=r, led=True)[1] <= alone == pytest.approx(pin)
     )
+    # the two peaks belong to different corners: the pin is highest with C1 held
+    # at its largest value, the connector node with C1 following its bias curve
+    assert round(held, 2) == 8.86
+    derated = c.hot_plug_worst(c.mlcc(c.C_VBUS_IN, 1 + c.MLCC_TOL), c_pin, r=r)
+    assert round(derated[0], 2) == 9.33 and derated[0] == pytest.approx(connector)
+    assert round(derated[1], 2) == 5.51
     # C1 and C3 keep no part of the charger's input path in series: U2 takes VBUS directly
     assert N.net("U2", 6) == N.net("C1", 1) == N.net("R3", 1) == "VBUS"
 
@@ -297,10 +303,14 @@ def test_resistor_in_front_of_the_module(ohms, passes, peak):
 
 
 def test_ring_energy_and_the_resistor_in_front_of_the_module():
-    """U6 clamps the connector node. The energy is far below its rated surge."""
+    """C1 at the supply voltage holds far less than the rated surge of U6.
+
+    A comparison of scale. It is not the most C1 stores while the plug rings.
+    """
     amps, volts, seconds = c.ESD_SURGE
     rated = 0.5 * amps * volts * seconds
     assert round(1e6 * c.ring_energy(), 1) == 36.6 and c.ring_energy() < rated / 20
+    assert c.ring_energy() == 0.5 * 2.2e-6 * (1 + c.MLCC_TOL) * c.USB_C_VBUS_MAX**2
     assert c.BQ_OVP_BLANK > 20e-6  # a ring of a few microseconds does not trip OVP
     assert round(c.NRF_VBUS_SOURCE_R_MAX - c.r_vbus()[2], 2) == 2.01
     # the module still sees its minimum at the lowest voltage of a low-power port
@@ -321,18 +331,31 @@ def test_reversed_cell_steady_state_with_and_without_usb():
         for t in (25, 55)
         for usb in (True, False)
     }
+    # design figures: about 10 uA at 25 degC and about 14 uA at 55 degC
     assert bound == {
         (25, True): 9.97,
         (25, False): 5.65,
-        (55, True): 13.97,
+        (55, True): 13.98,
         (55, False): 9.65,
     }
-    assert max(bound[(25, True)], bound[(25, False)]) <= 10
-    assert max(bound[(55, True)], bound[(55, False)]) <= 15
+    # the 55 degC column takes R14 over 30 K, not the usual 25 K
+    assert c.drift_at(25) == c.R_TC and c.drift_at(55) == pytest.approx(30 * 100e-6)
+    assert c.spread(c.R_DETECT, c.drift_at(55))[0] == pytest.approx(0.987e6)
+    # the measured pass values leave 5 uA or more above the design figures
+    assert c.REVERSE_PASS == {25: 15e-6, 55: 20e-6}
+    for t in (25, 55):
+        worst = max(bound[(t, True)], bound[(t, False)])
+        assert worst <= 1e6 * c.REVERSE_PASS[t] - 5, t
+    # what the test is there to find, the earlier circuit with USB, is far above them
+    assert c.gate_on_ground()[1] > 100 * c.REVERSE_PASS[55]
     # R14 sets most of it: 8.59 uA of the 9.97 uA
     assert (
         round(1e6 * (c.BQ_VREG[2] + c.CELL_V[1]) / c.spread(c.R_DETECT)[0], 2) == 8.59
     )
+    # the board is one assumed path of 100 Mohm. A second one from ground to
+    # REV_DET, beside the guard, adds 0.04 uA: no margin is claimed at 10 uA
+    two_paths = c.reverse_steady_current(ground_path=c.BOARD_INSULATION)
+    assert round(1e6 * two_paths, 2) == 10.01
     # the nets the calculation assumes: gate, source, drain of each FET
     local = {
         q: [N.net(q, pin).split("/")[-1] for pin in (1, 2, 3)]
@@ -378,6 +401,9 @@ def test_detector_pull_up_keeps_the_helper_off_in_normal_use():
     assert round(c.detect_leak_drop(2.2e6), 2) == 0.54 > c.PFET_VTH[0]
     assert N.comps["R14"]["value"] == "1M" and N.comps["R14"]["MPN"] == "0402WGF1004TCE"
     assert c.BOARD_INSULATION == 100e6
+    # 100 Mohm is the condition to keep. Q2 would start to conduct near 13 Mohm
+    assert round(c.detect_leak_limit() / 1e6, 1) == 12.7
+    assert c.BOARD_INSULATION > 7 * c.detect_leak_limit()
     # a 10 Mohm meter from REV_DET to ground would do what the leakage must not
     meter = c.BQ_VREG[1] * c.R_DETECT / (c.R_DETECT + 10e6)
     assert round(meter, 2) == 0.38 and drop + meter > c.PFET_VTH[0]
@@ -423,8 +449,17 @@ def test_why_the_other_cut_off_circuits_were_not_used():
 def test_hot_attach_is_outside_what_the_circuit_covers():
     """Only the share of C2 is computed. The rest is in the reviewers' transient models."""
     assert round(1e6 * c.hot_attach_c2_charge(), 1) == 20.5
-    # 9.3 uC with the 1 uF part the two transient calculations assumed
+    # 9.3 uC with the 1 uF part the first transient calculations assumed
     assert round(1e6 * 1e-6 * 1.1 * (c.BQ_VREG[2] + c.CELL_V[1]), 1) == 9.3
+    # the recalculation quoted in the design document takes C2, C4 and C5 in parallel
+    assert [N.comps[r]["value"] for r in ("C2", "C4", "C5")] == [
+        "2.2u 50V",
+        "100n",
+        "1u 50V",
+    ]
+    assert N.net("C2", 1) == N.net("C4", 1) == N.net("JP3", 1) == "VBAT"
+    assert N.net("C5", 1) == N.net("JP3", 2)
+    assert sum(c.C_VBAT_NOMINAL) == pytest.approx(3.3e-6)
 
 
 # --- enable input and switch-off -------------------------------------------------
