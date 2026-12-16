@@ -56,9 +56,9 @@ def test_stock_snapshot_covers_every_number_and_names_the_same_part():
     )  # the key switch, unlike the rest
 
 
-def test_parts_changed_by_the_review_are_listed():
+def test_parts_changed_by_the_reviews_are_listed():
     by_part = {r["part"]: r for r in ROWS}
-    gone = {"RT", "R_4K7", "R_6K2", "R_240K", "R_1M", "R_100K", "JP_OPEN", "Q1"}
+    gone = {"RT", "R_4K7", "R_6K2", "R_240K", "R_100K", "R_2R2", "Q1"}
     assert not gone & (set(by_part) | set(PARTS))
     expected = {
         "Q_P": "Q1 Q2",
@@ -70,10 +70,15 @@ def test_parts_changed_by_the_review_are_listed():
         "R_150K": "R11",
         "R_220K": "R7",
         "R_330K": "R9",
-        "R_2M2": "R10 R14",
+        "R_3R9": "R3",
+        "R_1M": "R14",
+        "R_2M2": "R10",
+        "C_1U": "C5 C6 C7",
+        "C_2U2": "C1 C2",
         "C_4U7": "C3",
         "C_10U": "C8",
-        "JP_BRIDGED": "JP3 JP4",
+        "JP_BRIDGED": "JP3",
+        "JP_OPEN": "JP4",
         "TP": "TP1 TP2 TP3 TP4 TP5 TP6 TP7 TP8",
     }
     assert {k: by_part[k]["refs"] for k in expected} == expected
@@ -86,9 +91,19 @@ def test_parts_changed_by_the_review_are_listed():
         "R_220K",
         "R_330K",
         "C_4U7",
+        "R_3R9",
+        "R_1M",
+        "C_2U2",
     ):
         row = STOCK[PARTS[part]["lcsc"]]
         assert int(row["stock"]) > 1000 * BOARDS, part
+    # the three numbers of the last revision: two basic parts and one extended
+    library = {
+        p: STOCK[PARTS[p]["lcsc"]]["library"] for p in ("C_2U2", "R_1M", "R_3R9")
+    }
+    assert library == {"C_2U2": "base", "R_1M": "base", "R_3R9": "expand"}
+    assert STOCK["C377773"]["mpn"] == "CL21A225KBQNNNE"
+    assert "C472818" not in STOCK  # the X7R candidate was compared, not adopted
     assert STOCK["C25100"]["mpn"] == "0402WGF270JTCE"  # the 27 ohm alternative
 
 

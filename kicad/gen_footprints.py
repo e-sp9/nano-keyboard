@@ -167,17 +167,19 @@ def usb_c():
 
 
 def bat_pads():
-    n = "BAT_WirePads_3"
+    n = "BAT_WirePads_4"
     body = [
         smd(n, "1", "rect", 0, -1.6, 2.4, 1.6, paste=False),
         smd(n, "2", "circle", -0.7, 1.6, 1.8, 1.8, paste=False),
         smd(n, "3", "rect", 1.0, 0.6, 1.0, 1.0, paste=False),
+        smd(n, "4", "rect", 1.0, 2.0, 1.0, 1.0, paste=False),
         *box(n, "crt", "F.CrtYd", -1.9, -2.7, 1.9, 2.8, 0.05),
     ]
     return n, footprint(
         n,
-        "Battery lead pads for the back side. 1 BAT+ rectangle 2.4x1.6, 2 BAT- "
-        "round 1.8, 3 TS square 1.0. Origin at X 78.5, Y 0 of the Step 1 model.",
+        "Battery and thermistor lead pads for the back side. 1 BAT+ rectangle "
+        "2.4x1.6, 2 BAT- round 1.8, 3 TS square 1.0, 4 NTC- square 1.0 (ground, "
+        "the second thermistor lead). Origin at X 78.5, Y 0 of the Step 1 model.",
         "docs/hardware-architecture.md",
         "exclude_from_pos_files exclude_from_bom",
         body,

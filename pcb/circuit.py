@@ -30,21 +30,24 @@ BQ_OVP_BLANK = 113e-6  # s, p.6
 BQ_VIN_DPM = (4.24, 4.30, 4.46)  # V, p.4
 BQ_ABS = {"IN": 30.0, "OUT": 7.0, "CHG": 7.0, "TS": 7.0, "ISET": 7.0}  # V, p.3
 BQ_ABS_MIN = -0.3  # V on every pin, p.3
+BQ_CAP_RANGE = (1e-6, 10e-6)  # F, bypass capacitor expected on IN and on OUT, p.3
 BQ_CHG_SINK_MAX = 0.015  # A, p.3
 BQ_CHG_VOL = 0.4  # V at 5 mA, p.6
 BQ_CHG_LEAK = 1e-6  # A into CHG at 5 V, p.6
 BQ_ICC = 1e-3  # A max into IN with no load on OUT, p.5
 BQ_ISET_SHORT = 540.0  # ohm, highest resistance treated as a short, p.4
 BQ_TS_BIAS = (48e-6, 50e-6, 53e-6)  # A, p.5
-BQ_TS_FOLDBACK_I = (4e-6, 5e-6, 6.5e-6)  # A left at 1.525 V, p.5
-BQ_TS_FOLDBACK_V = (1.425, 1.525)  # V, the bias folds back inside this span, p.6
+# The bias folds back above about 1.425 V. The data sheet gives the current left
+# at one voltage only, TS = 1.525 V, and no curve on either side of it.
+BQ_TS_FOLDBACK_I = (4e-6, 5e-6, 6.5e-6)  # A sourced at TS = 1.525 V, p.5
+BQ_TS_FOLDBACK_V = (1.425, 1.525)  # V, start of the fold-back and its test point, p.6
 BQ_TS_COLD = (1.220, 1.250, 1.280)  # V, charge pending above, p.6
 BQ_TS_HOT = (0.260, 0.275, 0.290)  # V, charge disabled below, p.6
 BQ_TS_HYST = {"cold": 0.100, "hot": 0.020}  # V typical, p.6
 BQ_TS_ENABLE = (0.080, 0.088, 0.096)  # V, the IC is disabled below, p.6
 BQ_TS_TTDM = (1.550, 1.600, 1.650)  # V, timers and termination off above, p.6
 BQ_TS_DEGLITCH = 0.030  # s, p.6
-BQ_RTS_TI = 237e3  # ohm, the value TI names to stay out of TTDM, p.3 and p.15
+BQ_RTS_TI = 237e3  # ohm, the largest pull-down TI names to stay out of TTDM, p.3, p.15
 BQ_TERM_DEGLITCH = 0.029  # s, p.6
 BQ_SAFETY_TIMER_H = 10.0  # nominal, doubles in thermal regulation and IN-DPM, p.15
 BQ_PRECHARGE_TIMER_H = 0.5  # p.15
@@ -67,6 +70,8 @@ NRF_VDD_OP = (1.7, 3.0, 3.6)  # V, p.971
 NRF_VDD_ABS = 3.9  # V, p.972
 NRF_IO_OVER_VDD = 0.3  # V above VDD, p.972
 NRF_VBOR_ON = (1.57, 1.60, 1.63)  # V, brown-out reset in System ON, p.156
+NRF_POF_TOL, NRF_POF_HYST = 0.05, (0.040, 0.050, 0.060)  # power-fail comparator, p.156
+NRF_POF_STEPS = (1.7, 2.8)  # V, lowest and highest threshold setting, p.97
 NRF_VBOR_OFF = (1.2, 1.62)  # V, brown-out reset in System OFF, p.156
 NRF_VDD_POR = 1.75  # V needed during power-on reset, p.971
 NRF_VDD_RISE_MAX = 0.060  # s from 0 V to 1.7 V, p.971
@@ -147,6 +152,7 @@ NFET_VGS_ABS, NFET_VDS_ABS = 12.0, 30.0  # V, AO3400A p.1
 NFET_VTH = (0.65, 1.05, 1.45)  # V at 250 uA, AO3400A p.2
 NFET_RON_2V5 = 0.048  # ohm max, AO3400A p.1
 NFET_IGSS = 100e-9  # A max, AO3400A p.2
+NFET_IDSS = {25: 1e-6, 55: 5e-6}  # A max at 30 V by temperature, AO3400A p.2
 
 # --- Littelfuse 466 series, 0466.750 ------------------------------------------
 FUSE_RATING = 0.75  # A, p.1
@@ -197,7 +203,7 @@ PCM_UVP = (2.3, 3.0)  # V, over-discharge detection of the listed variants, p.4-
 # Typical curves of the Samsung component library, read on 2026-12-17.
 MLCC_BIAS_V = (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12)
 MLCC = {
-    "CL10A105KB8NNNC": (  # 1 uF 50 V X5R 0603: C1, C2, C5, C6, C7
+    "CL10A105KB8NNNC": (  # 1 uF 50 V X5R 0603: C5, C6, C7, and C1, C2 before this revision
         1e-6,
         (
             1.0,
@@ -229,6 +235,40 @@ MLCC = {
             0.131,
             0.112,
             0.112,
+        ),
+    ),
+    "CL21A225KBQNNNE": (  # 2.2 uF 50 V X5R 0805: C1, C2
+        2.2e-6,
+        (
+            1.0,
+            1.023,
+            1.027,
+            1.003,
+            0.965,
+            0.917,
+            0.866,
+            0.813,
+            0.76,
+            0.701,
+            0.656,
+            0.574,
+        ),
+    ),
+    "CL21B225KAFVPNE": (  # 2.2 uF 25 V X7R 0805, considered for C1 and C2
+        2.2e-6,
+        (
+            1.0,
+            0.997,
+            0.987,
+            0.957,
+            0.912,
+            0.857,
+            0.801,
+            0.746,
+            0.692,
+            0.637,
+            0.597,
+            0.519,
         ),
     ),
     "CL21A475KAQNNNE": (  # 4.7 uF 25 V X5R 0805: C3
@@ -269,13 +309,17 @@ MLCC = {
 # lowest capacitance against 25 degC between -10 and 60 degC, same library
 MLCC_TEMP = {
     "CL10A105KB8NNNC": 0.978,
+    "CL21A225KBQNNNE": 0.949,
+    "CL21B225KAFVPNE": 0.970,
     "CL10A106KP8NNNC": 0.923,
     "CL21A475KAQNNNE": 0.951,
     "CL21A106KAYNNNE": 0.928,
 }
 MLCC_TOL = 0.10
 MLCC_AGING = 0.90  # assumed loss over the product life, not a Samsung figure
+MLCC_CLASS_TEMP = 0.85  # X5R and X7R keep within 15 % of the 25 degC value without bias
 MLCC_HEIGHT = {"0603": 0.9, "0805": 1.40}  # mm maximum, Samsung thickness codes 8 and Q
+MLCC_HEIGHT_BY_PART = {"CL21A225KBQNNNE": 1.40, "CL21B225KAFVPNE": 1.35}  # mm maximum
 
 # --- values on this board -----------------------------------------------------
 R_ISET = 7.5e3
@@ -283,10 +327,14 @@ R_TS = 220e3
 R_HALL, R_EN = 10e3, 330e3
 R_TOP, R_BOTTOM = 2.2e6, 150e3
 R_LED, LED_VF = 1e3, (1.6, 2.0, 2.4)
-R_VBUS = 2.2
-C_VBUS_IN, C_VBUS_NRF = "CL10A105KB8NNNC", "CL21A475KAQNNNE"
-C_OUT = "CL10A105KB8NNNC"  # C2 on the charger output
-R_GATE, R_DETECT = 10e3, 2.2e6
+R_VBUS = 3.9
+# UNI-ROYAL 0603 below 10 ohm: 1 % and 400 ppm/K, over 35 K either side of 25 degC
+R_VBUS_TOL = 0.01 + 400e-6 * 35
+C_VBUS_IN, C_VBUS_NRF = "CL21A225KBQNNNE", "CL21A475KAQNNNE"
+C_OUT = "CL21A225KBQNNNE"  # C2 on the charger output
+R_GATE, R_DETECT = 10e3, 1.0e6
+# lowest insulation resistance between two nets that the layout has to keep
+BOARD_INSULATION = 100e6
 R_SWD, R_USB_SERIES = 1e3, 0.0
 C_XTAL, C_XTAL_TOL = 12e-12, 0.05
 R_TOL = 0.01
@@ -417,18 +465,29 @@ def ts_resume():
 def ts_open(r_pull=R_TS):
     """TS with no thermistor: the pull-down alone loads the pin.
 
-    The full bias would lift TS far above the fold-back span. Past the span
-    the pin sources at most BQ_TS_FOLDBACK_I, so TS rises no further than that
-    current times the pull-down. Charging waits while TS stays above the cold
-    threshold, and timers and termination stay on while it stays below TTDM.
+    The data sheet fixes two points of the current the pin sources: the full
+    bias below the fold-back, and BQ_TS_FOLDBACK_I at TS = 1.525 V. TS settles
+    where that current equals the current of the pull-down. Comparing the two
+    at the highest cold threshold and at 1.525 V shows on which side of each
+    the balance lies. Nothing is known about the curve between the two points
+    or above 1.525 V, so the result is a bracket and not a voltage.
     """
-    r_max = spread(r_pull)[2]
+    r_min, _typ, r_max = spread(r_pull)
+    load_cold = BQ_TS_COLD[2] / r_min  # the most the pull-down takes at 1.28 V
+    load_fold = BQ_TS_FOLDBACK_V[1] / r_max  # the least it takes at 1.525 V
+    above_cold = load_cold < BQ_TS_BIAS[0]
+    below_fold = load_fold > BQ_TS_FOLDBACK_I[2]
     return {
-        "v_full_bias": BQ_TS_BIAS[0] * spread(r_pull)[0],
-        "v_min": BQ_TS_FOLDBACK_V[0],
-        "v_max": max(BQ_TS_FOLDBACK_V[1], BQ_TS_FOLDBACK_I[2] * r_max),
-        "pending": BQ_TS_FOLDBACK_V[0] > BQ_TS_COLD[2],
-        "out_of_ttdm": BQ_TS_FOLDBACK_I[2] * r_max < BQ_TS_TTDM[0],
+        "v_full_bias": BQ_TS_BIAS[0] * r_min,
+        "load_at_cold": load_cold,
+        "load_at_foldback": load_fold,
+        "above_cold": above_cold,  # charging waits
+        "below_foldback": below_fold,  # and TS stays under the TTDM threshold
+        "bracket": (BQ_TS_COLD[2], BQ_TS_FOLDBACK_V[1])
+        if above_cold and below_fold
+        else None,
+        # if the pin sources no more above 1.525 V than at 1.525 V, TS cannot pass this
+        "ceiling": max(BQ_TS_FOLDBACK_V[1], BQ_TS_FOLDBACK_I[2] * r_max),
     }
 
 
@@ -458,7 +517,10 @@ def usb_input(r_iset=R_ISET, vbus=USB_C_VBUS_MAX):
 
 
 def usb_bypass():
-    """Capacitance directly across VBUS: (largest nominal sum in F, charge to 5.25 V in C)."""
+    """Capacitance across VBUS, C3 behind R3 included.
+
+    Returns (largest nominal sum in F, charge to 5.25 V in C).
+    """
     total, charge = 0.0, 0.0
     for name in (C_VBUS_IN, C_VBUS_NRF):
         total += MLCC[name][0] * (1 + MLCC_TOL)
@@ -505,6 +567,11 @@ def mlcc_effective(name, v, scale=1.0):
     return MLCC[name][0] * scale * mlcc_ratio(name, v)
 
 
+def r_vbus():
+    """(min, typ, max) of R3 in ohm."""
+    return R_VBUS * (1 - R_VBUS_TOL), R_VBUS, R_VBUS * (1 + R_VBUS_TOL)
+
+
 def hot_plug(vs, cable_h, cable_ohm, c_in, c_pin, r=R_VBUS, led=False):
     """Peak voltages (connector node, protected node) after a step of vs through a cable.
 
@@ -535,179 +602,163 @@ def hot_plug_worst(c_in, c_pin, vs=USB_C_VBUS_MAX, **kw):
     return max(p[0] for p in peaks), max(p[1] for p in peaks)
 
 
+def hot_plug_corner(r_nominal=R_VBUS, c_in=C_VBUS_IN, c_pin=C_VBUS_NRF):
+    """Highest peaks (connector node, protected node) over the capacitor corners.
+
+    R3 is at its lowest value. C1 takes its largest value with and without the
+    bias curve, C3 its floor held for the whole transient and its typical curve.
+    """
+    r = r_nominal * (1 - R_VBUS_TOL)
+    first = [mlcc(c_in, 1 + MLCC_TOL, constant=0.0), mlcc(c_in, 1 + MLCC_TOL)]
+    second = [
+        mlcc(c_pin, mlcc_floor(c_pin), constant=USB_C_VBUS_MAX),
+        mlcc(c_pin),
+    ]
+    peaks = [hot_plug_worst(a, b, r=r) for a in first for b in second]
+    return max(p[0] for p in peaks), max(p[1] for p in peaks)
+
+
 def ring_energy(vs=USB_C_VBUS_MAX):
     """Upper bound in J of the energy that can overshoot at the connector node."""
     c = MLCC[C_VBUS_IN][0] * (1 + MLCC_TOL)
     return 0.5 * c * vs * vs
 
 
+def r_vbus_pulse(v_peak):
+    """(peak power in W, energy in J) R3 takes when a plug charges C3 through it.
+
+    The energy is that of charging C3 from a source that steps to v_peak, the
+    highest voltage the connector node reaches, which is more than it gets.
+    """
+    c3 = MLCC[C_VBUS_NRF][0] * (1 + MLCC_TOL)
+    return v_peak**2 / r_vbus()[0], 0.5 * c3 * v_peak**2
+
+
+def vbus_at_module(v_port=USB_VBUS[0]):
+    """Lowest voltage in V on the module's VBUS pin behind R3, LED lit."""
+    current = NRF_USB_VBUS["active"] + led_current(v_port)
+    return v_port - current * r_vbus()[2]
+
+
 # --- reverse-connected cell ---------------------------------------------------
-
-_VT = 0.0259
-
-
-def _softplus(x):
-    return x if x > 40 else exp(x) if x < -40 else log(1 + exp(x))
-
-
-def _channel(vgs, vds, vth, k, n=1.5):
-    """Square-law drain current for vds >= 0 with a smooth sub-threshold region."""
-    veff = 2 * n * _VT * _softplus((vgs - vth) / (2 * n * _VT))
-    return k * (veff - vds / 2) * vds if vds < veff else k * veff * veff / 2
+# Steady states only. What happens in the microseconds after a reversed cell
+# touches the pads of a board that already has USB power depends on the gate
+# capacitances and on the inductance of the leads. That is not modelled here and
+# the circuit does not protect against it: see pcb/DESIGN.md.
+#
+# Nets: the BAT+ pad reaches BAT_F through the fuse. Q1 has its drain on BAT_F,
+# its source on BAT_S and its gate on BAT_G, which R13 ties to ground. Q2 has its
+# source on BAT_S, its drain on BAT_G and its gate on REV_DET, which R14 ties to
+# BAT_S. Q3 has its gate on ground, its source on BAT_F and its drain on REV_DET.
+# JP4 joins BAT_S to VBAT.
 
 
-def _diode(v, i_s=1e-12, rs=0.05):
-    knee = 0.75
-    if v < knee:
-        return i_s * (exp(max(v, -2.0) / _VT) - 1)
-    i0 = i_s * (exp(knee / _VT) - 1)
-    g0 = i_s * exp(knee / _VT) / _VT
-    return i0 + (v - knee) / (1 / g0 + rs)
+def reverse_detected(v_cell):
+    """Whether a cell reversed at v_cell turns Q3 and Q2 on for every threshold.
 
-
-def _nmos(vg, vd, vs, vth, k):
-    """Current into the drain pin. The body diode runs from source to drain."""
-    if vd >= vs:
-        channel = _channel(vg - vs, vd - vs, vth, k)
-    else:
-        channel = -_channel(vg - vd, vs - vd, vth, k)
-    return channel - _diode(vs - vd)
-
-
-def _pmos(vg, vd, vs, vth, k):
-    """Current from the source pin to the drain pin."""
-    return _nmos(-vg, -vd, -vs, vth, k)
-
-
-def charger_out(v, i_set):
-    """Current the BQ21040 sources into OUT at a voltage, upper values of p.5."""
-    if v < BQ_SHORT_V[1]:
-        return BQ_SHORT_SOURCE[2]
-    if v < BQ_VLOWV[1]:
-        return BQ_PRECHARGE[2] * i_set
-    return i_set * min(1.0, max(0.0, (BQ_VREG[1] - v) / 0.02))
-
-
-def pack_current(kind, v_pad, v_cell, r_pull=PCM_PULL[1], r_series=0.25):
-    """Current into the pack from the fused pad. Positive charges a correct pack.
-
-    kind: none, normal, reversed, or tripped (the protection has opened after
-    over-discharge: the terminals are pulled together and only charging passes).
+    Q3 sees v_cell from gate to source. Q2 then sees at least v_cell less the
+    drop that pulls VBAT below ground, from source to gate.
     """
-    if kind == "none":
-        return 0.0
-    if kind == "normal":
-        return (v_pad - v_cell) / r_series
-    if kind == "reversed":
-        return (v_pad + v_cell) / r_series
-    if kind == "tripped":
-        return v_pad / r_pull + _diode(v_pad - v_cell, rs=r_series)
-    raise ValueError(kind)
+    q3 = v_cell > NFET_VTH[2]
+    q2 = v_cell + reverse_rail_dip(v_cell) > PFET_VTH[2]
+    return q3 and q2
 
 
-def reverse_path(
-    topology, events, vth=(0.9, 0.9, 1.05), i_set=None, t_end=0.06, r_bleed=1e6
-):
-    """Settle the cell path after a sequence of events and return the node voltages.
-
-    topology: "gate_grounded" (the earlier circuit), "an171_pmos" (ADI AN-171
-    figure 7) or "negative_detect" (this board). events is a list of
-    (time in s, usb present, pack kind, cell voltage, pull resistance).
-    vth holds the thresholds of the pass FET, the P-channel helper and the
-    N-channel detector. The result has one entry for the end of each event:
-    v (VBAT), b (cell side), g (gate of the pass FET), x (gate of the helper)
-    and i_pack in A.
-    """
-    i_set = charge_current()[2] if i_set is None else i_set
-    k_p = 1 / (PFET_RON[4.5] * (4.5 - PFET_VTH[1]))
-    k_n = 1 / (NFET_RON_2V5 * (2.5 - NFET_VTH[1]))
-    c_v, c_b, c_gate = MLCC[C_OUT][0], 1e-9, PFET_CISS
-    r_load = 5e6  # the always-on parts as a light load
-    v1, v2, v3 = vth
-
-    def at(t):
-        now = events[0]
-        for e in events:
-            if t >= e[0]:
-                now = e
-        return now[1:]
-
-    def rhs(t, y):
-        v, b, g, x = y
-        usb, kind, v_cell, r_pull = at(t)
-        gate = 0.0 if topology == "gate_grounded" else g
-        i_pass = _pmos(gate, b, v, v1, k_p)
-        dv = (charger_out(v, i_set) if usb else 0.0) - i_pass - v / r_load
-        dv += _diode(-v, i_s=1e-10)  # substrate diodes of the parts on VBAT
-        db = i_pass - pack_current(kind, b, v_cell, r_pull)
-        dg = dx = 0.0
-        if topology == "negative_detect":
-            i_help = _pmos(x, g, v, v2, k_p)
-            i_det = _nmos(0.0, x, b, v3, k_n)
-            i_pull = (v - x) / R_DETECT
-            dv -= i_help + i_pull
-            dg = i_help - g / R_GATE
-            dx = i_pull - i_det
-            db += i_det
-        elif topology == "an171_pmos":
-            i_help = _pmos(b, g, v, v2, k_p)
-            i_bleed = (v - b) / r_bleed
-            dv -= i_help + i_bleed
-            dg = i_help - g / R_GATE
-            db += i_bleed
-        return [dv / c_v, db / c_b, dg / c_gate, dx / c_gate]
-
-    y, t0, out = [0.0, 0.0, 0.0, 0.0], 0.0, []
-    for t1 in [e[0] for e in events if e[0] > 0] + [t_end]:
-        s = solve_ivp(
-            rhs,
-            [t0, t1],
-            y,
-            method="Radau",
-            rtol=1e-6,
-            atol=1e-9,
-            max_step=(t1 - t0) / 50,
-        )
-        if not s.success:
-            raise RuntimeError(s.message)
-        y = [float(a) for a in s.y[:, -1]]
-        _usb, kind, v_cell, r_pull = at(t0)
-        out.append(
-            {
-                "v": y[0],
-                "b": y[1],
-                "g": y[2],
-                "x": y[3],
-                "i_pack": pack_current(kind, y[1], v_cell, r_pull),
-            }
-        )
-        t0 = t1
-    return out
-
-
-def reverse_blocked_current(v_cell=CELL_V[1], usb=True, celsius=25):
+def reverse_steady_current(v_cell=CELL_V[1], usb=True, celsius=25):
     """Upper bound in A of the current through a reversed cell once the path is cut.
 
-    What remains is the pull-up of the helper gate and the leakage of the pass FET.
+    Every term flows out of the board into the BAT+ pad, which discharges the
+    cell: R14 through Q3, the drain leakage of Q1, the gate leakage of the
+    three FETs and the insulation of the board. No node of the board lies below
+    the BAT+ pad, so nothing can flow the other way.
     """
-    v_bat = BQ_VREG[2] if usb else 0.0
-    return (v_bat + v_cell) / spread(R_DETECT)[0] + PFET_IDSS[celsius]
+    across = (BQ_VREG[2] if usb else 0.0) + v_cell
+    return (
+        across / spread(R_DETECT)[0]
+        + PFET_IDSS[celsius]
+        + 2 * PFET_IGSS
+        + NFET_IGSS
+        + across / BOARD_INSULATION
+    )
 
 
 def reverse_rail_dip(v_cell=CELL_V[1], celsius=55):
-    """Lowest VBAT in V with a reversed cell and no USB.
+    """Lowest BAT_S in V with a reversed cell and nothing else feeding it.
 
-    The pull-up of the helper gate and the leakage of the pass FET are fed
-    from ground through R13, so VBAT sits that voltage drop below ground.
+    This is VBAT with JP4 closed and no USB, and the cell side of JP4 while it
+    is open. R14, the leakage of Q1 and two gates draw their current from
+    ground through R13 and Q2, so the node sits that drop below ground.
     """
-    current = v_cell / spread(R_DETECT)[0] + PFET_IDSS[celsius]
+    current = (
+        v_cell / spread(R_DETECT)[0]
+        + PFET_IDSS[celsius]
+        + 2 * PFET_IGSS
+        + v_cell / BOARD_INSULATION
+    )
     return -current * spread(R_GATE)[2]
 
 
 def reverse_stress(v_cell=CELL_V[1]):
-    """Largest voltages in V across the three FETs with a reversed cell and USB present."""
+    """Largest steady voltages in V across the three FETs with a reversed cell and USB."""
     across = BQ_VREG[2] + v_cell
     return {"pass_vds": across, "helper_vgs": across, "detector_vgs": v_cell}
+
+
+def detect_leak_drop(r_detect=R_DETECT, v_bat=BQ_VREG[2]):
+    """Largest voltage in V by which leakage pulls REV_DET below BAT_S in normal use.
+
+    The gate of Q2 leaks to its drain and the drain of Q3 to its gate, both at
+    ground, and the board leaks from REV_DET to ground. Q2 must stay off, so
+    this has to remain below its lowest threshold. The gate figures are
+    25 degC limits: AOS gives none for other temperatures.
+    """
+    leak = PFET_IGSS + NFET_IGSS + v_bat / BOARD_INSULATION
+    return leak * spread(r_detect)[2]
+
+
+def polarity_check(v_cell, backwards, celsius=25):
+    """What a meter reads against ground before JP4 is closed, in V.
+
+    Returns (BAT+ pad, cell side of JP4). With the cell the right way round Q1
+    conducts and both read the cell voltage. Backwards, the pad reads the
+    negative cell voltage and the path is cut, so the jumper reads the small
+    drop across R13.
+    """
+    if backwards:
+        return -v_cell, reverse_rail_dip(v_cell, celsius)
+    return v_cell, v_cell
+
+
+def gate_on_ground():
+    """The earlier circuit with USB present: gate of Q1 on ground, no Q2 or Q3.
+
+    The charger sources current into a low output. VBAT rises to the threshold
+    of Q1 and the FET then passes that current through the reversed cell.
+    Returns (highest VBAT in V at which Q1 conducts, lowest such current in A).
+    """
+    low = min(BQ_SHORT_SOURCE[0], BQ_PRECHARGE[0] * charge_current()[0])
+    return PFET_VTH[2], low
+
+
+def hot_attach_c2_charge(v_cell=CELL_V[1]):
+    """Charge in C the output capacitor can hold against a reversed cell.
+
+    Only the share of C2. The charge that crosses the cell when a reversed cell
+    touches a board with USB power also depends on parts this file does not
+    model, so this is not a bound on the total.
+    """
+    return MLCC[C_OUT][0] * (1 + MLCC_TOL) * (BQ_VREG[2] + v_cell)
+
+
+def an171_latch(v_bat=BQ_VREG[0], r_pull=PCM_PULL[0], r_bleed=1e6):
+    """Gate drive in V of the helper FET in ADI AN-171 figure 7 while the path is off.
+
+    There the helper's gate is the cell side. With a pack whose protection has
+    opened, the pack pulls that node low through r_pull and only the bleed
+    resistor lifts it. If the result exceeds the helper's threshold the path
+    stays off although the cell is the right way round.
+    """
+    return v_bat * r_bleed / (r_pull + r_bleed)
 
 
 # --- enable input and switch-off ----------------------------------------------
@@ -737,6 +788,15 @@ def brownout_time(load_a, c_farad, vdd=LDO_VOUT[2]):
     return c_farad * (vdd - NRF_VBOR_ON[0]) / load_a
 
 
+def undefined_supply_time(load_a, c_farad):
+    """Time in s VDD spends between the operating minimum and the lowest brown-out level.
+
+    Nordic guarantees operation down to 1.7 V and reset below 1.57 V. In
+    between the SoC may run or be in reset.
+    """
+    return c_farad * (NRF_VDD_OP[0] - NRF_VBOR_ON[0]) / load_a
+
+
 def rail_capacitance():
     """(min, max) capacitance in F on VSW and VDD together, without the module's own."""
     names = ["CL10A105KB8NNNC", "CL10A105KB8NNNC", "CL10A106KP8NNNC"]  # C6, C7, C8
@@ -764,19 +824,21 @@ def swd_levels(probe=(3.3, 0.05)):
     """Probe high level against VDD for a fixed 3.3 V probe.
 
     Returns the largest excess of the probe over VDD in V while the regulator
-    is in regulation, the lowest cell voltage that keeps it there, and the
-    current in A through a series resistor when the board has no supply.
+    is in regulation, an estimate of the cell voltage needed for that (the
+    drop-out figure is a 25 degC value), and the current in A through a series
+    resistor when the board has no supply. That current is limited, not safe:
+    VDD + 0.3 V is exceeded on the pin whatever the resistor.
     """
     v_probe = probe[0] * (1 + probe[1])
     excess = v_probe - LDO_VOUT[0]
     path = SIP_RON[3.0] + FUSE_COLD_R + PFET_RON[2.5]
-    v_cell_min = LDO_VOUT[0] + LDO_DROPOUT_30MA[1] + 0.030 * path
+    v_cell_estimate = LDO_VOUT[0] + LDO_DROPOUT_30MA[1] + 0.030 * path
     fault = v_probe / (R_SWD * (1 - R_TOL))
-    return excess, v_cell_min, fault
+    return excess, v_cell_estimate, fault
 
 
 def ldo_dropout(load_a):
-    """Dropout scaled from the 30 mA limit. An estimate: Torex does not specify it."""
+    """Dropout scaled from the 30 mA figure. An estimate: Torex gives one point at 25 degC."""
     return LDO_DROPOUT_30MA[1] * load_a / 0.030
 
 
@@ -849,9 +911,9 @@ def closed_board_ua():
         HALL_ICC["3V"][1]
         + BQ_IOUT_PDWN
         + 2 * SIP_OFF["5V"]
-        + PFET_IDSS[25]
-        + NFET_IGSS
-        + PFET_IGSS
+        + PFET_IDSS[25]  # Q2, from BAT_S to BAT_G and on through R13
+        + 2 * PFET_IGSS  # the gates of Q1 and Q2
+        + NFET_IGSS  # the gate of Q3
     )
     return typical * 1e6, limit * 1e6
 

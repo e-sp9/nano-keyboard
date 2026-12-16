@@ -128,9 +128,9 @@ value = "BAT"
 mpn = "BAT-PADS"
 manufacturer = ""
 lcsc = ""
-footprint = "nano:BAT_WirePads_3"
+footprint = "nano:BAT_WirePads_4"
 assembly = "PAD"
-description = "電池リードのはんだ付けパッド。BAT+ 長方形、BAT- 丸、TS 正方形。TS には電池に貼った NTC だけをつなぐ"
+description = "電池と NTC のリードのはんだ付けパッド。1 BAT+ 長方形、2 BAT- 丸、3 TS 正方形、4 NTC- 正方形（GND）。TS と NTC- には電池に貼った NTC の 2 本だけをつなぐ"
 datasheet = "pcb/HANDOVER_A2.md"
 
 [J3]
@@ -217,15 +217,15 @@ datasheet = "https://www.lcsc.com/product-detail/C17168.html"
 alt = "0402WGF270JTCE（C25100、27 Ω）。Raytac の推奨回路の値で、実機の比較試験で載せ替える"
 alt_lcsc = ["C25100"]
 
-[R_2R2]
-value = "2.2"
-mpn = "0603WAF220KT5E"
+[R_3R9]
+value = "3.9"
+mpn = "0603WAF390KT5E"
 manufacturer = "UNI-ROYAL"
-lcsc = "C22939"
+lcsc = "C23020"
 footprint = "Resistor_SMD:R_0603_1608Metric"
 assembly = "PCBA"
-description = "抵抗 2.2 Ω 1% 0603"
-datasheet = "https://www.lcsc.com/product-detail/C22939.html"
+description = "抵抗 3.9 Ω 1% 0603、0.1 W。挿入時にモジュールの VBUS へ届く電圧を抑える"
+datasheet = "https://www.lcsc.com/product-detail/C23020.html"
 
 [R_1K]
 value = "1k"
@@ -307,6 +307,16 @@ assembly = "PCBA"
 description = "抵抗 330 kΩ 1% 0402"
 datasheet = "https://www.lcsc.com/product-detail/C25778.html"
 
+[R_1M]
+value = "1M"
+mpn = "0402WGF1004TCE"
+manufacturer = "UNI-ROYAL"
+lcsc = "C26083"
+footprint = "Resistor_SMD:R_0402_1005Metric"
+assembly = "PCBA"
+description = "抵抗 1 MΩ 1% 0402。Q2 のゲートを BAT_S へ引き、漏れ電流による誤動作に余裕を持たせる"
+datasheet = "https://www.lcsc.com/product-detail/C26083.html"
+
 [R_2M2]
 value = "2.2M"
 mpn = "0402WGF2204TCE"
@@ -347,6 +357,16 @@ assembly = "PCBA"
 description = "コンデンサ 1 uF 50 V X5R 0603"
 datasheet = "https://www.lcsc.com/product-detail/C15849.html"
 
+[C_2U2]
+value = "2.2u 50V"
+mpn = "CL21A225KBQNNNE"
+manufacturer = "Samsung"
+lcsc = "C377773"
+footprint = "Capacitor_SMD:C_0805_2012Metric"
+assembly = "PCBA"
+description = "コンデンサ 2.2 uF 50 V X5R 0805、厚さ最大 1.40 mm。充電 IC の入力と出力"
+datasheet = "https://weblib.samsungsem.com/mlcc/mlcc-ec-data-sheet.do?partNumber=CL21A225KBQNNN"
+
 [C_4U7]
 value = "4.7u 25V"
 mpn = "CL21A475KAQNNNE"
@@ -366,6 +386,16 @@ footprint = "Capacitor_SMD:C_0603_1608Metric"
 assembly = "PCBA"
 description = "コンデンサ 10 uF 10 V X5R 0603"
 datasheet = "https://www.lcsc.com/product-detail/C19702.html"
+
+[JP_OPEN]
+value = "OPEN"
+mpn = "SOLDER-JUMPER"
+manufacturer = ""
+lcsc = ""
+footprint = "Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm"
+assembly = "PAD"
+description = "はんだジャンパー、出荷時は開放。電池の極性を確かめてからはんだでつなぐ。開いた状態で電流計を入れられる"
+datasheet = "pcb/BRINGUP.md"
 
 [JP_BRIDGED]
 value = "BRIDGED"

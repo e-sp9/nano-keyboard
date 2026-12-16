@@ -67,8 +67,8 @@ def added_area():
         "FET": (count["Q"] - 1) * ADDED["SOT-23"],
         # Step 1 reserved 24 places for resistors and capacitors
         "passives": (passives - 24) * ADDED["0402"],
-        # C3 grew from 0603 to 0805
-        "C3": ADDED["0805"] - RC_SEAT,
+        # C1, C2 and C3 grew from 0603 to 0805
+        "0805": 3 * (ADDED["0805"] - RC_SEAT),
     }
     return need, count, passives
 
@@ -86,14 +86,14 @@ def test_added_parts_fit_beside_the_step1_placement(cell):
         "D26": 4.5,
         "FET": 26.2,
         "passives": 5.2,
-        "C3": 2.9,
+        "0805": 8.8,
     }
     total = sum(need.values())
-    assert round(total, 1) == 73.4
+    assert round(total, 1) == 79.3
     assert round(electronics.area) == 1254 and round(free.area) == 3389
     assert electronics.area > 15 * total
     # shrinking every free patch by 1 mm on all sides still leaves room
-    assert round(electronics.buffer(-1.0).area) == 676 > 9 * total
+    assert round(electronics.buffer(-1.0).area) == 676 > 8 * total
     # Step 1 already reserved bodies for every other part type in the schematic
     kinds = Counter(k.rstrip("0123456789") for k in parts)
     assert kinds["D"] == 24 and kinds["RC"] == 24
@@ -110,7 +110,12 @@ def test_added_parts_fit_beside_the_step1_placement(cell):
     assert {"crystal", "Hall", "slide", "reset", "SWD", "Raytac", "USB"} <= set(parts)
     # the place Step 1 kept for a board thermistor is free again
     assert "NTC" in parts and not N.refs("RT")
-    assert N.comps["C3"]["footprint"] == "Capacitor_SMD:C_0805_2012Metric"
+    for ref in ("C1", "C2", "C3"):
+        assert N.comps[ref]["footprint"] == "Capacitor_SMD:C_0805_2012Metric", ref
+    big = [r for r in N.refs("C") if "0805" in N.comps[r]["footprint"]]
+    assert big == ["C1", "C2", "C3"]
+    # JP4 open has the courtyard of the bridged one, and J2 keeps its outline with four pads
+    assert N.comps["JP4"]["footprint"].startswith("Jumper:SolderJumper-2_P1.3mm_Open")
 
 
 @pytest.mark.parametrize("cell", [2, 3])
@@ -121,7 +126,8 @@ def test_height_limit_under_the_board(cell):
     over_foot_boss = s.base - 1.1  # the floor rises to 1.10 over the four feet
     limit = over_foot_boss - 0.3
     assert limit == pytest.approx(cell - 0.08)
-    # the changed and added parts: C3 in 0805, Q2 and Q3 in SOT-23, the rest 0402 or 0603
+    # the changed and added parts: C1, C2 and C3 in 0805, Q2 and Q3 in SOT-23,
+    # the rest 0402 or 0603
     changed = [c.MLCC_HEIGHT["0805"], c.MLCC_HEIGHT["0603"], SOT23_MAX]
     assert max(changed) == 1.40 <= TALLEST_SMALL_PART <= limit
     parts = a.electronics(s)

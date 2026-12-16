@@ -1,5 +1,5 @@
 (kicad_sch (version 20260306) (generator "eeschema") (generator_version "10.0") (uuid "908c2019-6472-52a9-be52-d111ee38d451") (paper "A4")
-(title_block (title "nano 左右共通基板　シートの一覧") (date "2026-12-17") (rev "A1 R2") (company "nano (e-sp9/nano-keyboard)") (comment 1 "シートの一覧") (comment 2 "KiCad 10.0.8 / kicad/gen_schematic.py で生成"))
+(title_block (title "nano 左右共通基板　シートの一覧") (date "2026-12-17") (rev "A1 R3") (company "nano (e-sp9/nano-keyboard)") (comment 1 "シートの一覧") (comment 2 "KiCad 10.0.8 / kicad/gen_schematic.py で生成"))
 (lib_symbols
 
 )

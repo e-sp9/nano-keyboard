@@ -107,7 +107,7 @@ def test_no_back_feed_into_the_module_when_closed():
     assert net_of(U, pad("VBUS")) == nodes(
         (U, 32), ("R3", 2), ("C3", 1), ("TP6", 1), ("R4", 1)
     )
-    assert N.net("R3", 1) == "VBUS" and value("R3") == "2.2"
+    assert N.net("R3", 1) == "VBUS" and value("R3") == "3.9"
     assert value("C3") == "4.7u 25V" and "0805" in N.comps["C3"]["footprint"]
 
 
@@ -151,6 +151,62 @@ def test_battery_path_order():
         ("JP4", 2), ("U2", 2), ("C2", 1), ("U5", 1), ("C4", 1), ("JP3", 1), ("TP2", 1)
     )
     assert value("F1") == "0.75A" and value("Q1") == "AO3401A"
+    # the charger has its own capacitor on each side: C1 on IN, C2 on OUT
+    assert N.net("C1", 1) == N.net("U2", 6) == "VBUS" and N.net("C1", 2) == GND
+    assert N.net("C2", 1) == N.net("U2", 2) == "VBAT" and N.net("C2", 2) == GND
+    assert value("C1") == value("C2") == "2.2u 50V"
+
+
+def cell_island():
+    """Nets a cell on the BAT+ pad reaches while JP4 is open.
+
+    Every part passes from any of its pins to all the others, FET gates
+    included, which errs toward a larger island. Ground ends the walk. J2 is
+    left out because its pads are separate pieces of copper.
+    """
+    by_ref = {}
+    for (ref, _pin), net in N.pins.items():
+        by_ref.setdefault(ref, set()).add(net)
+    island, parts, todo = set(), set(), [N.net("J2", 1)]
+    while todo:
+        net = todo.pop()
+        if net in island or net == GND:
+            continue
+        island.add(net)
+        for ref, _pin in N.on(net):
+            parts.add(ref)
+            if ref not in ("JP4", "J2"):
+                todo.extend(by_ref[ref])
+    return island, parts
+
+
+def test_cell_reaches_vbat_only_through_jp4_which_ships_open():
+    jp4 = N.comps["JP4"]
+    assert jp4["footprint"] == "Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm"
+    assert jp4["value"] == "OPEN" and PARTS["JP_OPEN"]["assembly"] == "PAD"
+    assert gen_schematic.PARTS["JP_OPEN"]["footprint"] == jp4["footprint"]
+    assert (N.net("JP4", 1), N.net("JP4", 2)) == ("/power/BAT_S", "VBAT")
+    island, parts = cell_island()
+    assert island == {
+        "/power/BAT_P",
+        "/power/BAT_F",
+        "/power/BAT_S",
+        "/power/BAT_G",
+        "/power/REV_DET",
+    }
+    # with JP4 open neither VBAT nor anything behind it belongs to the cell, USB or not
+    assert island.isdisjoint({"VBAT", "VBUS", "VBUS_NRF", "VDD", "/power/TS"})
+    assert parts == {"J2", "F1", "Q1", "Q2", "Q3", "R13", "R14", "JP4"}
+    # what leaves the island: JP4 to VBAT, and R13 and the gate of Q3 to ground
+    leaving = {
+        (ref, N.net(ref, pin))
+        for ref in parts - {"J2"}
+        for (r, pin) in N.pins
+        if r == ref and N.net(ref, pin) not in island
+    }
+    assert leaving == {("JP4", "VBAT"), ("R13", GND), ("Q3", GND)}
+    # no test pad on these nets: the hand-over asks for probing on part pads instead
+    assert not [ref for ref in parts if ref.startswith("TP")]
 
 
 def test_reverse_cell_cut_off_does_not_depend_on_the_charger():
@@ -163,7 +219,7 @@ def test_reverse_cell_cut_off_does_not_depend_on_the_charger():
     assert N.net("R13", 2) == GND and value("R13") == "10k"  # on by default
     detect = net_of("Q2", 1)
     assert detect == nodes(("Q2", 1), ("Q3", 3), ("R14", 2))
-    assert value("R14") == "2.2M"  # the helper stays off unless Q3 pulls its gate
+    assert value("R14") == "1M"  # the helper stays off unless Q3 pulls its gate
     assert N.net("Q3", 1) == GND and N.net("Q3", 2) == cell_side
     assert value("Q2") == "AO3401A" and value("Q3") == "AO3400A"
     assert {N.comps[q]["footprint"].split(":")[1] for q in ("Q1", "Q2", "Q3")} == {
@@ -171,8 +227,8 @@ def test_reverse_cell_cut_off_does_not_depend_on_the_charger():
     }
     # the gate of the pass FET is not tied to ground directly any more
     assert ("Q1", "1") not in N.on(GND)
-    # the bridge for the cell current sits between the FET and the charger output
-    assert "Bridged" in N.comps["JP4"]["footprint"] and N.net("JP4", 2) == "VBAT"
+    # the jumper that joins the cell sits between the FET and the charger output
+    assert N.net("JP4", 2) == "VBAT"
 
 
 def test_cut_off_separates_always_on_parts_from_the_load():
@@ -214,10 +270,14 @@ def test_charge_current_has_one_fixed_resistor():
     assert value("R5") == "7.5k" and N.net("R5", 2) == GND
     assert not {"R6", "JP1"} & set(N.comps)
     jumpers = N.refs("JP")
-    assert jumpers == ["JP3", "JP4"]  # both only break a path for an ammeter
+    assert jumpers == ["JP3", "JP4"]  # neither is near ISET or TS
     for jp in jumpers:
-        assert "Bridged" in N.comps[jp]["footprint"]
         assert not {N.net(jp, 1), N.net(jp, 2)} & {N.net("U2", 4), N.net("U2", 1)}
+    # JP3 ships bridged and is cut for an ammeter. JP4 ships open.
+    assert "Bridged" in N.comps["JP3"]["footprint"]
+    assert "Open" in N.comps["JP4"]["footprint"]
+    # nothing switches the charger off or away from the cell
+    assert N.on("VBUS") >= nodes(("U2", 6), ("J1", "A4"))
 
 
 def test_cell_thermistor_is_the_only_one():
@@ -229,6 +289,10 @@ def test_cell_thermistor_is_the_only_one():
     ts = net_of("U2", 1)
     assert ts == nodes(("U2", 1), ("R7", 1), ("J2", 3))
     assert value("R7") == "220k" and N.net("R7", 2) == GND
+    # the second lead of the thermistor has its own ground pad beside TS
+    assert N.net("J2", 4) == GND and N.comps["J2"]["footprint"] == "nano:BAT_WirePads_4"
+    pins = {p.number: p.name for p in gen_schematic.LIBRARY["BAT_PADS"].pins}
+    assert pins == {"1": "BAT+", "2": "BAT-", "3": "TS", "4": "NTC-"}
     assert not N.refs("RT") and "JP2" not in N.comps
     assert not [r for r, c in N.comps.items() if "NTC" in c["value"].upper()]
     assert not [r for r, c in N.comps.items() if "NCP15" in c["MPN"]]
@@ -346,6 +410,9 @@ def test_diode_symbols_use_pad_1_as_cathode():
     for name in ("D_H", "LED_H"):
         pins = {p.number: (p.name, p.x) for p in gen_schematic.LIBRARY[name].pins}
         assert pins == {"1": ("K", 3), "2": ("A", -3)}
+    # the open jumper is drawn without the bar that joins the two halves
+    opened, bridged = (gen_schematic.LIBRARY[n] for n in ("JP_Open_H", "JP_Bridged_H"))
+    assert len(bridged.graphics) == len(opened.graphics) + 1
     for ref in N.refs("D"):
         assert N.comps[ref]["footprint"].split(":")[0] in ("Diode_SMD", "LED_SMD")
     # three-pin parts: TO-236 for the TI and AOS parts, the wider body for Torex

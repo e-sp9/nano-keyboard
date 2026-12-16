@@ -23,7 +23,7 @@ G = 1.27
 NS = uuid.UUID("6e616e6f-7374-4570-8232-6b6963616431")
 PROJECT = "nano"
 DATE = "2026-12-17"
-REV = "A1 R2"
+REV = "A1 R3"
 PINMAP = tomllib.loads((ROOT / "pcb" / "pinmap.toml").read_text())
 PARTS = tomllib.loads((ROOT / "pcb" / "parts.toml").read_text())
 STD_LIBS = [
@@ -305,6 +305,7 @@ def library():
         two_h("LED_H", "D", LED_G, "LED, horizontal", names=("A", "K")),
         two_h("Fuse_H", "F", F_G, "Fuse, horizontal"),
         two_h("JP_Bridged_H", "JP", JPB_G, "Solder jumper, bridged"),
+        two_h("JP_Open_H", "JP", JPO_G, "Solder jumper, open"),
         two_h("Crystal_H", "Y", X_G, "Crystal, 2 terminals"),
         two_h("SW_Push_H", "SW", PB_G, "Push switch"),
         Sym(
@@ -458,8 +459,13 @@ def library():
             "BAT_PADS",
             "J",
             10,
-            right=[("1", "BAT+", P, 2), ("3", "TS", P, 0), ("2", "BAT-", P, -2)],
-            desc="Battery lead pads",
+            right=[
+                ("1", "BAT+", P, 2),
+                ("3", "TS", P, 0),
+                ("2", "BAT-", P, -2),
+                ("4", "NTC-", P, -4),
+            ],
+            desc="Battery and thermistor lead pads",
         ),
         ic(
             "SWD_PADS",
@@ -764,7 +770,7 @@ def power_sheet():
     s.rail(*[(44, p[1]) for p in vb])
     s.rail((44, 46), (52, 46), (60, 46), (68, 46), (76, 46))
     s.flag(52, 46)
-    s.shunt("C", "C1", 60, 46, "C_1U")
+    s.shunt("C", "C1", 60, 46, "C_2U2")
     s.place("TP", "TP1", 68, 46, "TP", {"Signal": "VBUS"})
     s.power(76, 46, "VBUS")
     s.place("TP", "TP7", 84, 50, "TP", {"Signal": "GND（TP1 の隣）"})
@@ -807,7 +813,7 @@ def power_sheet():
     # nRF52840 VBUS input filter
     t(124, 36, "nRF52840 の VBUS 入力（挿入時の過渡を抑える）", bold=True)
     s.power(128, 46, "VBUS")
-    r3 = s.place("R_H", "R3", 134, 46, "R_2R2")
+    r3 = s.place("R_H", "R3", 134, 46, "R_3R9")
     s.wire((128, 46), r3["1"])
     s.rail(r3["2"], (140, 46), (146, 46), (152, 46), (158, 46))
     s.flag(140, 46)
@@ -824,7 +830,7 @@ def power_sheet():
     s.wire(u2["6"], (45, 128))
     s.power(45, 128, "VBUS")
     s.rail(u2["2"], (78, 128), (84, 128), (90, 128))
-    s.shunt("C", "C2", 78, 128, "C_1U")
+    s.shunt("C", "C2", 78, 128, "C_2U2")
     s.place("TP", "TP2", 84, 128, "TP", {"Signal": "VBAT"})
     s.power(90, 128, "VBAT")
     s.wire(u2["3"], (71, 132))
@@ -846,7 +852,7 @@ def power_sheet():
     s.label(64, 118, "CHG")
 
     # battery temperature sense
-    t(12, 152, "電池温度（NTC は電池に貼り、J2 の TS につなぐ）", bold=True)
+    t(12, 152, "電池温度（NTC は電池に貼り、J2 の TS と NTC- につなぐ）", bold=True)
     s.rail((20, 156), (26, 156))
     s.label(20, 156, "TS", 180)
     s.shunt("R", "R7", 26, 156, "R_220K")
@@ -862,8 +868,11 @@ def power_sheet():
     s.label(143, 128, "BAT_F")
     s.wire(j2["3"], (125, 130))
     s.label(125, 130, "TS")
-    s.wire(j2["2"], (125, 132), (125, 134))
-    s.gnd(125, 134)
+    # both ground pads: the cell's negative lead and the thermistor's second lead
+    s.wire(j2["2"], (125, 132))
+    s.wire(j2["4"], (125, 134))
+    s.wire((125, 132), (125, 134), (125, 136))
+    s.gnd(125, 136)
     # Q1 conducts while its gate rests at ground through R13
     s.wire(q1["1"], (152, 136))
     s.rail((147, 136), (150, 136), (152, 136))
@@ -871,14 +880,15 @@ def power_sheet():
     s.shunt("R", "R13", 147, 136, "R_10K")
     q2 = s.place("Q_PMOS_GSD", "Q2", 158, 140, "Q_P")
     s.wire((152, 136), (152, 140), q2["3"])
-    # cell side of the current bridge: source of Q1, source of Q2, pull-up of its gate
-    jp4 = s.place("JP_Bridged_H", "JP4", 176, 128, "JP_BRIDGED", {"Signal": "電池電流"})
+    # JP4 ships open: the cell reaches VBAT only after the polarity check closes it.
+    # Its cell side carries the source of Q1, the source of Q2 and the pull-up of its gate.
+    jp4 = s.place("JP_Open_H", "JP4", 176, 128, "JP_OPEN", {"Signal": "電池の接続"})
     s.rail(q1["2"], (160, 128), (163, 128), (169, 128), jp4["1"])
     s.label(160, 128, "BAT_S")
     s.wire((163, 128), q2["2"])
     s.wire(jp4["2"], (182, 128))
     s.power(182, 128, "VBAT")
-    r14 = s.place("R", "R14", 169, 144, "R_2M2")
+    r14 = s.place("R", "R14", 169, 144, "R_1M")
     s.wire((169, 128), r14["1"])
     # Q3 conducts only while the cell side is below ground and then turns Q2 on
     q3 = s.place("Q_NMOS_GSD", "Q3", 150, 150, "Q_N")
@@ -950,12 +960,14 @@ def power_sheet():
         62,
         [
             "VBUS は J1 から U2 の VIN、U6、R3 だけに入る。LED は R3 の後ろの VBUS_NRF から点ける。",
-            "R3 2.2 Ω と C3 4.7 µF で挿入時の振動を抑え、モジュールの VBUS と U2 の CHG を守る。",
-            "充電電流は 540 / R5 = 72 mA（最大 80 mA）。VBUS から取る電流は最大 87 mA。",
-            "TS には R7 だけを載せる。NTC は電池に貼り、J2 の TS と BAT- にはんだ付けする。",
-            "NTC がないと TS は約 1.5 V で止まり、充電は待機のままになる。",
+            "R3 3.9 Ω と C3 4.7 µF で挿入時の振動を抑え、モジュールの VBUS と U2 の CHG を守る。",
+            "充電電流は 540 / R5 = 72 mA（最大 80 mA）。VBUS から取る電流は計算上の最大で 87.1 mA。",
+            "TS には R7 だけを載せる。NTC は電池に貼り、J2 の TS と NTC- にはんだ付けする。",
+            "NTC がないと TS は 1.28 V と 1.525 V の間で止まり、充電は待機のままになる。",
+            "JP4 は出荷時に開。USB を抜いて電池をはんだ付けし、極性を測ってから JP4 をつなぐ。",
             "Q1 は D が電池側、S が BAT_S。ゲートは R13 で GND へ落ち、通常は導通する。",
-            "電池を逆につなぐと Q3 が導通して Q2 が Q1 のゲートを S へつなぎ、USB の有無によらず遮断する。",
+            "電池を逆につなぐと Q3 が導通して Q2 が Q1 のゲートを S へつなぎ、定常の状態では USB の有無によらず遮断する。",
+            "USB を挿したまま電池をつないだり外したりしない（つないだ瞬間は回路で守れない）。",
             "EN = High で U3 が ON。閉じると U5 の出力が Low になり、U3 より後ろが 0 V になる。",
             "数値の根拠と測定手順は pcb/DESIGN.md と pcb/BRINGUP.md。",
         ],
@@ -966,8 +978,9 @@ def power_sheet():
         152,
         [
             "TP1 VBUS　TP2 VBAT　TP3 VSW　TP4 EN　TP5 ISET　TP6 VBUS_NRF　TP7、TP8 GND",
-            "JP3 負荷電流の測定（短絡）　JP4 電池電流の測定（短絡）。切ると電流計を入れられる。",
-            "C1 は U2 の VIN、C2 は U2 の OUT、C5 は U3 の IN、C6 は U4 の VIN、C7 は U4 の VOUT の直近。",
+            "JP3 負荷電流の測定（短絡。切ると電流計を入れられる）",
+            "JP4 電池の接続（出荷時は開。極性を確かめてからつなぐ。開いた状態で電流計を入れられる）",
+            "C1 2.2 µF は U2 の VIN、C2 2.2 µF は U2 の OUT、C5 は U3 の IN、C6 は U4 の VIN、C7 は U4 の VOUT の直近。",
             "R6、RT1、JP1、JP2 は欠番（回路レビューを受けて削除した）。",
         ],
         "テストポイントとジャンパー",

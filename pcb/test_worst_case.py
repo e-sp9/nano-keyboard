@@ -1,12 +1,15 @@
 # SPDX-License-Identifier: MIT
 """Worst-case margins of the circuit. The numbers come from pcb/circuit.py.
 
-Several tests also evaluate the circuit as it was before the review
-(240 kohm on TS, 6.2 kohm on ISET, the gate of the pass FET on ground, the
-1 Mohm / 2.2 Mohm divider) and assert that the same check fails there.
+Several tests also evaluate the circuit as it was before the reviews
+(6.2 kohm on ISET, 1 uF on the charger, 2.2 ohm in front of the module, the
+gate of the pass FET on ground, 2.2 Mohm on the detector, the 1 Mohm /
+2.2 Mohm divider) and assert that the same check fails there.
+
+The reversed-cell tests cover steady states. Nothing here is a statement about
+the instant a cell touches the pads of a board that already has USB power.
 """
 
-import itertools
 import re
 
 import circuit as c
@@ -14,24 +17,14 @@ import pytest
 from netlist import ROOT, load
 
 N = load()
-MS = 1e-3
 BOARD = ROOT / "firmware" / "boards" / "e-sp9" / "nano"
-# every extreme of the three FET thresholds, plus the typical set
-CORNERS = [
-    *itertools.product(
-        (c.PFET_VTH[0], c.PFET_VTH[2]),
-        (c.PFET_VTH[0], c.PFET_VTH[2]),
-        (c.NFET_VTH[0], c.NFET_VTH[2]),
-    ),
-    (c.PFET_VTH[1], c.PFET_VTH[1], c.NFET_VTH[1]),
-]
 
 
 def test_board_values_match_the_schematic():
     refs = ("R3", "R4", "R5", "R7", "R8", "R9", "R10", "R11", "R13", "R14")
     values = {r: N.comps[r]["value"] for r in (*refs, "R15", "R17")}
     assert values == {
-        "R3": "2.2",
+        "R3": "3.9",
         "R4": "1k",
         "R5": "7.5k",
         "R7": "220k",
@@ -40,17 +33,22 @@ def test_board_values_match_the_schematic():
         "R10": "2.2M",
         "R11": "150k",
         "R13": "10k",
-        "R14": "2.2M",
+        "R14": "1M",
         "R15": "0",
         "R17": "1k",
     }
-    assert (c.R_VBUS, c.R_LED, c.R_ISET, c.R_TS) == (2.2, 1e3, 7.5e3, 220e3)
+    assert (c.R_VBUS, c.R_LED, c.R_ISET, c.R_TS) == (3.9, 1e3, 7.5e3, 220e3)
+    assert N.comps["R3"]["MPN"] == "0603WAF390KT5E"
     assert (c.R_HALL, c.R_EN, c.R_TOP, c.R_BOTTOM) == (10e3, 330e3, 2.2e6, 150e3)
-    assert (c.R_GATE, c.R_DETECT, c.R_USB_SERIES, c.R_SWD) == (10e3, 2.2e6, 0.0, 1e3)
+    assert (c.R_GATE, c.R_DETECT, c.R_USB_SERIES, c.R_SWD) == (10e3, 1.0e6, 0.0, 1e3)
     for ref, name in (("C1", c.C_VBUS_IN), ("C2", c.C_OUT), ("C3", c.C_VBUS_NRF)):
         assert N.comps[ref]["MPN"] == name, ref
     assert N.comps["C3"]["value"] == "4.7u 25V" and c.MLCC[c.C_VBUS_NRF][0] == 4.7e-6
-    assert N.comps["C1"]["value"] == "1u 50V" and c.MLCC[c.C_VBUS_IN][0] == 1e-6
+    for ref in ("C1", "C2"):
+        assert N.comps[ref]["value"] == "2.2u 50V", ref
+    assert c.MLCC[c.C_VBUS_IN][0] == c.MLCC[c.C_OUT][0] == 2.2e-6
+    for ref in ("C5", "C6", "C7"):
+        assert N.comps[ref]["MPN"] == "CL10A105KB8NNNC", ref
     assert N.comps["C8"]["MPN"] == "CL10A106KP8NNNC"
     assert N.comps["C9"]["value"] == "12p" and c.C_XTAL == 12e-12
     assert N.comps["Y1"]["value"] == "32.768kHz 9pF" and c.XTAL["cl"] == 9e-12
@@ -110,8 +108,9 @@ def test_usb_input_stays_under_one_unit_load():
 
 def test_usb_bypass_capacitance_and_inrush():
     nominal, charge = c.usb_bypass()
-    assert round(1e6 * nominal, 2) == 6.27 and nominal < c.USB_BYPASS_C_MAX
-    assert round(1e6 * charge, 1) == 28.7
+    # C1 and C3 at +10 %. C3 sits behind R3 and is counted all the same
+    assert round(1e6 * nominal, 2) == 7.59 and nominal < c.USB_BYPASS_C_MAX
+    assert round(1e6 * charge, 1) == 36.4
     assert charge < c.USB_BYPASS_C_MAX * c.USB_VBUS[1]  # 52.5 uC
     # 10 uF on the protected node put the nominal sum over the limit
     assert c.MLCC["CL10A106KP8NNNC"][0] + c.MLCC[c.C_VBUS_IN][0] > c.USB_BYPASS_C_MAX
@@ -164,16 +163,28 @@ def test_cell_thermistor_window_over_the_whole_range():
 
 def test_missing_or_shorted_thermistor_never_charges():
     state = c.ts_open()
-    assert state["v_full_bias"] > c.BQ_TS_FOLDBACK_V[1]  # the bias does fold back
-    assert state["pending"] and state["out_of_ttdm"]
-    assert c.BQ_TS_COLD[2] < state["v_min"]  # charging waits
-    assert round(state["v_max"], 3) == 1.525 and state["v_max"] < c.BQ_TS_TTDM[0]
-    assert round(c.BQ_TS_FOLDBACK_I[2] * c.spread(c.R_TS)[2], 3) == 1.448
+    # the full bias into 220 kohm would pass every threshold, so the pin folds back
+    assert state["v_full_bias"] > c.BQ_TS_TTDM[2]
+    # at 1.28 V the pull-down takes far less than the full bias: TS lies above
+    assert round(1e6 * state["load_at_cold"], 2) == 5.89 and state["above_cold"]
+    assert state["load_at_cold"] < c.BQ_TS_BIAS[0] / 8
+    # at 1.525 V it takes more than the pin sources there: TS lies below
+    assert round(1e6 * state["load_at_foldback"], 3) == 6.846
+    assert state["load_at_foldback"] > c.BQ_TS_FOLDBACK_I[2] and state["below_foldback"]
+    assert state["bracket"] == (c.BQ_TS_COLD[2], c.BQ_TS_FOLDBACK_V[1]) == (1.28, 1.525)
+    # inside the bracket charging waits, and the timers and termination stay on
+    assert state["bracket"][1] == state["ceiling"] < c.BQ_TS_TTDM[0]
     assert c.ts_short()  # 0 V is below the enable threshold: the IC is off
-    # 240 kohm and even TI's 237 kohm leave no margin once 1 % parts are counted
-    for r in (240e3, c.BQ_RTS_TI):
-        assert not c.ts_open(r)["out_of_ttdm"], r
-    assert c.BQ_TS_FOLDBACK_I[2] * c.BQ_RTS_TI < c.BQ_TS_TTDM[0]  # exact value only
+    # With 237 kohm or 240 kohm at 1 % the comparison at 1.525 V goes the other
+    # way. The data sheet then does not say where TS stops, and the ceiling it
+    # allows lies above the lowest TTDM threshold. That is why R7 is 220 kohm.
+    for r in (c.BQ_RTS_TI, 240e3):
+        other = c.ts_open(r)
+        assert other["above_cold"] and other["bracket"] is None, r
+        assert other["ceiling"] > c.BQ_TS_TTDM[0], r
+    assert round(c.ts_open(c.BQ_RTS_TI)["ceiling"], 2) == 1.56
+    # TI's figure holds for a resistor of exactly 237 kohm
+    assert c.BQ_TS_FOLDBACK_I[2] * c.BQ_RTS_TI < c.BQ_TS_TTDM[0]
 
 
 def test_two_thermistors_would_charge_a_frozen_cell():
@@ -201,6 +212,37 @@ def test_thermistor_and_pull_down_choice():
 # --- USB hot plug --------------------------------------------------------------
 
 
+def test_charger_capacitors_keep_one_microfarad():
+    """C1 and C2 at their bias, with tolerance, temperature and ageing against them."""
+    need, most = c.BQ_CAP_RANGE
+    floors = {}
+    for ref, name, volts in (
+        ("C1", c.C_VBUS_IN, c.USB_C_VBUS_MAX),
+        ("C2", c.C_OUT, c.BQ_VREG[2]),
+    ):
+        assert N.comps[ref]["MPN"] == name == "CL21A225KBQNNNE"
+        assert N.comps[ref]["footprint"] == "Capacitor_SMD:C_0805_2012Metric"
+        floors[ref] = c.mlcc_effective(name, volts, c.mlcc_floor(name))
+        # the limit of the temperature class in place of the typical curve
+        by_class = (1 - c.MLCC_TOL) * c.MLCC_CLASS_TEMP * c.MLCC_AGING
+        assert c.mlcc_effective(name, volts, by_class) > 1.3 * need, ref
+        assert c.MLCC[name][0] * (1 + c.MLCC_TOL) < most / 4, ref
+    assert {k: round(1e6 * v, 2) for k, v in floors.items()} == {"C1": 1.51, "C2": 1.61}
+    assert min(floors.values()) > 1.5 * need
+    assert round(c.mlcc_floor(c.C_OUT), 3) == 0.769
+    # the 1 uF 0603 part of the earlier revision kept about half of what TI expects
+    old = "CL10A105KB8NNNC"
+    assert round(1e6 * c.mlcc_effective(old, 5.5, c.mlcc_floor(old)), 2) == 0.49
+    assert round(1e6 * c.mlcc_effective(old, 4.23, c.mlcc_floor(old)), 2) == 0.58
+    assert c.mlcc_effective(old, 4.23) < need  # even without tolerance: 0.73 uF
+    # the X7R 25 V candidate passes as well, with less left at the bias
+    x7r = "CL21B225KAFVPNE"
+    assert round(1e6 * c.mlcc_effective(x7r, 5.5, c.mlcc_floor(x7r)), 2) == 1.43
+    assert round(1e6 * c.mlcc_effective(x7r, 4.23, c.mlcc_floor(x7r)), 2) == 1.55
+    heights = c.MLCC_HEIGHT_BY_PART
+    assert heights[c.C_OUT] == c.MLCC_HEIGHT["0805"] == 1.40 >= heights[x7r]
+
+
 def test_usb_hot_plug_with_the_typical_capacitor_curves():
     c_in, c_pin = c.mlcc(c.C_VBUS_IN), c.mlcc(c.C_VBUS_NRF)
     connector, pin = c.hot_plug_worst(c_in, c_pin)
@@ -209,140 +251,180 @@ def test_usb_hot_plug_with_the_typical_capacitor_curves():
     assert 8.5 < connector < 9.5 < c.BQ_ABS["IN"]
     # the capacitance left at the bias is what matters once the node is charged
     assert round(1e6 * c.mlcc_effective(c.C_VBUS_NRF, 5.5), 2) == 3.01
-    assert round(1e6 * c.mlcc_effective(c.C_VBUS_IN, 5.5), 2) == 0.61
+    assert round(1e6 * c.mlcc_effective(c.C_VBUS_IN, 5.5), 2) == 1.96
     assert round(1e6 * c.mlcc_effective("CL10A106KP8NNNC", 5.5), 2) == 2.54
 
 
-def test_usb_hot_plug_at_the_lowest_effective_capacitance():
-    """C3 held at its floor for the whole transient, C1 at its largest value."""
+def test_usb_hot_plug_at_the_capacitor_corners():
+    """R3 at its lowest, C1 at its largest, C3 held at its floor for the whole transient."""
+    assert round(c.r_vbus()[0], 3) == 3.806
     floor = c.mlcc_floor(c.C_VBUS_NRF)
-    assert round(floor, 3) == 0.77
-    c_in = c.mlcc(c.C_VBUS_IN, 1 + c.MLCC_TOL, constant=0.0)
     c_pin = c.mlcc(c.C_VBUS_NRF, floor, constant=c.USB_C_VBUS_MAX)
-    assert round(1e6 * c_pin(0), 2) == 2.32
-    connector, pin = c.hot_plug_worst(c_in, c_pin)
-    assert pin < c.NRF_VBUS_OP[2] + 0.01 < c.NRF_VBUS_ABS
-    assert connector < c.BQ_ABS["IN"]
+    assert round(floor, 3) == 0.77 and round(1e6 * c_pin(0), 2) == 2.32
+    connector, pin = c.hot_plug_corner()
+    assert (round(connector, 1), round(pin, 2)) == (9.3, 5.52)
+    # at least 0.2 V under the absolute maximum of the module's VBUS pin
+    assert pin <= c.NRF_VBUS_ABS - 0.2 - 0.08
+    assert connector < c.BQ_ABS["IN"] / 3
     # CHG hangs on the protected node through the LED, so it cannot rise above it
     assert N.net("R4", 1) == N.net("C3", 1) == "VBUS_NRF"
     assert pin < c.BQ_ABS["CHG"] - 1.0
     # the LED branch as a load only lowers the peak
-    assert c.hot_plug_worst(c_in, c_pin, led=True)[1] <= pin
-    # the same floor with the voltage-dependent curve
-    curve = c.mlcc(c.C_VBUS_NRF, floor)
-    assert c.hot_plug_worst(c.mlcc(c.C_VBUS_IN, 1 + c.MLCC_TOL), curve)[1] < 5.51
-    # the 10 uF 0603 part of the earlier circuit overshoots under the same test
-    old = "CL10A106KP8NNNC"
-    old_pin = c.mlcc(old, c.mlcc_floor(old), constant=c.USB_C_VBUS_MAX)
-    assert round(1e6 * old_pin(0), 2) == 1.9
-    assert c.hot_plug_worst(c_in, old_pin)[1] > c.NRF_VBUS_OP[2] + 0.04
+    r = c.r_vbus()[0]
+    c_in = c.mlcc(c.C_VBUS_IN, 1 + c.MLCC_TOL, constant=0.0)
+    alone = c.hot_plug_worst(c_in, c_pin, r=r)[1]
+    assert (
+        c.hot_plug_worst(c_in, c_pin, r=r, led=True)[1] <= alone == pytest.approx(pin)
+    )
+    # C1 and C3 keep no part of the charger's input path in series: U2 takes VBUS directly
+    assert N.net("U2", 6) == N.net("C1", 1) == N.net("R3", 1) == "VBUS"
 
 
-def test_ring_energy_against_the_esd_array():
+@pytest.mark.parametrize(
+    ("ohms", "passes", "peak"),
+    [(2.2, False, 6.07), (3.3, True, 5.55), (3.9, True, 5.52), (4.7, True, 5.50)],
+)
+def test_resistor_in_front_of_the_module(ohms, passes, peak):
+    """Why R3 went from 2.2 to 3.9 ohm when C1 grew, and why not higher."""
+    _connector, pin = c.hot_plug_corner(ohms)
+    assert round(pin, 2) == peak
+    assert (pin <= c.NRF_VBUS_ABS - 0.2) == passes
+    if ohms == 2.2:
+        assert pin > c.NRF_VBUS_ABS  # past the rating itself with the 2.2 uF C1
+    # what is left for the cable and the source out of the 6 ohm Nordic allows
+    left = c.NRF_VBUS_SOURCE_R_MAX - ohms * (1 + c.R_VBUS_TOL)
+    assert (left >= 2.0) == (ohms <= 3.9)
+
+
+def test_ring_energy_and_the_resistor_in_front_of_the_module():
     """U6 clamps the connector node. The energy is far below its rated surge."""
     amps, volts, seconds = c.ESD_SURGE
     rated = 0.5 * amps * volts * seconds
-    assert round(1e6 * c.ring_energy(), 1) == 16.6 and c.ring_energy() < rated / 20
+    assert round(1e6 * c.ring_energy(), 1) == 36.6 and c.ring_energy() < rated / 20
     assert c.BQ_OVP_BLANK > 20e-6  # a ring of a few microseconds does not trip OVP
-    assert c.R_VBUS + 0.5 < c.NRF_VBUS_SOURCE_R_MAX
-    drop = (c.NRF_USB_VBUS["active"] + c.led_current(c.USB_C_VBUS_MAX)) * c.R_VBUS
-    assert drop < 0.015
+    assert round(c.NRF_VBUS_SOURCE_R_MAX - c.r_vbus()[2], 2) == 2.01
+    # the module still sees its minimum at the lowest voltage of a low-power port
+    assert round(c.vbus_at_module(), 3) == 4.379 > c.NRF_VBUS_OP[0] + 0.025
+    # one plug: 23 W for some microseconds and a quarter of a millijoule at most
+    power, energy = c.r_vbus_pulse(9.33)
+    assert round(power, 1) == 22.9 and round(1e3 * energy, 3) == 0.225
 
 
 # --- reverse-connected cell ----------------------------------------------------
 
 
-@pytest.mark.parametrize("vth", CORNERS)
-def test_reversed_cell_is_cut_off_with_and_without_usb(vth):
-    for v_cell in c.CELL_V:
-        events = [
-            (0, False, "reversed", v_cell, 0),
-            (20 * MS, True, "reversed", v_cell, 0),
-        ]
-        no_usb, usb = c.reverse_path("negative_detect", events, vth)
-        # without USB only leakage flows, out of the board into the BAT+ pad
-        assert 0 <= no_usb["i_pack"] <= c.reverse_blocked_current(v_cell, usb=False)
-        assert no_usb["v"] > -0.5  # held by the substrate diodes at a few microamperes
-        # with USB the charger output recovers and the cell still sees leakage only
-        assert 0 <= usb["i_pack"] <= c.reverse_blocked_current(v_cell, usb=True)
-        assert usb["v"] > c.BQ_VREG[0] and usb["g"] > usb["v"] - 0.05
-        assert usb["x"] < -v_cell + 0.1
-    # the bound itself: about 5 uA at 25 degC
-    assert round(1e6 * c.reverse_blocked_current(), 1) == 4.9
-
-
-@pytest.mark.parametrize("vth", CORNERS)
-def test_reversed_cell_attached_while_usb_is_present(vth):
-    events = [(0, True, "none", 0, 0), (20 * MS, True, "reversed", 3.7, 0)]
-    before, after = c.reverse_path("negative_detect", events, vth)
-    assert before["v"] > c.BQ_VREG[0] and abs(before["b"] - before["v"]) < 0.01
-    assert 0 <= after["i_pack"] <= c.reverse_blocked_current(3.7)
-    assert after["v"] > c.BQ_VREG[0]
-
-
-@pytest.mark.parametrize("vth", CORNERS)
-def test_correct_and_over_discharged_packs_still_charge(vth):
-    full = c.charge_current()[2]
-    cases = {
-        "cell first": [(0, False, "normal", 3.0, 0), (20 * MS, True, "normal", 3.0, 0)],
-        "usb first": [(0, True, "none", 0, 0), (20 * MS, True, "normal", 3.0, 0)],
+def test_reversed_cell_steady_state_with_and_without_usb():
+    for v_cell in (c.PCM_UVP[0], *c.CELL_V):
+        assert c.reverse_detected(v_cell), v_cell
+    bound = {
+        (t, usb): round(1e6 * c.reverse_steady_current(usb=usb, celsius=t), 2)
+        for t in (25, 55)
+        for usb in (True, False)
     }
-    for pull in (c.PCM_PULL[0], c.PCM_PULL[2]):
-        cases[f"tripped {pull:.0f}"] = [
-            (0, False, "tripped", c.PCM_UVP[0], pull),
-            (20 * MS, True, "tripped", c.PCM_UVP[0], pull),
-        ]
-    for name, events in cases.items():
-        end = c.reverse_path("negative_detect", events, vth)[-1]
-        assert end["i_pack"] > 0.99 * full, name
-        assert end["g"] < 0.01 and abs(end["x"] - end["v"]) < 0.01, name
+    assert bound == {
+        (25, True): 9.97,
+        (25, False): 5.65,
+        (55, True): 13.97,
+        (55, False): 9.65,
+    }
+    assert max(bound[(25, True)], bound[(25, False)]) <= 10
+    assert max(bound[(55, True)], bound[(55, False)]) <= 15
+    # R14 sets most of it: 8.59 uA of the 9.97 uA
+    assert (
+        round(1e6 * (c.BQ_VREG[2] + c.CELL_V[1]) / c.spread(c.R_DETECT)[0], 2) == 8.59
+    )
+    # the nets the calculation assumes: gate, source, drain of each FET
+    local = {
+        q: [N.net(q, pin).split("/")[-1] for pin in (1, 2, 3)]
+        for q in ("Q1", "Q2", "Q3")
+    }
+    assert local == {
+        "Q1": ["BAT_G", "BAT_S", "BAT_F"],
+        "Q2": ["REV_DET", "BAT_S", "BAT_G"],
+        "Q3": ["GND", "BAT_F", "REV_DET"],
+    }
+    assert {N.net("R14", 1), N.net("R14", 2)} == {"/power/BAT_S", "/power/REV_DET"}
+    assert {N.net("R13", 1), N.net("R13", 2)} == {"/power/BAT_G", "GND"}
 
 
-def test_why_the_other_cut_off_circuits_were_not_used():
-    reversed_cell = [
-        (0, False, "reversed", 3.7, 0),
-        (20 * MS, True, "reversed", 3.7, 0),
-    ]
-    # gate on ground: USB turns the FET on and the charger discharges the cell
-    no_usb, usb = c.reverse_path("gate_grounded", reversed_cell)
-    assert abs(no_usb["i_pack"]) < 1e-6
-    assert usb["i_pack"] > c.BQ_SHORT_SOURCE[0] and usb["v"] < c.BQ_VLOWV[0]
-    # ADI AN-171 figure 7 cuts a reversed cell off ...
-    assert c.reverse_path("an171_pmos", reversed_cell)[-1]["i_pack"] < 20e-6
-    # ... but can latch off on a pack whose protection has opened
-    tripped = [
-        (0, False, "tripped", c.PCM_UVP[0], c.PCM_PULL[0]),
-        (20 * MS, True, "tripped", c.PCM_UVP[0], c.PCM_PULL[0]),
-    ]
-    stuck = c.reverse_path("an171_pmos", tripped, (c.PFET_VTH[2], c.PFET_VTH[0], 1.05))
-    assert stuck[-1]["i_pack"] < 20e-6 and stuck[-1]["v"] > c.BQ_VREG[0]
-    fine = c.reverse_path("an171_pmos", tripped, (c.PFET_VTH[0], c.PFET_VTH[2], 1.05))
-    assert fine[-1]["i_pack"] > 0.05
-
-
-def test_reverse_cut_off_ratings_and_fuse():
+def test_reversed_cell_ratings_in_the_steady_state():
     stress = c.reverse_stress()
     assert round(stress["pass_vds"], 2) == 8.48
     assert stress["pass_vds"] < c.PFET_VDS_ABS / 3
     assert stress["helper_vgs"] < c.PFET_VGS_ABS - 3
     assert stress["detector_vgs"] < c.NFET_VGS_ABS / 2
     assert c.BQ_VREG[2] < c.NFET_VGS_ABS / 2  # gate of Q3 in normal use
-    # the detector needs less than the lowest cell voltage to turn on
-    assert c.NFET_VTH[2] < c.CELL_V[0] - 1.0
-    assert c.PFET_VTH[2] < c.CELL_V[0] + c.PFET_VTH[0]  # helper drive when it must act
+    # the detector and the helper have more drive than they need at the lowest cell voltage
+    assert c.NFET_VTH[2] < c.PCM_UVP[0] - 0.8
+    assert c.PFET_VTH[2] < c.PCM_UVP[0] - 0.8
+    # no USB: VBAT stays inside the -0.3 V rating of the parts on it
+    assert round(c.reverse_rail_dip(), 3) == -0.097
+    assert round(c.reverse_rail_dip(celsius=25), 3) == -0.056
+    assert c.reverse_rail_dip() > c.BQ_ABS_MIN + 0.2
+    # 100 kohm in place of R13 would have reached the rating at 25 degC
+    assert c.reverse_rail_dip(celsius=25) * 100e3 / c.R_GATE < c.BQ_ABS_MIN - 0.2
     # leakage of the helper lifts the gate of the pass FET by 50 mV at most
     assert c.PFET_IDSS[55] * c.R_GATE <= 0.05
     assert c.BQ_VLOWV[0] - c.PFET_IDSS[55] * c.R_GATE - 0.5 > c.PFET_VTH[2]
-    # reversed cell without USB: VBAT stays inside the -0.3 V rating of the parts on it
-    assert round(c.reverse_rail_dip(), 3) == -0.07
-    assert c.reverse_rail_dip() > c.BQ_ABS_MIN / 3
-    # 100 kohm in the same place would have let it reach the rating at 25 degC
-    assert (c.CELL_V[1] / c.spread(c.R_DETECT)[0] + c.PFET_IDSS[25]) * 101.25e3 > 0.29
-    assert c.PFET_IGSS * c.R_DETECT < c.PFET_VTH[0] / 2  # the helper stays off
-    # hot attach: the output capacitor empties into the cell before the FET opens
-    loop = c.FUSE_COLD_R + c.PFET_RON[4.5]
-    dump = c.inrush_i2t(c.MLCC[c.C_OUT][0] * 1.1, stress["pass_vds"], loop)
-    assert dump < c.FUSE_I2T / 50
+    # with USB the charger feeds R13 through Q2: under half a milliampere, not cell current
+    assert c.BQ_VREG[2] / c.spread(c.R_GATE)[0] < 0.5e-3
+
+
+def test_detector_pull_up_keeps_the_helper_off_in_normal_use():
+    """R14: leakage from REV_DET to ground must not turn Q2 on."""
+    drop = c.detect_leak_drop()
+    assert round(drop, 3) == 0.245 and drop <= c.PFET_VTH[0] / 2
+    # 2.2 Mohm, the earlier value, lets the same leakage reach the lowest threshold
+    assert round(c.detect_leak_drop(2.2e6), 2) == 0.54 > c.PFET_VTH[0]
+    assert N.comps["R14"]["value"] == "1M" and N.comps["R14"]["MPN"] == "0402WGF1004TCE"
+    assert c.BOARD_INSULATION == 100e6
+    # a 10 Mohm meter from REV_DET to ground would do what the leakage must not
+    meter = c.BQ_VREG[1] * c.R_DETECT / (c.R_DETECT + 10e6)
+    assert round(meter, 2) == 0.38 and drop + meter > c.PFET_VTH[0]
+
+
+def test_normal_and_tripped_packs_are_never_cut_off():
+    """Q3 conducts only with its source below ground, whatever the rest of the board does."""
+    # a pack the right way round, its protection open or not, never pulls BAT+ below ground
+    assert c.NFET_VTH[0] >= 0.65
+    assert c.detect_leak_drop() < c.PFET_VTH[0]  # so Q2 stays off
+    # Q1 then has VBAT as its drive: it conducts from the threshold on, in pre-charge
+    assert c.PFET_VTH[2] < c.BQ_VLOWV[0] - 1.0
+    # without USB the body diode of Q1 lifts BAT_S past that threshold
+    assert c.PCM_UVP[0] - 0.8 > c.PFET_VTH[2]
+    assert N.net("Q1", 3) == N.net("F1", 2) and N.net("Q1", 2) == N.net("JP4", 1)
+
+
+def test_polarity_reading_before_jp4_is_closed():
+    for v_cell in (3.0, 3.7, 4.25):
+        assert c.polarity_check(v_cell, backwards=False) == (v_cell, v_cell)
+        pad, jumper = c.polarity_check(v_cell, backwards=True)
+        assert pad == -v_cell and -0.06 < jumper < 0
+        hot = c.polarity_check(v_cell, backwards=True, celsius=55)[1]
+        assert -0.1 < hot < jumper
+    assert round(c.polarity_check(3.7, True)[1], 3) == -0.050
+    # the pass value of the procedure, 3.0 V or more on both points, cannot be met backwards
+    assert c.polarity_check(c.CELL_V[1], True, 55)[1] < 3.0 - 3.0
+
+
+def test_why_the_other_cut_off_circuits_were_not_used():
+    # gate on ground: with USB the charger lifts VBAT to the threshold of Q1 and
+    # then drives its current through the reversed cell
+    v_on, current = c.gate_on_ground()
+    assert v_on < c.BQ_VLOWV[0] and current >= 0.010
+    # ADI AN-171 figure 7 has an off state that holds with a pack whose
+    # protection has opened: the helper keeps more drive than its threshold
+    for pull in c.PCM_PULL:
+        assert c.an171_latch(r_pull=pull) > c.PFET_VTH[2], pull
+    assert round(c.an171_latch(), 2) == 3.86
+    # this board has no such state: see test_normal_and_tripped_packs_are_never_cut_off
+
+
+def test_hot_attach_is_outside_what_the_circuit_covers():
+    """Only the share of C2 is computed. The rest is in the reviewers' transient models."""
+    assert round(1e6 * c.hot_attach_c2_charge(), 1) == 20.5
+    # 9.3 uC with the 1 uF part the two transient calculations assumed
+    assert round(1e6 * 1e-6 * 1.1 * (c.BQ_VREG[2] + c.CELL_V[1]), 1) == 9.3
 
 
 # --- enable input and switch-off -------------------------------------------------
@@ -380,9 +462,17 @@ def test_switch_off_and_reset_conditions():
     assert round(c.brownout_time(5e-6, high + module), 1) == 8.3
     # the Hall sensor adds its sampling period before EN falls
     assert c.HALL_PERIOD[2] + c.SIP_TURN_OFF < 0.1
-    # reset is certain below the lowest brown-out threshold, and the SoC keeps
-    # running above the highest one: no state in between needs a discharge circuit
-    assert c.NRF_VBOR_ON[0] < c.NRF_VBOR_ON[2] < c.NRF_VDD_OP[0]
+    # Reset is certain below 1.57 V and operation above 1.70 V. In between
+    # Nordic guarantees neither, and VDD passes through that span on every close.
+    assert (c.NRF_VBOR_ON[0], c.NRF_VDD_OP[0]) == (1.57, 1.7)
+    assert c.NRF_VBOR_ON[2] < c.NRF_VDD_OP[0]
+    assert round(c.undefined_supply_time(5e-6, high + module), 2) == 0.6
+    assert round(c.undefined_supply_time(right, high + module), 2) == 0.11
+    assert round(1e3 * c.undefined_supply_time(left, high + module), 1) == 5.8
+    # the firmware can be warned above the span: the lowest setting of the
+    # power-fail comparator that clears 1.70 V with its 5 % tolerance is 1.8 V
+    assert 1.7 * (1 - c.NRF_POF_TOL) < c.NRF_VDD_OP[0] < 1.8 * (1 - c.NRF_POF_TOL)
+    assert c.NRF_POF_STEPS == (1.7, 2.8)
     assert c.NRF_VDD_POR < c.LDO_VOUT[0]
     # restart: the rail is back long before the 60 ms the SoC allows
     rise = c.SIP_RISE[1] + (high + module) * c.LDO_VOUT[2] / c.LDO_ISHORT_TYP
@@ -407,11 +497,16 @@ def test_battery_divider_stays_under_300_mv():
 
 
 def test_swd_with_a_fixed_3v3_probe():
-    excess, v_cell_min, fault = c.swd_levels()
+    excess, v_cell_estimate, fault = c.swd_levels()
     assert round(excess, 3) == 0.231 and excess < c.NRF_IO_OVER_VDD
-    assert round(v_cell_min, 2) == 3.6  # keep the supply at or above 3.7 V
-    assert round(1e3 * fault, 1) == 3.5  # a probe on an unpowered board
+    assert round(v_cell_estimate, 2) == 3.6  # an estimate: the procedure asks for 3.7 V
+    # On an unpowered board R17 and R18 only limit the current. The pin is still
+    # above VDD + 0.3 V, so the procedure forbids connecting the probe then.
+    assert round(1e3 * fault, 1) == 3.5 and c.NRF_IO_OVER_VDD < 3.3
     assert N.net("J3", 3) == "VDD"  # measured, never fed: see the hand-over
+    # RESET has no series resistor: the pad goes straight to the module and SW25
+    reset = N.net("J3", 5)
+    assert {ref for ref, _ in N.on(reset)} == {"J3", "U1", "SW25"}
 
 
 # --- ratings, regulator, fuse, crystal -------------------------------------------
@@ -430,20 +525,20 @@ def test_absolute_maximum_ratings():
     assert c.BQ_TS_FOLDBACK_V[1] < c.BQ_ABS["TS"]
 
 
-def test_regulator_estimate_and_guarantee():
+def test_regulator_drop_out_is_an_estimate():
     peak = c.NRF_TX_0DBM_DCDC + c.NRF_CPU_DCDC
     estimate = c.ldo_dropout(peak) + peak * c.SIP_RON[4.2]
     assert round(estimate, 3) == 0.116  # an estimate, not a Torex figure
-    # what the data sheets do guarantee: 350 mV at 30 mA, at 25 degC
-    path = c.SIP_RON[3.0] + c.FUSE_COLD_R + c.PFET_RON[2.5]
-    guaranteed = 3.0 - c.LDO_DROPOUT_30MA[1] - 0.030 * path
-    assert round(guaranteed, 2) == 2.64 and guaranteed > c.NRF_VDD_POR
+    # Torex gives 350 mV at 30 mA for 25 degC and nothing for the output while
+    # the input is below that. VDD at a low cell is measured in bring-up.
+    assert c.LDO_DROPOUT_30MA == (0.075, 0.350)
     assert c.LDO_OUT_OVER_IN == 0.3
 
 
 def test_fuse_survives_inrush_and_opens_on_a_short():
     switch_on = c.inrush_i2t(2e-6, c.BQ_VREG[2], c.SIP_RON[4.2])
-    connect = c.inrush_i2t(3e-6, c.BQ_VREG[2], c.FUSE_COLD_R + c.PFET_RON[2.5])
+    # closing JP4 on a correct cell charges C2, C4 and C5: 2.42 + 0.11 + 1.1 uF
+    connect = c.inrush_i2t(3.7e-6, c.BQ_VREG[2], c.FUSE_COLD_R + c.PFET_RON[2.5])
     assert max(switch_on, connect) < c.FUSE_I2T / 50
     assert c.charge_current()[2] < 0.2 * c.FUSE_RATING
     assert c.FUSE_OPEN[3.0] == 0.2 and 3.0 * c.FUSE_RATING == 2.25
@@ -503,6 +598,6 @@ def test_power_budget_and_options():
 
 def test_closed_board_current_estimate_and_ceiling():
     typical, ceiling = c.closed_board_ua()
-    assert round(typical, 2) == 2.6 and round(ceiling, 1) == 7.7
+    assert round(typical, 2) == 2.6 and round(ceiling, 1) == 7.8
     # the LED and the divider are not on the cell while closed
     assert N.net("R4", 1) != "VBAT" and N.net("R10", 1) != "VBAT"
