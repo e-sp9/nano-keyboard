@@ -1,5 +1,5 @@
 (kicad_sch (version 20260306) (generator "eeschema") (generator_version "10.0") (uuid "36d58fb1-de3e-504a-918d-1739cfb32fb5") (paper "A3")
-(title_block (title "nano 左右共通基板　キーマトリクス") (date "2026-12-17") (rev "A1") (company "nano (e-sp9/nano-keyboard)") (comment 1 "PG1316S 24 個とダイオード 24 個") (comment 2 "KiCad 10.0.8 / kicad/gen_schematic.py で生成"))
+(title_block (title "nano 左右共通基板　キーマトリクス") (date "2026-12-17") (rev "A1 R2") (company "nano (e-sp9/nano-keyboard)") (comment 1 "PG1316S 24 個とダイオード 24 個") (comment 2 "KiCad 10.0.8 / kicad/gen_schematic.py で生成"))
 (lib_symbols
 (symbol "nano:D_H"
 (pin_numbers (hide yes))

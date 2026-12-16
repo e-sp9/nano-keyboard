@@ -7,7 +7,7 @@
 schema = 1
 module = "MDBT50Q-1MV2"
 module_ref = "U1"
-source = "Raytac MDBT50Q-1MV2 Approval Sheet Ver.K p.16-19"
+source = "Raytac MDBT50Q-1MV2 Approval Sheet Ver.L p.14-17"
 
 # 行と列は基板ローカルの番号です。行 0 は後ろ（Y = +25.5）、列 0 は合わせ目側
 # （X = 8.5）。cad/step1_architecture.py の SEATS と同じ並びで、
@@ -23,11 +23,11 @@ col_pins = ["P0.12", "P0.11", "P1.09", "P1.08", "P0.08", "P0.07"]
 [signals.VBAT_SENSE]
 pin = "P0.04"
 ain = 2
-top_ohms = 1000000
-bottom_ohms = 2200000
+top_ohms = 2200000
+bottom_ohms = 150000
 top_ref = "R10"
 bottom_ref = "R11"
-note = "遮断後の電池電圧を 1 MΩ / 2.2 MΩ で分圧"
+note = "遮断後の電池電圧を 2.2 MΩ / 150 kΩ で分圧。端子の電圧は 0.3 V を超えない"
 
 [signals.STAT_LED]
 pin = "P0.15"
@@ -47,7 +47,9 @@ VDD = ["VDD", "VDDH"]
 GND = "GND"
 
 # A2（配置・配線）が入れ替えてよい範囲。
-# 行列 10 本と STAT_LED は gpio_pool の中で自由に入れ替えられます。
+# 行列 10 本と STAT_LED は gpio_pool の中で入れ替えられます。
+# pad_notes の low_freq に挙げた端子は、標準駆動で 10 kHz 以下の信号だけに使えます。
+# 行列と点灯だけの STAT_LED はこの条件に収まります。PWM、SPI、I2C、UART は置けません。
 # VBAT_SENSE は ain_pool の中だけです。reserved は使いません。
 [swap]
 gpio_pool = [
@@ -74,7 +76,7 @@ unused_policy = "未接続。ファームウェアでは設定せず、リセッ
 "P0.30" = 6
 "P0.31" = 7
 
-# モジュールの全 61 端子。Raytac の承認書 p.16-19 の番号と名前です。
+# モジュールの全 61 端子。Raytac の承認書 Ver.L p.14-17 の番号と名前です。
 # low_freq は「標準駆動、10 kHz 以下の信号だけ」と指定された端子です。
 [pads]
 1 = "GND"
@@ -141,4 +143,4 @@ unused_policy = "未接続。ファームウェアでは設定せず、リセッ
 
 [pad_notes]
 low_freq = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 50, 52, 54, 56, 57, 58, 59, 60, 61]
-no_connect = { DCCH = "REG0 の DC/DC を使わないため未接続（承認書 p.42）" }
+no_connect = { DCCH = "REG0 の DC/DC を使わないため未接続（承認書 Ver.L p.40）" }

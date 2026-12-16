@@ -23,7 +23,7 @@ G = 1.27
 NS = uuid.UUID("6e616e6f-7374-4570-8232-6b6963616431")
 PROJECT = "nano"
 DATE = "2026-12-17"
-REV = "A1"
+REV = "A1 R2"
 PINMAP = tomllib.loads((ROOT / "pcb" / "pinmap.toml").read_text())
 PARTS = tomllib.loads((ROOT / "pcb" / "parts.toml").read_text())
 STD_LIBS = [
@@ -193,10 +193,6 @@ D_G = [
 ]
 LED_G = [*D_G, ("poly", ((0.2, 1.4), (1, 2.2))), ("poly", ((-0.6, 1.4), (0.2, 2.2)))]
 F_G = [("rect", (-2, -0.8, 2, 0.8)), ("poly", ((-2, 0), (2, 0)))]
-NTC_G = [
-    ("rect", (-2, -0.8, 2, 0.8)),
-    ("poly", ((-1.6, -1.6), (-0.8, -1.6), (1.4, 1.6))),
-]
 JPO_G = [
     ("poly", ((-2, 0), (-1, 0))),
     ("poly", ((1, 0), (2, 0))),
@@ -305,13 +301,10 @@ def library():
         two_h("R_H", "R", R_G, "Resistor, horizontal"),
         two_v("R", "R", R_G, "Resistor"),
         two_v("C", "C", C_G, "Capacitor"),
-        two_v("NTC", "RT", NTC_G, "NTC thermistor"),
         two_h("D_H", "D", D_G, "Diode, horizontal", names=("A", "K")),
         two_h("LED_H", "D", LED_G, "LED, horizontal", names=("A", "K")),
         two_h("Fuse_H", "F", F_G, "Fuse, horizontal"),
         two_h("JP_Bridged_H", "JP", JPB_G, "Solder jumper, bridged"),
-        two_v("JP_Bridged", "JP", JPB_G, "Solder jumper, bridged"),
-        two_v("JP_Open", "JP", JPO_G, "Solder jumper, open"),
         two_h("Crystal_H", "Y", X_G, "Crystal, 2 terminals"),
         two_h("SW_Push_H", "SW", PB_G, "Push switch"),
         Sym(
@@ -372,6 +365,16 @@ def library():
             bottom=[("1", "G", "input", 0)],
             h=4,
             desc="P-channel MOSFET, SOT-23 pins 1 G, 2 S, 3 D",
+        ),
+        ic(
+            "Q_NMOS_GSD",
+            "Q",
+            6,
+            [("2", "S", P, 0)],
+            [("3", "D", P, 0)],
+            bottom=[("1", "G", "input", 0)],
+            h=4,
+            desc="N-channel MOSFET, SOT-23 pins 1 G, 2 S, 3 D",
         ),
         ic(
             "BQ21040",
@@ -498,9 +501,7 @@ def sym_sexpr(s, lib_id):
         "(exclude_from_sim no) (in_bom yes) (on_board yes) (in_pos_files yes) "
         "(duplicate_pin_numbers_are_jumpers no)"
     )
-    j = "left" if s.prefix in ("U", "J", "Q") or s.name in ("R", "C", "NTC") else None
-    if s.name.startswith("JP_") and not s.name.endswith("_H"):
-        j = "left"
+    j = "left" if s.prefix in ("U", "J", "Q") or s.name in ("R", "C") else None
     out.append(prop("Reference", s.prefix, *s.ref_at, hide=s.power, justify=j))
     out.append(prop("Value", s.name, *s.val_at, justify=j))
     out.append(prop("Footprint", "", 0, 0, hide=True))
@@ -741,13 +742,7 @@ class Sheet:
 
 
 def sym_justify(s):
-    if s.prefix in ("U", "J", "Q") or s.name in (
-        "R",
-        "C",
-        "NTC",
-        "JP_Bridged",
-        "JP_Open",
-    ):
+    if s.prefix in ("U", "J", "Q") or s.name in ("R", "C"):
         return "left"
     return None
 
@@ -772,6 +767,9 @@ def power_sheet():
     s.shunt("C", "C1", 60, 46, "C_1U")
     s.place("TP", "TP1", 68, 46, "TP", {"Signal": "VBUS"})
     s.power(76, 46, "VBUS")
+    s.place("TP", "TP7", 84, 50, "TP", {"Signal": "GND（TP1 の隣）"})
+    s.wire((84, 50), (84, 52))
+    s.gnd(84, 52)
     s.wire(j1["A5"], (46, 54), (70, 54))
     s.label(46, 54, "CC1")
     s.shunt("R", "R1", 70, 54, "R_5K1")
@@ -799,12 +797,12 @@ def power_sheet():
     s.wire(u6["3"], (87, 93))
     s.label(87, 93, "USB_DM_CONN", 180)
     s.wire(u6["6"], (105, 91))
-    s.glabel(105, 91, "USB_DP")
+    s.glabel(105, 91, "USB_DP_ESD")
     s.wire(u6["4"], (105, 93))
-    s.glabel(105, 93, "USB_DM")
+    s.glabel(105, 93, "USB_DM_ESD")
     s.power(*u6["5"], "VBUS")
     s.gnd(*u6["2"])
-    t(84, 102, "D+ と D- は U6 の端子を通り抜けてからモジュールへ")
+    t(84, 102, "D+ と D- は U6 の端子を通り抜け、R15 と R16 を経てモジュールへ")
 
     # nRF52840 VBUS input filter
     t(124, 36, "nRF52840 の VBUS 入力（挿入時の過渡を抑える）", bold=True)
@@ -813,9 +811,12 @@ def power_sheet():
     s.wire((128, 46), r3["1"])
     s.rail(r3["2"], (140, 46), (146, 46), (152, 46), (158, 46))
     s.flag(140, 46)
-    s.shunt("C", "C3", 146, 46, "C_10U")
+    s.shunt("C", "C3", 146, 46, "C_4U7")
     s.place("TP", "TP6", 152, 46, "TP", {"Signal": "VBUS_NRF"})
     s.power(158, 46, "VBUS_NRF")
+    s.place("TP", "TP8", 166, 50, "TP", {"Signal": "GND（TP6 の隣）"})
+    s.wire((166, 50), (166, 52))
+    s.gnd(166, 52)
 
     # charger
     t(12, 110, "充電（BQ21040。CHG は LED 専用で GPIO に入れない）", bold=True)
@@ -831,15 +832,11 @@ def power_sheet():
     s.gnd(*u2["5"])
     s.wire(u2["1"], (49, 130))
     s.label(49, 130, "TS", 180)
-    s.rail(u2["4"], (45, 132), (37, 132), (29, 132))
-    s.shunt("R", "R5", 45, 132, "R_6K2")
-    jp1 = s.place("JP_Open", "JP1", 37, 135, "JP_OPEN", {"Signal": "ISET 大容量"})
-    r6 = s.place("R", "R6", 37, 141, "R_4K7")
-    assert jp1["2"] == r6["1"]
-    s.gnd(*r6["2"])
-    s.place("TP", "TP5", 29, 132, "TP", {"Signal": "ISET"})
+    s.rail(u2["4"], (45, 132), (37, 132))
+    s.shunt("R", "R5", 45, 132, "R_7K5")
+    s.place("TP", "TP5", 37, 132, "TP", {"Signal": "ISET"})
     s.label(47, 132, "ISET")
-    s.power(45, 118, "VBUS")
+    s.power(45, 118, "VBUS_NRF")
     r4 = s.place("R_H", "R4", 50, 118, "R_1K")
     s.wire((45, 118), r4["1"])
     d25 = s.place("LED_H", "D25", 59, 118, "D_CHG")
@@ -849,31 +846,48 @@ def power_sheet():
     s.label(64, 118, "CHG")
 
     # battery temperature sense
-    t(12, 152, "電池温度（TS は開放にしない）", bold=True)
-    s.rail((20, 156), (26, 156), (34, 156))
+    t(12, 152, "電池温度（NTC は電池に貼り、J2 の TS につなぐ）", bold=True)
+    s.rail((20, 156), (26, 156))
     s.label(20, 156, "TS", 180)
-    s.shunt("R", "R7", 26, 156, "R_240K")
-    jp2 = s.place("JP_Bridged", "JP2", 34, 159, "JP_BRIDGED", {"Signal": "基板 NTC"})
-    rt1 = s.place("NTC", "RT1", 34, 165, "RT")
-    assert jp2["2"] == rt1["1"]
-    s.gnd(*rt1["2"])
+    s.shunt("R", "R7", 26, 156, "R_220K")
 
-    # battery, fuse and reverse-polarity FET
+    # battery, fuse and reverse-polarity cut-off
     t(110, 110, "電池・ヒューズ・逆接時の遮断", bold=True)
     j2 = s.place("BAT_PADS", "J2", 116, 130, "J2")
     f1 = s.place("Fuse_H", "F1", 136, 128, "F1")
     s.wire(j2["1"], (127, 128), f1["1"])
     s.label(127, 128, "BAT_P")
-    q1 = s.place("Q_PMOS_GSD", "Q1", 150, 128, "Q1")
-    s.wire(f1["2"], (141, 128), q1["3"])
-    s.label(141, 128, "BAT_F")
-    s.wire(q1["2"], (161, 128))
-    s.power(161, 128, "VBAT")
-    s.gnd(*q1["1"])
+    q1 = s.place("Q_PMOS_GSD", "Q1", 152, 128, "Q_P")
+    s.rail(f1["2"], (141, 128), (143, 128), q1["3"])
+    s.label(143, 128, "BAT_F")
     s.wire(j2["3"], (125, 130))
     s.label(125, 130, "TS")
     s.wire(j2["2"], (125, 132), (125, 134))
     s.gnd(125, 134)
+    # Q1 conducts while its gate rests at ground through R13
+    s.wire(q1["1"], (152, 136))
+    s.rail((147, 136), (150, 136), (152, 136))
+    s.label(150, 136, "BAT_G", 180)
+    s.shunt("R", "R13", 147, 136, "R_10K")
+    q2 = s.place("Q_PMOS_GSD", "Q2", 158, 140, "Q_P")
+    s.wire((152, 136), (152, 140), q2["3"])
+    # cell side of the current bridge: source of Q1, source of Q2, pull-up of its gate
+    jp4 = s.place("JP_Bridged_H", "JP4", 176, 128, "JP_BRIDGED", {"Signal": "電池電流"})
+    s.rail(q1["2"], (160, 128), (163, 128), (169, 128), jp4["1"])
+    s.label(160, 128, "BAT_S")
+    s.wire((163, 128), q2["2"])
+    s.wire(jp4["2"], (182, 128))
+    s.power(182, 128, "VBAT")
+    r14 = s.place("R", "R14", 169, 144, "R_2M2")
+    s.wire((169, 128), r14["1"])
+    # Q3 conducts only while the cell side is below ground and then turns Q2 on
+    q3 = s.place("Q_NMOS_GSD", "Q3", 150, 150, "Q_N")
+    s.rail(q3["3"], (158, 150), (169, 150))
+    s.label(164, 150, "REV_DET")
+    s.wire(q2["1"], (158, 150))
+    s.wire(r14["2"], (169, 150))
+    s.wire((141, 128), (141, 150), q3["2"])
+    s.gnd(*q3["1"])
 
     # Hall sensor, manual switch and enable
     t(
@@ -897,63 +911,64 @@ def power_sheet():
     s.gnd(71, 188)
     s.gnd(*sw["SH"])
     s.rail(sw["2"], (93, 184), (99, 184), (105, 184))
-    s.shunt("R", "R9", 93, 184, "R_2M2")
+    s.shunt("R", "R9", 93, 184, "R_330K")
     s.place("TP", "TP4", 99, 184, "TP", {"Signal": "EN"})
     s.label(105, 184, "EN")
 
     # load switch, LDO and battery divider
-    t(172, 110, "電源の遮断・3.3 V・電池電圧の分圧（遮断の後ろ）", bold=True)
-    s.power(174, 128, "VBAT")
-    jp3 = s.place("JP_Bridged_H", "JP3", 180, 128, "JP_BRIDGED", {"Signal": "負荷電流"})
-    s.wire((174, 128), jp3["1"])
-    u3 = s.place("SiP32431", "U3", 206, 130, "U3")
-    s.rail(jp3["2"], (187, 128), (193, 128), u3["4"])
-    s.label(184, 128, "VBAT_SW")
-    s.shunt("C", "C5", 187, 128, "C_1U")
-    s.flag(193, 128)
-    s.wire(u3["3"], (195, 132))
-    s.label(195, 132, "EN", 180)
+    t(190, 110, "電源の遮断・3.3 V・電池電圧の分圧（遮断の後ろ）", bold=True)
+    s.power(192, 128, "VBAT")
+    jp3 = s.place("JP_Bridged_H", "JP3", 198, 128, "JP_BRIDGED", {"Signal": "負荷電流"})
+    s.wire((192, 128), jp3["1"])
+    u3 = s.place("SiP32431", "U3", 224, 130, "U3")
+    s.rail(jp3["2"], (205, 128), (211, 128), u3["4"])
+    s.label(202, 128, "VBAT_SW")
+    s.shunt("C", "C5", 205, 128, "C_1U")
+    s.flag(211, 128)
+    s.wire(u3["3"], (213, 132))
+    s.label(213, 132, "EN", 180)
     s.gnd(*u3["2"])
     s.gnd(*u3["5"])
-    u4 = s.place("XC6206", "U4", 267, 128, "U4")
-    s.rail(u3["1"], (219, 128), (223, 128), (231, 128), u4["3"])
-    s.place("TP", "TP3", 219, 128, "TP", {"Signal": "VSW"})
-    s.shunt("C", "C6", 223, 128, "C_1U")
-    s.label(236, 128, "VSW")
-    r10 = s.place("R", "R10", 231, 131, "R_1M")
-    r11 = s.place("R", "R11", 231, 137, "R_2M2")
-    assert r10["1"] == (231, 128) and r10["2"] == r11["1"]
+    u4 = s.place("XC6206", "U4", 285, 128, "U4")
+    s.rail(u3["1"], (237, 128), (241, 128), (249, 128), u4["3"])
+    s.place("TP", "TP3", 237, 128, "TP", {"Signal": "VSW"})
+    s.shunt("C", "C6", 241, 128, "C_1U")
+    s.label(254, 128, "VSW")
+    r10 = s.place("R", "R10", 249, 131, "R_2M2")
+    r11 = s.place("R", "R11", 249, 137, "R_150K")
+    assert r10["1"] == (249, 128) and r10["2"] == r11["1"]
     s.gnd(*r11["2"])
-    s.wire(r10["2"], (235, 134))
-    s.glabel(235, 134, "VBAT_SENSE", shape="output")
+    s.wire(r10["2"], (253, 134))
+    s.glabel(253, 134, "VBAT_SENSE", shape="output")
     s.gnd(*u4["1"])
-    s.rail(u4["2"], (281, 128), (289, 128))
-    s.shunt("C", "C7", 281, 128, "C_1U")
-    s.power(289, 128, "VDD")
+    s.rail(u4["2"], (299, 128), (307, 128))
+    s.shunt("C", "C7", 299, 128, "C_1U")
+    s.power(307, 128, "VDD")
 
     s.note(
         124,
         62,
         [
-            "VBUS は J1 から U2 の VIN、U6、R3、R4 だけに入る。",
-            "R3 2.2 Ω と C3 で挿入時の振動を抑え、モジュールの VBUS（絶対最大 5.8 V）を守る。",
-            "充電電流は 540 / R5 = 87 mA（最大 97 mA）。JP1 を閉じると 202 mA（最大 224 mA）。",
-            "JP1 は 450 mAh 以上の電池のときだけ閉じる。",
-            "TS は R7 で開放を防ぐ。3 線式の電池では JP2 を切り、電池の NTC を J2 の TS につなぐ。",
-            "Q1 は D が電池側、S が VBAT、G が GND。USB 給電中の逆接は遮断できない。",
+            "VBUS は J1 から U2 の VIN、U6、R3 だけに入る。LED は R3 の後ろの VBUS_NRF から点ける。",
+            "R3 2.2 Ω と C3 4.7 µF で挿入時の振動を抑え、モジュールの VBUS と U2 の CHG を守る。",
+            "充電電流は 540 / R5 = 72 mA（最大 80 mA）。VBUS から取る電流は最大 87 mA。",
+            "TS には R7 だけを載せる。NTC は電池に貼り、J2 の TS と BAT- にはんだ付けする。",
+            "NTC がないと TS は約 1.5 V で止まり、充電は待機のままになる。",
+            "Q1 は D が電池側、S が BAT_S。ゲートは R13 で GND へ落ち、通常は導通する。",
+            "電池を逆につなぐと Q3 が導通して Q2 が Q1 のゲートを S へつなぎ、USB の有無によらず遮断する。",
             "EN = High で U3 が ON。閉じると U5 の出力が Low になり、U3 より後ろが 0 V になる。",
-            "JP3 を切ると、遮断より後ろの電流を測れる。",
             "数値の根拠と測定手順は pcb/DESIGN.md と pcb/BRINGUP.md。",
         ],
         "回路の要点",
     )
     s.note(
-        172,
+        190,
         152,
         [
-            "TP1 VBUS　TP2 VBAT　TP3 VSW　TP4 EN　TP5 ISET　TP6 VBUS_NRF",
-            "JP1 充電電流の切り替え（開放）　JP2 基板 NTC（短絡）　JP3 負荷電流の測定（短絡）",
+            "TP1 VBUS　TP2 VBAT　TP3 VSW　TP4 EN　TP5 ISET　TP6 VBUS_NRF　TP7、TP8 GND",
+            "JP3 負荷電流の測定（短絡）　JP4 電池電流の測定（短絡）。切ると電流計を入れられる。",
             "C1 は U2 の VIN、C2 は U2 の OUT、C5 は U3 の IN、C6 は U4 の VIN、C7 は U4 の VOUT の直近。",
+            "R6、RT1、JP1、JP2 は欠番（回路レビューを受けて削除した）。",
         ],
         "テストポイントとジャンパー",
     )
@@ -1043,15 +1058,22 @@ def mcu_sheet():
     s.wire(sw["2"], (67, 94), (67, 96))
     s.gnd(67, 96)
 
-    t(40, 106, "SWD のプローブパッド", bold=True)
+    t(40, 106, "SWD のプローブパッド（VDD は測定専用。外から給電しない）", bold=True)
     j3 = s.place("SWD_PADS", "J3", 55, 118, "J3")
     s.wire(j3["3"], (67, 114))
     s.power(67, 114, "VDD")
-    for k, net in (("1", "SWDIO"), ("2", "SWDCLK"), ("5", "RESET")):
+    for k, net in (("1", "SWDIO_J"), ("2", "SWDCLK_J"), ("5", "RESET")):
         s.wire(j3[k], (67, j3[k][1]))
         s.label(67, j3[k][1], net)
     s.wire(j3["4"], (67, 122), (67, 124))
     s.gnd(67, 124)
+    # series resistors limit the current when a probe drives the pads without VDD
+    for ref, y, net in (("R17", 114, "SWDIO"), ("R18", 120, "SWDCLK")):
+        r = s.place("R_H", ref, 96, y, "R_1K")
+        s.wire((89, y), r["1"])
+        s.label(89, y, net + "_J", 180)
+        s.wire(r["2"], (103, y))
+        s.label(103, y, net)
 
     t(40, 134, "状態表示 LED 用の未実装ランド（載せるかは未定）", bold=True)
     r12 = s.place("R_H", "R12", 50, 142, "R_1K_DNP")
@@ -1061,6 +1083,14 @@ def mcu_sheet():
     s.wire(r12["2"], d26["2"])
     s.wire(d26["1"], (67, 142), (67, 144))
     s.gnd(67, 144)
+
+    t(40, 156, "USB の直列抵抗（既定は 0 Ω。27 Ω と載せ替えて比べる）", bold=True)
+    for ref, y, net in (("R15", 164, "USB_DP"), ("R16", 170, "USB_DM")):
+        r = s.place("R_H", ref, 60, y, "R_0R")
+        s.wire((53, y), r["1"])
+        s.glabel(53, y, net + "_ESD", 180)
+        s.wire(r["2"], (67, y))
+        s.glabel(67, y, net)
 
     s.note(
         230,
@@ -1073,6 +1103,8 @@ def mcu_sheet():
             "未使用端子は未接続。ファームウェアでは設定しない。",
             "P0.18 はリセット、P0.00 と P0.01 は水晶に固定。",
             "C8 は VDD と VDDH の端子の直近。C9、C10、Y1 は XL1 と XL2 の端子の直近。",
+            "R15 と R16 は D+ と D- に対称に置く。R17 と R18 は J3 の近くに置く。",
+            "J3 の VDD は電圧を測るためのパッド。プローブの電源をつながない。",
         ],
         "モジュールまわりの要点",
     )
@@ -1205,7 +1237,7 @@ def project(children):
 COMMENTS = {
     "root": "シートの一覧",
     "power": "USB-C、ESD、充電、逆接時の遮断、電源の遮断、3.3 V、分圧",
-    "mcu": "MDBT50Q-1MV2、水晶、リセット、SWD、未実装の状態表示 LED",
+    "mcu": "MDBT50Q-1MV2、水晶、リセット、SWD、USB の直列抵抗、未実装の状態表示 LED",
     "matrix": "PG1316S 24 個とダイオード 24 個",
 }
 

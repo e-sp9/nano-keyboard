@@ -14,10 +14,10 @@ CONFIG_FLASH=y
 CONFIG_FLASH_PAGE_LAYOUT=y
 CONFIG_FLASH_MAP=y
 
-# Y1 is an FC-135 at 20 ppm. Temperature, ageing and load capacitance
-# error stay inside 100 ppm.
+# Y1 is an FC-135 at 20 ppm. Tolerance, ageing, load capacitance and the
+# temperature range of -10 to 60 degC add up to 96 ppm, so declare 150 ppm.
 CONFIG_CLOCK_CONTROL_NRF_K32SRC_XTAL=y
-CONFIG_CLOCK_CONTROL_NRF_K32SRC_100PPM=y
+CONFIG_CLOCK_CONTROL_NRF_K32SRC_150PPM=y
 
 CONFIG_BUILD_OUTPUT_UF2=y
 CONFIG_ZMK_BLE=y

@@ -192,12 +192,20 @@ def swd_pads():
         smd(n, str(i + 1), "circle", 0, 2.54 * (i - 2), 1.3, 1.3, paste=False)
         for i in range(5)
     ]
-    body += box(n, "crt", "F.CrtYd", -0.9, -6, 0.9, 6, 0.05)
+    # pin 1 mark: a triangle beside pad 1 that points at it, on silk and on the fab layer
+    tip, back, half, y1 = -0.95, -1.75, 0.45, -5.08
+    mark = [(tip, y1), (back, y1 - half), (back, y1 + half), (tip, y1)]
+    for layer in ("F.SilkS", "F.Fab"):
+        body += [
+            line(n, f"pin1{layer}{i}", layer, *p, *q, 0.12)
+            for i, (p, q) in enumerate(itertools.pairwise(mark))
+        ]
+    body += box(n, "crt", "F.CrtYd", -1.95, -6, 0.9, 6, 0.05)
     return n, footprint(
         n,
         "Five probe pads 1.3 at 2.54 pitch for the back side. 1 SWDIO, 2 SWDCLK, "
-        "3 VDD, 4 GND, 5 RESET. Origin at X 80.5, Y -9.92 of the Step 1 model, "
-        "pad 1 toward +Y.",
+        "3 VDD (measure only), 4 GND, 5 RESET. Origin at X 80.5, Y -9.92 of the "
+        "Step 1 model, pad 1 toward +Y. A triangle on the silkscreen marks pad 1.",
         "docs/hardware-architecture.md",
         "exclude_from_pos_files exclude_from_bom",
         body,

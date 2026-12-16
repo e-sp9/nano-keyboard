@@ -31,8 +31,8 @@
     vbatt: vbatt {
         compatible = "zmk,battery-voltage-divider";
         io-channels = <&adc 2>;
-        output-ohms = <2200000>;
-        full-ohms = <3200000>;
+        output-ohms = <150000>;
+        full-ohms = <2350000>;
     };
 
     matrix_transform0: keymap_transform_0 {

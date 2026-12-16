@@ -9,16 +9,17 @@ Step 2-A1 で足したファイルの出所と、適用するライセンスで�
 | `kicad/*.py`、`pcb/*.py`、`firmware/*.py`、`firmware/*.sh` | [MIT](../cad/LICENSE) | このリポジトリで作成 |
 | `firmware/boards/` と `firmware/zephyr/` | MIT | このリポジトリで作成。構成は ZMK（MIT）の既存ボードにならった |
 | `kicad/nano/` の回路図とプロジェクト | [CC BY-NC-SA 4.0](../LICENSE) | `kicad/gen_schematic.py` で生成 |
-| `kicad/lib/nano.kicad_sym` のシンボル 32 個 | CC BY-NC-SA 4.0 | 同じスクリプトで生成。ほかのライブラリからの複写はない |
+| `kicad/lib/nano.kicad_sym` のシンボル 30 個 | CC BY-NC-SA 4.0 | 同じスクリプトで生成。ほかのライブラリからの複写はない |
 | `kicad/lib/nano.pretty/` のフットプリント 5 個 | CC BY-NC-SA 4.0 | `kicad/gen_footprints.py` で生成。寸法はメーカーの図面と Step 1 のモデルから取った |
 | `pcb/` の文書、`pinmap.toml`、`parts.toml`、`bom.csv`、図 | CC BY-NC-SA 4.0 | このリポジトリで作成 |
 | `pcb/jlc_stock.csv` | CC BY-NC-SA 4.0 | JLCPCB の部品情報から在庫、分類、単価を書き写した事実の記録 |
+| `pcb/circuit.py` の数表（コンデンサの直流バイアス特性、NTC の抵抗温度特性） | MIT | Samsung の部品ライブラリと TDK のデータシートから、計算に使う数値だけを書き写した事実の記録 |
 
 ## 参照しているもの（複写していない）
 
 | 対象 | ライセンス | 使い方 |
 | --- | --- | --- |
-| KiCad 10.0.8 の標準フットプリント 17 種類 | CC BY-SA 4.0 と設計への利用を認める例外 | 回路図がライブラリ名で参照する。ファイルはリポジトリに入れていない |
+| KiCad 10.0.8 の標準フットプリント 18 種類 | CC BY-SA 4.0 と設計への利用を認める例外 | 回路図がライブラリ名で参照する。ファイルはリポジトリに入れていない |
 | ZMK（コミット `603bc3c`）と Zephyr | MIT、Apache-2.0 | ビルド時に取得する。リポジトリに入れていない |
 | ZMK のビルド用コンテナ | 各ソフトウェアのライセンス | ビルド時に取得する |
 

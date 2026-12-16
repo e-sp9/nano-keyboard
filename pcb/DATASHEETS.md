@@ -4,74 +4,107 @@
 
 ## 一次資料
 
-| 資料 | 版 | 読んだ箇所 |
+| 資料 | 改訂 | 読んだ箇所 |
 | --- | --- | --- |
-| [Raytac MDBT50Q-1MV2 承認書](https://www.raytac.com/download/index.php?index_id=43) | Ver.K、2022 年 7 月 | 外形 p.7、推奨ランド p.9〜12、禁止域 p.13〜14、端子表 p.16〜19、刻印 p.21、推奨回路 p.37〜48、技適 p.52、製品表示 p.64 |
-| [Nordic nRF52840 Product Specification](https://docs.nordicsemi.com/bundle/ps_nrf52840/page/keyfeatures_html5.html) | v1.11 | 消費電流 p.76〜80、電源 p.82〜87、レギュレーター p.155〜157、発振器 p.159〜172、GPIO p.371、送信電流 p.651、SAADC p.676、USB p.852、端子表 p.926〜936、参考回路 p.937〜949、動作条件 p.971、絶対最大定格 p.972 |
-| [TI BQ21040](https://www.ti.com/lit/ds/symlink/bq21040.pdf) | SLUSCE2D | 端子 p.3、定格 p.3〜4、電気的特性 p.4〜6、TS p.14、タイマーと終端 p.15、推奨回路 p.17〜18、ランド p.28〜29 |
-| [Vishay SiP32431](https://www.vishay.com/docs/66597/sip32431.pdf) | Rev. G | 推奨回路 p.1、定格 p.2、しきい値と端子 p.3、外形 p.12 |
+| [Raytac MDBT50Q-1MV2 承認書](https://www.raytac.com/document/act.php?act=1&index_id=44) | Ver.L、2023 年 5 月 | 外形 p.7、推奨ランド p.9〜10、禁止域 p.11〜13、端子表 p.14〜17、刻印 p.19、推奨回路 p.35〜46、技適 p.50、製品表示 p.62 |
+| [Nordic nRF52840 Product Specification](https://docs.nordicsemi.com/bundle/ps_nrf52840/page/keyfeatures_html5.html) | v1.11 | 消費電流 p.76〜80、電源の監視 p.84〜90、レギュレーターとリセットのしきい値 p.155〜157、発振器 p.159〜172、GPIO p.371、送信電流 p.651、SAADC p.676、USB p.852、端子表 p.926〜936、参考回路 p.937〜949、動作条件 p.971、絶対最大定格 p.972 |
+| [TI BQ21040](https://www.ti.com/lit/ds/symlink/bq21040.pdf) | SLUSCE2D | 端子 p.3、定格 p.3〜4、電気的特性 p.4〜6、起動の流れ p.10〜12、CHG と LED p.13、TS p.14、タイマーと終端 p.15、推奨回路 p.17〜18、発熱 p.23、ランド p.28〜29 |
+| [Vishay SiP32431](https://www.vishay.com/docs/66597/sip32431.pdf) | Rev. G | 推奨回路 p.1、定格 p.2、しきい値と漏れ電流と端子 p.3、外形 p.12 |
 | [Torex XC6206](https://product.torexsemi.com/system/files/series/xc6206.pdf) | ETR0305_004b | 概要 p.1、端子 p.2、定格 p.3、電気的特性 p.4〜5、外形 p.13 |
-| [TI DRV5032](https://www.ti.com/lit/ds/symlink/drv5032.pdf) | SLVSDC7H | 端子 p.3、定格 p.4、出力と消費電流 p.5、磁気特性 p.6、ランド p.30〜31 |
+| [TI DRV5032](https://www.ti.com/lit/ds/symlink/drv5032.pdf) | SLVSDC7H | 端子 p.3、定格 p.4、出力と消費電流と検出周期 p.5、磁気特性 p.6、ランド p.30〜31 |
 | [ST USBLC6-2](https://www.st.com/resource/en/datasheet/usblc6-2.pdf) | DS4260 Rev 7 | 端子 p.1、特性 p.2、配線の注意 p.6、ランド p.12〜13 |
-| [AOS AO3401A](https://www.aosmd.com/res/datasheets/AO3401A.pdf) | Rev 3.1 | 定格と端子 p.1、しきい値 p.2 |
+| [AOS AO3401A](https://www.aosmd.com/res/datasheets/AO3401A.pdf) | Rev 3.1 | 定格と端子 p.1、しきい値と漏れ電流 p.2 |
+| [AOS AO3400A](https://www.aosmd.com/res/datasheets/AO3400A.pdf) | Rev 3.1 | 定格と端子 p.1、しきい値と漏れ電流 p.2 |
 | [Littelfuse 466](https://www.littelfuse.com/products/fuses/surface-mount-fuses/thin-film-chip-fuses/466) | 2016 年 10 月 | 溶断時間と I²t p.1、外形 p.3 |
 | [Epson FC-135](https://download.epsondevice.com/td/pdf/app/FC-135_en.pdf) | Ver2.0 | 特性 p.2、推奨ランド p.4 |
+| [TDK B57861S（S861）](https://www.tdk-electronics.tdk.com/inf/50/db/ntc/NTC_Mini_sensors_S861.pdf) | 2018 年 1 月 | 外形 p.2、品番と公差 p.3、抵抗温度特性 8016 番 p.6 |
+| [Samsung の部品ライブラリ](https://weblib.samsungsem.com/mlcc/mlcc-ec-data-sheet.do?partNumber=CL21A475KAQNNN) | 2026 年 12 月 17 日に取得 | CL21A475KAQNNN、CL10A106KP8NNN、CL10A105KB8NNN、CL21A106KAYNNN の直流バイアス特性、温度特性、厚さ |
+| [ADI AN-171](https://www.analog.com/en/resources/app-notes/an-171.html) | Internet Archive の 2026 年 6 月 6 日の写し | 充電器がある場合の逆接保護。N チャネルの回路と P チャネルの回路（図 7〜9 の説明） |
+| [TI SLVA139](https://www.ti.com/lit/an/slva139/slva139.pdf) | 2003 年 6 月 | P チャネル FET による逆接保護の基本 p.2 |
+| [ABLIC S-8261](https://www.ablic.com/en/doc/datasheet/battery_protection/S8261_E.pdf) | Rev.5.5 | 電池の保護 IC の代表例。過放電後の端子間の抵抗 p.8〜9、状態の説明 p.19 |
+| [USB 2.0 の仕様書](https://www.usb.org/document-library/usb-20-specification) | Revision 2.0 | 7.2.1 節（100 mA の単位負荷）、7.2.3 節（サスペンド）、7.2.4.1 節（突入電流と 10 µF）、表 7-7 |
 | [Kailh CPG1316S01D02](https://www.kailhswitch.com/uploads/15927/files/CPG1316S01D02-data-sheet.pdf) | 2021 年 1 月の図面 | 図面とランド p.1、定格 p.2、はんだ付け条件 p.6 |
 | [SHOU HAN TYPE-C 16P CB0.8 073](https://datasheet.lcsc.com/datasheet/pdf/a7b245053bc71f176d30e4c6f44292bc.pdf) | Rev. A | 定格 p.2、図面と推奨ランド p.6 |
+| [KENTO KT-0603R](https://datasheet.lcsc.com/datasheet/pdf/011ec3e8cb1e825f6961d29bc4db4c7a.pdf) | 承認図 | 端子の番号と極性の印 p.2、逆耐圧 p.3 |
+| [JLCPCB の製造条件](https://jlcpcb.com/capabilities/pcb-capabilities) | 2026 年 12 月 17 日に取得 | 外形の寸法公差 |
 | [u-blox NINA-B3](https://content.u-blox.com/sites/default/files/NINA-B3_DataSheet_UBX-17052099.pdf) | R15 | 構成 p.9〜10、端子 p.24、定格 p.28〜29、外形 p.40 |
-| [TI SLVA139](https://www.ti.com/lit/an/slva139/slva139.pdf) | 2003 年 6 月 | P チャネル FET による逆接保護 p.2 |
-| [ZMK](https://github.com/zmkfirmware/zmk/tree/603bc3c75759ae59ead26d7e772f91157833a2e8) | コミット `603bc3c` | ボード定義、分割の接続間隔、電池電圧の測定（取り込み 40 µs、ゲイン 1/6） |
+| [ZMK](https://github.com/zmkfirmware/zmk/tree/603bc3c75759ae59ead26d7e772f91157833a2e8) | コミット `603bc3c` | ボード定義、分割の接続間隔、電池電圧の測定（取り込み 40 µs、ゲイン 1/6、12 ビット） |
 | [総務省の技術基準適合証明等の検索](https://www.tele.soumu.go.jp/giteki/SearchServlet?pageID=js01) | 2026 年 12 月 16 日更新分 | 018-180280 と 204-810006 の型式、日付、電波の型式 |
 
-Torex と Littelfuse のサイトは自動取得を拒むため、LCSC が配布する同じ文書の写しを読みました。Raytac のサイトにも接続できず、Ver.K は販売店が配布する写しです。Raytac のサイトには Ver.K より新しい承認書があるので、発注前に差分を確かめます。
+自動取得できなかった資料は、次の写しで読みました。
 
-USB Type-C の Sink は、CC1 と CC2 をそれぞれ 5.1 kΩ で GND に落とします。この基板は 1% の抵抗を使いました。USB の電圧は、Nordic の仕様書が VBUS の動作範囲とする 4.35〜5.5 V を前提にしています。USB-IF の仕様書そのものはページを照合していません。
+| 資料 | 読んだ写し |
+| --- | --- |
+| Torex XC6206、Littelfuse 466 | LCSC が配布する同じ文書 |
+| Raytac の承認書 Ver.L | 回路レビューで取得された写し（全 73 ページ）。端子表の 61 個の名前と、低周波専用の印 21 個が [pinmap.toml](pinmap.toml) と同じことを確かめた。Ver.K との違いは、改訂履歴によると 2 章の図の更新だけ |
+| ADI AN-171 | Internet Archive の写しの本文。回路図の画像は取得できていない |
+| KENTO KT-0603R の端子番号 | 2 系統の回路レビューがそれぞれ承認図を読んだ結果による |
+
+USB Type-C の Sink は、CC1 と CC2 をそれぞれ 5.1 kΩ で GND に落とします。この基板は 1% の抵抗を使いました。USB の電圧は、Nordic の仕様書が VBUS の動作範囲とする 4.35〜5.5 V を前提にしています。USB-IF の Type-C の仕様書そのものは、ページを照合していません。
 
 ## 部品表
 
-数量は基板 1 枚あたりで、1 台に 2 枚使います。機械が読む表は [bom.csv](bom.csv)、在庫の取得結果は [jlc_stock.csv](jlc_stock.csv) です。在庫、分類、単価は 2026 年 12 月 16 日 18 時 22 分（協定世界時）に JLCPCB から取得しました。
+数量は基板 1 枚あたりで、1 台に 2 枚使います。機械が読む表は [bom.csv](bom.csv)、在庫の取得結果は [jlc_stock.csv](jlc_stock.csv) です。在庫、分類、単価は 2026 年 12 月 16 日 20 時 23 分（協定世界時）に JLCPCB から取得しました。
 
 | 部品 | 値と型番 | 番号 | 区分 | 数 | JLCPCB の分類 | 在庫 | 単価（USD） |
 | --- | --- | --- | --- | ---: | --- | ---: | ---: |
 | U1 | MDBT50Q-1MV2 | C5118826 | JLCPCB 実装 | 1 | Extended | 2 | 17.6413 |
 | U2 | BQ21040DBVR | C202311 | JLCPCB 実装 | 1 | Extended | 2,201 | 0.3961 |
 | U3 | SIP32431DR3-T1GE3 | C141606 | JLCPCB 実装 | 1 | Extended | 11,954 | 0.5767 |
-| U4 | XC6206P332MR-G | C5446 | JLCPCB 実装 | 1 | Basic | 709,576 | 0.1292 |
+| U4 | XC6206P332MR-G | C5446 | JLCPCB 実装 | 1 | Basic | 709,569 | 0.1292 |
 | U5 | DRV5032FADBZR | C140921 | JLCPCB 実装 | 1 | Extended | 148,451 | 0.1701 |
-| U6 | USBLC6-2SC6 | C7519 | JLCPCB 実装 | 1 | Extended | 25,630 | 0.1612 |
-| Q1 | AO3401A | C15127 | JLCPCB 実装 | 1 | Basic | 923,906 | 0.0789 |
+| U6 | USBLC6-2SC6 | C7519 | JLCPCB 実装 | 1 | Extended | 25,178 | 0.1613 |
+| Q1、Q2 | AO3401A | C15127 | JLCPCB 実装 | 2 | Basic | 923,590 | 0.0789 |
+| Q3 | AO3400A | C20917 | JLCPCB 実装 | 1 | Basic | 1,387,507 | 0.0781 |
 | F1 | 0.75 A、0466.750NRHF | C187594 | JLCPCB 実装 | 1 | Extended | 11,421 | 0.0981 |
 | Y1 | 32.768 kHz 9 pF、Q13FC13500003 | C99010 | JLCPCB 実装 | 1 | Extended | 40,353 | 0.1983 |
 | J1 | TYPE-C 16P CB0.8 073 | C2906289 | JLCPCB 実装 | 1 | Extended | 34,886 | 0.1011 |
 | SW1〜SW24 | PG1316S、CPG1316S01D02 | C42372112 | 手はんだか支給 | 24 | Extended | 0 | — |
-| SW25 | TS-1187A-B-A-B | C318884 | JLCPCB 実装 | 1 | Basic | 449,625 | 0.0196 |
-| SW26 | MSK12C02 | C431540 | JLCPCB 実装 | 1 | Extended | 237,446 | 0.0515 |
+| SW25 | TS-1187A-B-A-B | C318884 | JLCPCB 実装 | 1 | Basic | 449,295 | 0.0196 |
+| SW26 | MSK12C02 | C431540 | JLCPCB 実装 | 1 | Extended | 237,377 | 0.0515 |
 | D1〜D24 | 1N4148WT T4 | C68948 | JLCPCB 実装 | 24 | Extended | 514,354 | 0.0150 |
-| D25 | 赤、KT-0603R | C2286 | JLCPCB 実装 | 1 | Basic | 9,847,483 | 0.0076 |
-| D26 | KT-0603R | C2286 | 未実装 | 1 | Basic | 9,847,483 | 0.0076 |
-| RT1 | 10 kΩ NTC、NCP15XH103F03RC | C77131 | JLCPCB 実装 | 1 | Extended | 299,770 | 0.0165 |
-| R3 | 2.2 Ω、0603WAF220KT5E | C22939 | JLCPCB 実装 | 1 | Basic | 221,701 | 0.0029 |
-| R4 | 1 kΩ、0402WGF1001TCE | C11702 | JLCPCB 実装 | 1 | Basic | 22,465,574 | 0.0010 |
-| R12 | 0402WGF1001TCE | C11702 | 未実装 | 1 | Basic | 22,465,574 | 0.0010 |
-| R6 | 4.7 kΩ、0402WGF4701TCE | C25900 | JLCPCB 実装 | 1 | Basic | 16,035,586 | 0.0012 |
-| R1、R2 | 5.1 kΩ、0402WGF5101TCE | C25905 | JLCPCB 実装 | 2 | Basic | 9,527,491 | 0.0008 |
-| R5 | 6.2 kΩ、0402WGF6201TCE | C25915 | JLCPCB 実装 | 1 | Extended | 218,065 | 0.0030 |
-| R8 | 10 kΩ、0402WGF1002TCE | C25744 | JLCPCB 実装 | 1 | Basic | 32,318,793 | 0.0009 |
-| R7 | 240 kΩ、0402WGF2403TCE | C64043 | JLCPCB 実装 | 1 | Extended | 195,456 | 0.0012 |
-| R10 | 1 MΩ、0402WGF1004TCE | C26083 | JLCPCB 実装 | 1 | Basic | 2,932,742 | 0.0010 |
-| R9、R11 | 2.2 MΩ、0402WGF2204TCE | C11490 | JLCPCB 実装 | 2 | Extended | 86,788 | 0.0011 |
-| C9、C10 | 12 pF、0402CG120J500NT | C1547 | JLCPCB 実装 | 2 | Basic | 1,874,398 | 0.0019 |
-| C4 | 100 nF、CL05B104KO5NNNC | C1525 | JLCPCB 実装 | 1 | Basic | 31,640,012 | 0.0021 |
-| C1、C2、C5、C6、C7 | 1 µF 50 V、CL10A105KB8NNNC | C15849 | JLCPCB 実装 | 5 | Basic | 13,418,166 | 0.0087 |
-| C3、C8 | 10 µF 10 V、CL10A106KP8NNNC | C19702 | JLCPCB 実装 | 2 | Basic | 8,883,917 | 0.0099 |
+| D25 | 赤、KT-0603R | C2286 | JLCPCB 実装 | 1 | Basic | 9,847,102 | 0.0076 |
+| D26 | KT-0603R | C2286 | 未実装 | 1 | Basic | 9,847,102 | 0.0076 |
+| R15、R16 | 0 Ω、0402WGF0000TCE | C17168 | JLCPCB 実装 | 2 | Basic | 14,535,500 | 0.0010 |
+| R3 | 2.2 Ω、0603WAF220KT5E | C22939 | JLCPCB 実装 | 1 | Basic | 220,107 | 0.0029 |
+| R4、R17、R18 | 1 kΩ、0402WGF1001TCE | C11702 | JLCPCB 実装 | 3 | Basic | 22,464,744 | 0.0010 |
+| R12 | 0402WGF1001TCE | C11702 | 未実装 | 1 | Basic | 22,464,744 | 0.0010 |
+| R1、R2 | 5.1 kΩ、0402WGF5101TCE | C25905 | JLCPCB 実装 | 2 | Basic | 9,526,823 | 0.0008 |
+| R5 | 7.5 kΩ、0402WGF7501TCE | C25918 | JLCPCB 実装 | 1 | Extended | 746,073 | 0.0020 |
+| R8、R13 | 10 kΩ、0402WGF1002TCE | C25744 | JLCPCB 実装 | 2 | Basic | 32,319,401 | 0.0009 |
+| R11 | 150 kΩ、0402WGF1503TCE | C25755 | JLCPCB 実装 | 1 | Extended | 639,889 | 0.0011 |
+| R7 | 220 kΩ、0402WGF2203TCE | C25767 | JLCPCB 実装 | 1 | Extended | 375,513 | 0.0011 |
+| R9 | 330 kΩ、0402WGF3303TCE | C25778 | JLCPCB 実装 | 1 | Extended | 563,545 | 0.0013 |
+| R10、R14 | 2.2 MΩ、0402WGF2204TCE | C11490 | JLCPCB 実装 | 2 | Extended | 86,748 | 0.0011 |
+| C9、C10 | 12 pF、0402CG120J500NT | C1547 | JLCPCB 実装 | 2 | Basic | 1,874,303 | 0.0019 |
+| C4 | 100 nF、CL05B104KO5NNNC | C1525 | JLCPCB 実装 | 1 | Basic | 31,627,817 | 0.0021 |
+| C1、C2、C5、C6、C7 | 1 µF 50 V、CL10A105KB8NNNC | C15849 | JLCPCB 実装 | 5 | Basic | 13,417,135 | 0.0087 |
+| C3 | 4.7 µF 25 V、CL21A475KAQNNNE | C1779 | JLCPCB 実装 | 1 | Basic | 1,733,592 | 0.0203 |
+| C8 | 10 µF 10 V、CL10A106KP8NNNC | C19702 | JLCPCB 実装 | 1 | Basic | 8,882,722 | 0.0099 |
 | J2、J3 | 電池パッド、SWD パッド | — | 銅箔だけ | 2 | — | — | — |
-| JP1〜JP3 | はんだジャンパー | — | 銅箔だけ | 3 | — | — | — |
-| TP1〜TP6 | テストパッド | — | 銅箔だけ | 6 | — | — | — |
+| JP3、JP4 | はんだジャンパー | — | 銅箔だけ | 2 | — | — | — |
+| TP1〜TP8 | テストパッド | — | 銅箔だけ | 8 | — | — | — |
 | H1〜H4 | ねじ穴 | — | 穴 | 4 | — | — | — |
 
-回路図の部品は 100 個です。JLCPCB が実装するのは 59 個で 28 品番、うち Basic が 14、Extended が 14 です。手はんだか支給が 24 個、未実装のランドが 2 個、銅箔だけが 11 個、穴が 4 個あります。JLCPCB が実装する部品の合計は 1 枚あたり 20.09 USD で、そのうちモジュールが 17.64 USD です。
+回路図の部品は 107 個です。JLCPCB が実装するのは 65 個で 30 品番、うち Basic が 15、Extended が 15 です。手はんだか支給が 24 個、未実装のランドが 2 個、銅箔だけが 12 個、穴が 4 個あります。JLCPCB が実装する部品の合計は 1 枚あたり 20.25 USD で、そのうちモジュールが 17.64 USD です。R6、RT1、JP1、JP2 は、回路レビューを受けて削除したので欠番になっています。
 
 [テスト](test_bom.py)は、この表の元の `bom.csv` が回路図の部品数と一致すること、全部品に区分があること、取得した型番が部品の定義と同じであることを検査します。
+
+## レビューを受けて加えた品番
+
+どれも在庫が 37 万個以上あり、基板 20 枚分に対して不足はありません。
+
+| 部品 | 番号 | 分類 | 在庫 |
+| --- | --- | --- | ---: |
+| Q3 AO3400A | C20917 | Basic | 1,387,507 |
+| R15、R16 0 Ω | C17168 | Basic | 14,535,500 |
+| R5 7.5 kΩ | C25918 | Extended | 746,073 |
+| R11 150 kΩ | C25755 | Extended | 639,889 |
+| R7 220 kΩ | C25767 | Extended | 375,513 |
+| R9 330 kΩ | C25778 | Extended | 563,545 |
+| C3 4.7 µF 25 V | C1779 | Basic | 1,733,592 |
+
+Q2 は Q1 と同じ AO3401A、R13 は R8 と同じ 10 kΩ、R14 は R10 と同じ 2.2 MΩ、R17 と R18 は R4 と同じ 1 kΩ で、品番は増えていません。基板の NTC（C77131）、4.7 kΩ（C25900）、6.2 kΩ（C25915）、240 kΩ（C64043）、1 MΩ（C26083）は使わなくなりました。品番の数は 28 から 30 になっています。
 
 ## 在庫が少ない部品
 
@@ -82,23 +115,28 @@ USB Type-C の Sink は、CC1 と CC2 をそれぞれ 5.1 kΩ で GND に落と�
 | MDBT50Q-1MV2（C5118826） | 2 | JLCPCB の取り寄せか支給で確保する。NINA-B306-00B（C6127317、在庫 113）は端子配置と厚さが違い、基板の作り直しになるので代替にしない |
 | CPG1316S01D02（C42372112） | 0 | 手元で実装する前提で進める。取り寄せと支給の可否は照会文を用意した。CPG1316S01D02-01（C48887637、在庫 0）は押下圧の違う別品で、持ち主が決めるまで使わない |
 
-水晶と TS の抵抗には、在庫が切れたときの代替を決めてあります。
+載せ替えと代替を決めてある部品です。
 
-| 部品 | 代替 | 替えるときの変更 |
+| 部品 | 載せ替えか代替 | 替えるときの変更 |
 | --- | --- | --- |
-| Y1 Q13FC13500003（9 pF） | Q13FC13500004（C32346、12.5 pF、Basic、在庫 514,068） | C9 と C10 を 18 pF にする |
-| R7 240 kΩ | 0402WGF2373TCE（C27001、237 kΩ、在庫 16,836） | なし。TI の指定値そのもの |
+| Y1 Q13FC13500003（9 pF） | Q13FC13500004（C32346、12.5 pF、Basic、在庫 513,836） | C9 と C10 を 18 pF にする |
+| R15、R16 0 Ω | 0402WGF270JTCE（C25100、27 Ω、Extended、在庫 354,707） | USB の比較試験で 1 枚だけ載せ替える。結果で既定を決め直す |
 
 ## 手はんだと支給の部品
 
 | 部品 | 数 | 入手 |
 | --- | ---: | --- |
 | PG1316S | 24 | Step 1 の BOM B の販売店。JLCPCB への照会文は下書きの段階で、まだ送っていない |
-| 電池、NTC のリード | — | J2 のパッドに手ではんだ付けする |
+| 電池 | 1 | Step 1 の BOM B。最初の試作は 302535（36 × 24.5 × 3 mm）。仕様書で充電温度、充電電流、保護回路を確かめる |
+| 電池に貼る NTC　TDK B57861S0103F040 | 1 | 電子部品の通信販売（Digi-Key、Mouser、RS など）。10 kΩ ±1%、B25/100 = 3988 K ±1%。B 定数の公差が 0.3% の B57861S0103F045 でもよい。在庫は確かめていない |
+| ポリイミドテープ | 少量 | NTC を電池の側面に貼る |
+
+NTC は B 定数で充電できる温度の範囲が変わります。指定と違う品を使う場合は、[circuit.py](circuit.py) の表を差し替えて計算し直してください。B 定数が 3380〜3435 の品（Murata NXFT15XH103、SEMITEC 103AT-2 など）では、0 °C を下回っても充電が始まり得ます。
 
 ## 未確認の項目
 
-- Raytac の承認書の最新版と Ver.K の差。
-- Samsung CL10A106KP8NNNC の 5.5 V での実効容量。計算の前提は 2.5 µF 以上です。
-- SC-70-6、XC6206 の SOT-23、AO3401A の推奨ランド図。データシート本体にはなく、各社の別資料にあります。
-- USB-IF の Type-C 仕様書のページ。
+- Raytac の承認書 Ver.L の原本。読んだのは写しです。
+- コンデンサの直流バイアス特性の下限。Samsung が公開しているのは代表曲線です。
+- SC-70-6、XC6206 の SOT-23、AO3401A と AO3400A の推奨ランド図。データシート本体にはなく、各社の別資料にあります。
+- USB-IF の Type-C の仕様書のページ。
+- 電池に貼る NTC の国内での在庫と価格。

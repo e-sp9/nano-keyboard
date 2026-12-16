@@ -3,6 +3,7 @@
 
 from collections import Counter
 
+import circuit as c
 import pytest
 import step1_architecture as a
 from netlist import load
@@ -11,10 +12,19 @@ from shapely.ops import unary_union
 
 N = load()
 GAP = 0.25  # courtyard clearance around every body
-# courtyard areas in mm^2 of the additions that have no Step 1 placeholder
-ADDED = {"TP": 1.5 * 1.5, "JP": 3.3 * 2.0, "D26": 3.0 * 1.5}
+# courtyard areas in mm^2 of the additions that have no Step 1 placeholder,
+# from the KiCad 10.0.8 footprints
+ADDED = {
+    "TP": 1.5 * 1.5,
+    "JP": 3.3 * 2.5,
+    "D26": 3.0 * 1.5,
+    "SOT-23": 3.86 * 3.40,
+    "0402": 1.86 * 0.94,
+    "0805": 3.40 * 1.96,
+}
+RC_SEAT = 2.4 * 1.55  # one resistor or capacitor place in the Step 1 model
 TALLEST_SMALL_PART = 1.55  # reset switch in the Step 1 model
-CAP_0603_MAX = 0.9  # Samsung CL10A, thickness 0.8 + 0.1
+SOT23_MAX = 1.3  # the height Step 1 gave the AO3401A, used for Q2 and Q3 too
 
 
 def bounds(solid):
@@ -45,22 +55,48 @@ def a_box(x, y, w, d):
     return box(x - w / 2, y - d / 2, x + w / 2, y + d / 2)
 
 
+def added_area():
+    """Courtyard area in mm^2 the schematic needs beyond the Step 1 placeholders."""
+    count = Counter(k.rstrip("0123456789") for k in N.comps)
+    passives = count["R"] + count["C"]
+    need = {
+        "TP": count["TP"] * ADDED["TP"],
+        "JP": count["JP"] * ADDED["JP"],
+        "D26": ADDED["D26"],
+        # Step 1 placed one AO3401A: the two detection FETs are new
+        "FET": (count["Q"] - 1) * ADDED["SOT-23"],
+        # Step 1 reserved 24 places for resistors and capacitors
+        "passives": (passives - 24) * ADDED["0402"],
+        # C3 grew from 0603 to 0805
+        "C3": ADDED["0805"] - RC_SEAT,
+    }
+    return need, count, passives
+
+
 @pytest.mark.parametrize("cell", [2, 3])
 def test_added_parts_fit_beside_the_step1_placement(cell):
     s = a.Stack(cell)
     free, parts = free_back_side(s)
     electronics = free.intersection(box(77.2 + GAP, -33.5, a.EDGE, 33.5))
-    need = 6 * ADDED["TP"] + 3 * ADDED["JP"] + ADDED["D26"]
-    assert need == pytest.approx(37.8)
+    need, count, passives = added_area()
+    assert (count["TP"], count["JP"], count["Q"], passives) == (8, 2, 3, 27)
+    assert {k: round(v, 1) for k, v in need.items()} == {
+        "TP": 18.0,
+        "JP": 16.5,
+        "D26": 4.5,
+        "FET": 26.2,
+        "passives": 5.2,
+        "C3": 2.9,
+    }
+    total = sum(need.values())
+    assert round(total, 1) == 73.4
     assert round(electronics.area) == 1254 and round(free.area) == 3389
-    assert electronics.area > 20 * need
+    assert electronics.area > 15 * total
     # shrinking every free patch by 1 mm on all sides still leaves room
-    assert round(electronics.buffer(-1.0).area) == 676 > 10 * need
+    assert round(electronics.buffer(-1.0).area) == 676 > 9 * total
     # Step 1 already reserved bodies for every other part type in the schematic
     kinds = Counter(k.rstrip("0123456789") for k in parts)
     assert kinds["D"] == 24 and kinds["RC"] == 24
-    passives = len(N.refs("R")) + len(N.refs("C"))
-    assert passives == 22 <= kinds["RC"]
     for name in (
         "BQ21040",
         "SiP32431",
@@ -68,11 +104,13 @@ def test_added_parts_fit_beside_the_step1_placement(cell):
         "USBLC6",
         "AO3401A",
         "fuse",
-        "NTC",
         "LED",
     ):
         assert name in parts
     assert {"crystal", "Hall", "slide", "reset", "SWD", "Raytac", "USB"} <= set(parts)
+    # the place Step 1 kept for a board thermistor is free again
+    assert "NTC" in parts and not N.refs("RT")
+    assert N.comps["C3"]["footprint"] == "Capacitor_SMD:C_0805_2012Metric"
 
 
 @pytest.mark.parametrize("cell", [2, 3])
@@ -83,7 +121,9 @@ def test_height_limit_under_the_board(cell):
     over_foot_boss = s.base - 1.1  # the floor rises to 1.10 over the four feet
     limit = over_foot_boss - 0.3
     assert limit == pytest.approx(cell - 0.08)
-    assert max(TALLEST_SMALL_PART, CAP_0603_MAX) <= limit
+    # the changed and added parts: C3 in 0805, Q2 and Q3 in SOT-23, the rest 0402 or 0603
+    changed = [c.MLCC_HEIGHT["0805"], c.MLCC_HEIGHT["0603"], SOT23_MAX]
+    assert max(changed) == 1.40 <= TALLEST_SMALL_PART <= limit
     parts = a.electronics(s)
     heights = {
         k: s.base - v.bounding_box()[2]

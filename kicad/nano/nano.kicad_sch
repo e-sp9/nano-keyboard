@@ -1,5 +1,5 @@
 (kicad_sch (version 20260306) (generator "eeschema") (generator_version "10.0") (uuid "908c2019-6472-52a9-be52-d111ee38d451") (paper "A4")
-(title_block (title "nano 左右共通基板　シートの一覧") (date "2026-12-17") (rev "A1") (company "nano (e-sp9/nano-keyboard)") (comment 1 "シートの一覧") (comment 2 "KiCad 10.0.8 / kicad/gen_schematic.py で生成"))
+(title_block (title "nano 左右共通基板　シートの一覧") (date "2026-12-17") (rev "A1 R2") (company "nano (e-sp9/nano-keyboard)") (comment 1 "シートの一覧") (comment 2 "KiCad 10.0.8 / kicad/gen_schematic.py で生成"))
 (lib_symbols
 
 )
@@ -9,9 +9,9 @@
 (text "端子割り当ては pcb/pinmap.toml、部品は pcb/parts.toml が正。" (exclude_from_sim no) (at 15.24 33.02 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "cc9adc45-9ebd-5e3a-91d9-96015a497d0e"))
 (text "回路図は kicad/gen_schematic.py で生成する。" (exclude_from_sim no) (at 15.24 35.56 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "e254cfbb-1c3c-5ab5-b173-af4754952a90"))
 (sheet (at 20.32 55.88) (size 76.2 30.48) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (fields_autoplaced yes) (stroke (width 0.1524) (type solid)) (fill (color 0 0 0 0.0)) (uuid "5fb179a5-4da6-579e-98cc-284dbe0bc5eb") (property "Sheetname" "power" (at 20.32 55.118 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27)) (justify left bottom))) (property "Sheetfile" "power.kicad_sch" (at 20.32 87.122 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27)) (justify left top))) (instances (project "nano" (path "/b7289506-9c24-5bca-af34-0a278ca9a59b" (page "2")))))
-(text "power　USB・充電・電源（部品 39 個）" (exclude_from_sim no) (at 22.86 101.6 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "80f1348b-8fdf-5d25-aaf8-a7bd46b4d0af"))
+(text "power　USB・充電・電源（部品 42 個）" (exclude_from_sim no) (at 22.86 101.6 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "271155d8-6754-5539-8fd6-8d93514c4e9f"))
 (sheet (at 109.22 55.88) (size 76.2 30.48) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (fields_autoplaced yes) (stroke (width 0.1524) (type solid)) (fill (color 0 0 0 0.0)) (uuid "fbacfe82-2647-5069-a7bc-3193af96fcbc") (property "Sheetname" "mcu" (at 109.22 55.118 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27)) (justify left bottom))) (property "Sheetfile" "mcu.kicad_sch" (at 109.22 87.122 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27)) (justify left top))) (instances (project "nano" (path "/b7289506-9c24-5bca-af34-0a278ca9a59b" (page "3")))))
-(text "mcu　無線モジュール（部品 9 個）" (exclude_from_sim no) (at 22.86 105.41 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "947311ab-5f9c-5c62-8af4-2b158635942a"))
+(text "mcu　無線モジュール（部品 13 個）" (exclude_from_sim no) (at 22.86 105.41 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "65edf53f-976a-545b-aed4-34fac6a1c300"))
 (sheet (at 198.12 55.88) (size 76.2 30.48) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (fields_autoplaced yes) (stroke (width 0.1524) (type solid)) (fill (color 0 0 0 0.0)) (uuid "27fbb835-772f-5636-ad99-20f4eb625ccc") (property "Sheetname" "matrix" (at 198.12 55.118 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27)) (justify left bottom))) (property "Sheetfile" "matrix.kicad_sch" (at 198.12 87.122 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27)) (justify left top))) (instances (project "nano" (path "/b7289506-9c24-5bca-af34-0a278ca9a59b" (page "4")))))
 (text "matrix　キーマトリクス（部品 52 個）" (exclude_from_sim no) (at 22.86 109.22 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "fbe333f2-0977-5040-9a05-e1e42ff5c1b3"))
 (sheet_instances (path "/" (page "1")))

@@ -62,8 +62,8 @@ def test_battery_sense_matches_in_all_three():
         sense["bottom_ohms"],
         sense["top_ohms"] + sense["bottom_ohms"],
     )
-    assert N.comps[sense["bottom_ref"]]["value"] == "2.2M" and out == 2_200_000
-    assert N.comps[sense["top_ref"]]["value"] == "1M" and full - out == 1_000_000
+    assert N.comps[sense["bottom_ref"]]["value"] == "150k" and out == 150_000
+    assert N.comps[sense["top_ref"]]["value"] == "2.2M" and full - out == 2_200_000
 
 
 def test_generated_files_are_current():
@@ -71,7 +71,7 @@ def test_generated_files_are_current():
     assert gen_devicetree.pins() == DTS
     assert gen_devicetree.layouts() == (BOARD / "nano-layouts.dtsi").read_text()
     files, _project, count = gen_schematic.build()
-    assert count == len(N.comps) == 100
+    assert count == len(N.comps) == 107
     for path, text in {**files, **gen_footprints.build()}.items():
         assert path.read_text() == text, path.name
 
