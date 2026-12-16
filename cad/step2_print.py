@@ -1,0 +1,188 @@
+"""Build one project per plate, then reslice the actual archives."""
+
+import argparse
+import json
+from pathlib import Path
+from xml.etree import ElementTree as ET
+from zipfile import ZipFile
+
+import bambu
+import nano
+import numpy as np
+import step2_case as t
+import trimesh
+from step2_check import check
+from step2_paths import bearing, gauge, inspect_plate, paths
+
+WORK = bambu.WORK / "step2"
+
+
+def build(folder, name, items, target, changes=None):
+    for kind, preset in bambu.PRESETS.items():
+        (folder / f"{kind}.json").write_text(json.dumps(bambu.preset(kind, preset)))
+    positions = []
+    for key, (part, x, y) in items.items():
+        local = t.on_bed(part, 0, 0)
+        path = folder / (key + ".stl")
+        nano.mesh(local).export(path)
+        mesh = trimesh.load_mesh(path)
+        assert mesh.is_volume and mesh.body_count == 1, key
+        positions.append((key, x, y))
+    raw = bambu.cli(
+        folder,
+        "raw.3mf",
+        "--load-settings",
+        "machine.json;process.json",
+        "--load-filaments",
+        "filament.json",
+        "--orient",
+        "0",
+        "--arrange",
+        "0",
+        *[key + ".stl" for key in items],
+    )
+    bambu.arrange_project(raw, target, name, positions, overrides=changes)
+
+
+def check_archive(path, items):
+    # Reopen the serialized meshes and recover the two levels of transforms.
+    def offset(node):
+        values = np.fromstring(node.get("transform"), sep=" ")
+        assert np.array_equal(values[:9], np.eye(3).ravel())
+        return values[9:]
+
+    with ZipFile(path) as z:
+        root = ET.fromstring(z.read(bambu.MODEL))
+        config = ET.fromstring(z.read(bambu.CONFIG))
+        names = {
+            o.get("id"): Path(o.find("metadata[@key='name']").get("value")).stem
+            for o in config.findall("object")
+        }
+        assert len(names) == len(items) and set(names.values()) == set(items)
+        seen = set()
+        for item in root.findall("{*}build/{*}item"):
+            ident = item.get("objectid")
+            name = names[ident]
+            assert name not in seen and item.get("printable") == "1"
+            seen.add(name)
+            component = root.find(
+                f"{{*}}resources/{{*}}object[@id='{ident}']/{{*}}components/{{*}}component"
+            )
+            data = ET.fromstring(
+                z.read(component.get(f"{{{bambu.PROD}}}path").lstrip("/"))
+            )
+            vertices = [
+                [float(v.get(k)) for k in "xyz"] for v in data.iterfind(".//{*}vertex")
+            ]
+            faces = [
+                [int(v.get(k)) for k in ("v1", "v2", "v3")]
+                for v in data.iterfind(".//{*}triangle")
+            ]
+            mesh = trimesh.Trimesh(vertices, faces, process=False)
+            assert mesh.is_volume and mesh.body_count == 1, name
+            mesh.apply_translation(offset(item) + offset(component))
+            solid = t.on_bed(*items[name])
+            np.testing.assert_allclose(
+                mesh.bounds.ravel(), solid.bounding_box(), atol=2e-5, rtol=0
+            )
+            assert np.isclose(mesh.volume, solid.volume(), rtol=1e-5), name
+        assert seen == set(items)
+
+
+def inspect(folder, path, items, trial=False):
+    check_archive(path, items)
+    sliced = bambu.cli(folder, "sliced.3mf", "--slice", "0", path.resolve())
+    status = json.loads((folder / "result.json").read_text())
+    assert status["return_code"] == 0
+    with ZipFile(sliced) as z:
+        info = ET.fromstring(z.read("Metadata/slice_info.config"))
+        flags = {e.get("key"): e.get("value") for e in info.findall("plate/metadata")}
+        assert flags["outside"] == flags["support_used"] == "false"
+        assert len(info.findall("plate/object[@skipped='false']")) == len(items)
+        lines = z.read("Metadata/plate_1.gcode").decode().splitlines()
+    data = status["sliced_plates"][0]
+    if not trial:
+        assert "[error]" not in (folder / "sliced.3mf.log").read_text()
+        assert not data["warning_message"]
+        for k, v in {
+            "printer_settings_id": bambu.PRESETS["machine"],
+            "print_settings_id": bambu.PRESETS["process"],
+            "filament_settings_id": '"' + bambu.PRESETS["filament"] + '"',
+            "curr_bed_type": "Textured PEI Plate",
+            "initial_layer_print_height": "0.2",
+            "layer_height": "0.1",
+            "wall_generator": "arachne",
+            "sparse_infill_density": "15%",
+            "wall_loops": "4",
+            "enable_support": "0",
+            "brim_type": "no_brim",
+            "elefant_foot_compensation": "0.15",
+            "seam_position": "back",
+            "enable_arc_fitting": "0",
+        }.items():
+            assert f"; {k} = {v}" in lines, k
+    layers, walls = paths(lines)
+    print(
+        folder.name,
+        flags["prediction"],
+        flags["weight"],
+        len(layers),
+        "bridge s",
+        round(data["feature_type_times"].get("Bridge", 0), 2),
+        data["warning_message"],
+        flush=True,
+    )
+    return layers, walls
+
+
+def compare(f):
+    p = t.case(f)
+    b, c = p["body"], p["endcap"]
+    for name, model, changes in [
+        ("standing", b.rotate((90, 0, 0)), {}),
+        ("flat", c, {}),
+        ("outside", t.upright(c), {}),
+        ("bottom", b, {}),
+        ("classic", b, {"wall_generator": "classic"}),
+        ("fine", b, {"layer_height": "0.08"}),
+    ]:
+        folder = WORK / name
+        folder.mkdir(exist_ok=True)
+        items = {name: (model, 20, 10)}
+        path = folder / "project.3mf"
+        build(folder, name, items, path, changes)
+        layers, walls = inspect(folder, path, items, True)
+        if model is b:
+            print(
+                "bearings",
+                list(bearing(walls, 21.7, 48.2, f.stack.h)),
+                [
+                    gauge(layers, 21.7, 48.2 + lo, 48.2 + hi, f.stack.h)
+                    for lo, hi in t.J.intervals
+                ],
+            )
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--fit", type=Path, default=t.INPUT)
+    parser.add_argument("--out", type=Path, default=bambu.PROJECT)
+    parser.add_argument("--verify", action="store_true")
+    parser.add_argument("--compare", action="store_true")
+    args = parser.parse_args()
+    f = t.read(args.fit)
+    print("finished assembly: peak interference, cap gap", check(f), flush=True)
+    args.out.mkdir(exist_ok=True, parents=True)
+    for name, items in t.layouts(f).items():
+        folder = WORK / name
+        folder.mkdir(exist_ok=True, parents=True)
+        path = args.out / f"step2_{name}.3mf"
+        if not args.verify:
+            build(folder, name, items, path)
+        inspect_plate(name, items, *inspect(folder, path, items), f.stack)
+    if args.compare:
+        compare(f)
+
+
+if __name__ == "__main__":
+    main()

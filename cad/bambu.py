@@ -105,8 +105,14 @@ def place(m):
 
 
 def make(m, d, target):
+    arrange_project(
+        raw(m, d), target, m.name, place(m), "#C8D0D6" if m == A else "#537380"
+    )
+
+
+def arrange_project(source, target, label, positions, colour=None, overrides=None):
     # Retain the CLI mesh component transforms. Place by the original STL origins.
-    with zipfile.ZipFile(raw(m, d)) as z:
+    with zipfile.ZipFile(source) as z:
         files = {
             k: z.read(k)
             for k in z.namelist()
@@ -127,12 +133,14 @@ def make(m, d, target):
         "elefant_foot_compensation": "0.15",
         "seam_position": "back",
     }
+    changes.update(overrides or {})
     settings["different_settings_to_system"][0] = ";".join(
         sorted(k for k, v in changes.items() if settings[k] != v)
     )
     settings.update(changes)
     settings["curr_bed_type"] = "Textured PEI Plate"
-    settings["filament_colour"] = ["#C8D0D6" if m == A else "#537380"]
+    if colour:
+        settings["filament_colour"] = [colour]
     files[SETTINGS] = json.dumps(settings, sort_keys=True, indent=1).encode()
     root = ET.fromstring(files[MODEL])
     root.set("xmlns:BambuStudio", "http://schemas.bambulab.com/package/2021")
@@ -151,13 +159,14 @@ def make(m, d, target):
         name = Path(obj.find("metadata[@key='name']").get("value")).stem
         ids[name] = obj.get("id")
         obj.find("part").set("uuid", str(uuid.uuid5(uuid.NAMESPACE_URL, name)))
-    for i, (name, x, y) in enumerate(place(m)):
+    instances = {}
+    for i, (name, x, y) in enumerate(positions):
         ET.SubElement(
             build,
             "item",
             {
                 "objectid": ids[name],
-                f"{{{PROD}}}UUID": str(uuid.uuid5(uuid.NAMESPACE_URL, f"{m.name}/{i}")),
+                f"{{{PROD}}}UUID": str(uuid.uuid5(uuid.NAMESPACE_URL, f"{label}/{i}")),
                 "printable": "1",
                 "transform": f"1 0 0 0 1 0 0 0 1 {x} {y} 0",
             },
@@ -165,10 +174,11 @@ def make(m, d, target):
         instance = ET.SubElement(plate, "model_instance")
         for key, value in {
             "object_id": ids[name],
-            "instance_id": int(i == 3),
+            "instance_id": instances.get(name, 0),
             "identify_id": 101 + i,
         }.items():
             ET.SubElement(instance, "metadata", key=key, value=str(value))
+        instances[name] = instances.get(name, 0) + 1
     for key, node in [(MODEL, root), (CONFIG, config)]:
         files[key] = ET.tostring(node, encoding="utf-8", xml_declaration=True)
     with zipfile.ZipFile(target, "w") as z:

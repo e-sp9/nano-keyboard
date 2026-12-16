@@ -28,7 +28,7 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 
 
-def roads(lines):
+def roads(lines, *, features=False):
     layers = defaultdict(list)
     x = y = z = 0
     width = 0.42
@@ -51,7 +51,9 @@ def roads(lines):
         u, v = params.get("X", x), params.get("Y", y)
         if z and kind != "Custom" and params.get("E", 0) > 0 and (u, v) != (x, y):
             assert line.startswith(("G0 ", "G1 ")) and "Support" not in kind
-            layers[z].append([x, y, u, v, width])
+            layers[z].append(
+                [x, y, u, v, width, kind] if features else [x, y, u, v, width]
+            )
         x, y = u, v
     return layers
 
