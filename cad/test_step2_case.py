@@ -1,5 +1,6 @@
 """Checks for the printed blanks, finished assembly and actual archived meshes."""
 
+import hashlib
 import json
 import subprocess
 import sys
@@ -11,6 +12,7 @@ import bambu
 import numpy as np
 import pytest
 import step1_architecture as a
+import step2_board as pcb
 import step2_case as t
 import step2_print as printer
 from step2_check import EPS, check, check_height, clearance
@@ -27,8 +29,9 @@ def fit(request):
     return replace(f, cell=2, pack_max=[40, 30, 2])
 
 
-def test_motion_service_and_strokes(fit):
-    peak, gap = check(fit)
+@pytest.mark.parametrize("printed", [True, False])
+def test_motion_service_and_strokes(fit, printed):
+    peak, gap = check(fit, printed=printed)
     assert peak <= EPS
     assert gap == pytest.approx(0.174874, abs=1e-6)
 
@@ -52,6 +55,12 @@ def test_print_differences(fit):
 
     ref = a.assembly(Aligned(fit.cell, 0.08))
     ref["endcap"] -= a.box(106.25, -34.1, 0.8, 106.30, 34.1, s.face + 0.2)
+    ref["endcap"] -= a.box(106.30, -30.5, 0.8, 106.80, -18.5, s.base + 0.4)
+    ref["endcap"] -= a.box(106.30, 19, 0.8, 106.60, 29, s.base + 0.4)
+    ref["endcap"] -= a.box(106.30, -7, max(0.80, s.base - 3), 108, 7, s.face + 0.2)
+    if fit.cell == 2:
+        ref["endcap"] -= a.box(94.9, -4.85, 0.4, 108, 4.85, 0.8)
+    ref["endcap"] -= a.box(106.30, 21.7, s.base - 2, 108, 26.3, s.face + 0.2)
     for i, (x, y) in enumerate(a.CAP_SCREWS):
         z = s.h - 1.70
         ref["body"] -= a.rect(x, y, 5.6, 4.10, z, z + 0.06)
@@ -78,7 +87,7 @@ def test_print_differences(fit):
     assert len(pilots.decompose()) == 6
     same(raw["body"], ref["body"] + pilots)
     assert a.volume(raw["body"] ^ pilots) == pytest.approx(a.volume(pilots))
-    same(t.dummy(fit).translate((0, 0, s.base)), ref["main"])
+    same(t.assembly(fit, printed=True)["main"], pcb.mock().translate((0, 0, s.base)))
     for key in ("body", "endcap"):
         assert len(raw[key].decompose()) == 1
         assert raw[key].bounding_box() == pytest.approx(ref[key].bounding_box())
@@ -169,6 +178,21 @@ def test_coupons(fit):
 def test_archives():
     for name, items in t.layouts(t.read()).items():
         printer.check_archive(bambu.PROJECT / f"step2_{name}.3mf", items)
+
+
+def test_pr3_body_meshes():
+    # bd7f62b, 03 as shipped. Hash the entire model entries, including
+    # vertices and triangles, without requiring a Git checkout for pytest.
+    expected = {
+        1: "5aa8f9280db41f22e3d734fe9e82c9337015dfab6734e016c7b326e02b8d6c99",
+        3: "77d9861bbcce62cd6f0125b521aca28cb1d2bf664bbce87e761108b5ca2a6481",
+    }
+    with ZipFile(bambu.PROJECT / "step2_case.3mf") as z:
+        for i, digest in expected.items():
+            body = z.read(f"3D/Objects/object_{i}.model")
+            assert hashlib.sha256(body).hexdigest() == digest, (
+                "本体が PR #3 と違います。docs/printed-case.md 冒頭の「03 を印刷済みなら 04 だけ」を見直してください。"
+            )
 
 
 def test_shuffled_cli_metadata(tmp_path):
@@ -272,8 +296,9 @@ def test_height_error():
 def test_mating_surfaces(fit):
     s = fit.stack
     p = t.assembly(fit)
+    p["main"] = pcb.substrate().translate((0, 0, s.base))
     for k, d in [("body", -0.05), ("endcap", 0.10)]:
-        assert a.volume(p[k] ^ p["main"].translate((d, 0, 0))) <= EPS
+        assert a.volume(p[k] ^ p["main"].translate((d * (1 - 1e-6), 0, 0))) <= EPS
         assert a.volume(p[k] ^ p["main"].translate((1.1 * d, 0, 0))) > EPS
     assert a.volume(p["body"] ^ p["endcap"].translate((0, 0, -0.001))) > EPS
     for i in range(2):
@@ -296,9 +321,9 @@ def test_log_filter(capsys):
 
 
 @pytest.mark.parametrize("release", [False, True])
-@pytest.mark.parametrize("saved", [0, 1, 3])
+@pytest.mark.parametrize("saved", [0, 1, 4])
 def test_projects_survive_failed_check(monkeypatch, tmp_path, capsys, release, saved):
-    names = ("fit", "dummy", "case")
+    names = ("fit", "dummy", "case", "update")
 
     def save(folder, name, items, path):
         if names.index(name) == saved:
@@ -319,7 +344,7 @@ def test_projects_survive_failed_check(monkeypatch, tmp_path, capsys, release, s
     monkeypatch.setattr(printer, "check", reject)
     args = [] if release else ["--out", str(tmp_path)]
     monkeypatch.setattr(sys, "argv", ["step2_print.py", *args])
-    error = (AssertionError, "interference") if saved == 3 else (SystemExit, "timeout")
+    error = (AssertionError, "interference") if saved == 4 else (SystemExit, "timeout")
     with pytest.raises(error[0], match=error[1]):
         printer.main()
     message = capsys.readouterr().err

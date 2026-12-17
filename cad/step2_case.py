@@ -6,6 +6,7 @@ from decimal import ROUND_CEILING, Decimal
 from pathlib import Path
 
 import step1_architecture as a
+import step2_board as pcb
 from nano import box, union
 
 INPUT = Path(__file__).with_name("step2_fit.json")
@@ -150,6 +151,15 @@ def case(f, blank=True):
     # with the ear so that 1.00 of plastic remains under the screw head.
     p["body"] -= box(a.JOIN, -40, s.shoulder, a.W, 40, s.h + 1)
     p["endcap"] -= box(a.EDGE, -34.1, a.FLOOR, a.W - END_WALL, 34.1, s.face + 0.2)
+    # Local reliefs preserve the board stops and the original body.
+    p["endcap"] -= box(106.2, -30.5, 0.8, 106.8, -18.5, s.base + 0.4)
+    # Keep the full mouth above the floor. Only the shell passes through
+    # the low channel when withdrawing the 2 mm cover along X.
+    p["endcap"] -= box(a.EDGE, -7, max(a.FLOOR, s.base - 3), 109, 7, s.face + 0.2)
+    if s.base - 3 < a.FLOOR:
+        p["endcap"] -= box(a.JOIN, -4.85, s.base - 3, 109, 4.85, a.FLOOR)
+    p["endcap"] -= box(106.2, 19, 0.8, 106.6, 29, s.base + 0.4)
+    p["endcap"] -= box(106.2, 21.7, s.base - 2.0, 109, 26.3, s.face + 0.2)
     for i, (x, y) in enumerate(a.CAP_SCREWS):
         seat = s.shoulder + 1
         ear = box(a.JOIN, y - 2.05, s.shoulder, a.JOIN + 5.7, y + 2.05, seat)
@@ -169,21 +179,20 @@ def pins(f):
     return a.paired(a.axis(0, f.stack.h, f.pin / 2, J.start, J.start + J.length))
 
 
-def assembly(f, travel=0):
+def assembly(f, travel=0, *, board=None, printed=False):
     s = f.stack
-    p = a.keyboard(s, travel)
-    # Swap the skirt only. Keep Step 1's complete scissor and peg envelopes.
-    if f.cap_radius != a.CORNER or f.cap_side != a.CAP:
-        z = s.face + a.KEY - travel
-        for i, (x, y) in enumerate(a.SEATS):
-            k = f"PG{i:02}"
-            inner = a.rect(x, y, 13.6, 13.1, s.base, z - 0.7)
-            p[k] = (
-                (p[k] ^ inner)
-                + a.lands(s.face).translate((x, y, 0))
-                + a.rect(x, y, f.cap_side, f.cap_side, z - 2.25, z, f.cap_radius)
-            )
-    p.update(a.electronics(s))
+    p = pcb.keys(s, f, travel)
+    if printed:
+        p["main"] = pcb.mock().translate((0, 0, s.base))
+    else:
+        if board is None:
+            board = pcb.substrate().translate((0, 0, s.base))
+        p["main"] = board + union(list(pcb.components().values())).translate(
+            (0, 0, s.base)
+        )
+    p.update(
+        {k: v for k, v in a.electronics(s).items() if k in ("liner", "insulation")}
+    )
     l, w, t = f.pack_max
     p["pack"] = a.rect(*a.BAY[:2], l, w, 0.85, 0.85 + t)
     return p | case(f, False)
@@ -192,26 +201,6 @@ def assembly(f, travel=0):
 def upright(part):
     """Place the outside of the removable cover on the bed."""
     return part.rotate((0, 90, 0)).translate((0, 0, a.W))
-
-
-def dummy(f):
-    s = f.stack
-    sheet = a.keyboard(s)["main"]
-    if f.vertical_loss:
-        sheet -= union(
-            [
-                a.cyl(
-                    x + u,
-                    y + v,
-                    r + 0.02 + f.vertical_loss / 2,
-                    s.base - 0.1,
-                    s.face + 0.1,
-                )
-                for x, y in a.SEATS
-                for u, v, r in a.PEG
-            ]
-        )
-    return sheet.translate((0, 0, -s.base))
 
 
 def pin_strip(f):
@@ -308,15 +297,19 @@ def coupons(f, b, c, d):
 
 def layouts(f):
     p = case(f)
-    b, c, d = p["body"], p["endcap"], dummy(f)
+    b, c, d = p["body"], p["endcap"], pcb.substrate(f.vertical_loss)
+    mock = pcb.mock(f.vertical_loss).rotate((180, 0, 0))
+    boards = {side + "Mock": (mock, 24, y) for side, y in [("R", 16), ("L", 96)]}
     return {
         "fit": coupons(f, b, c, d),
-        "dummy": {side: (d, 36, y) for side, y in [("R", 16), ("L", 96)]},
+        "dummy": boards,
         "case": {
             side + key: (part, x, y)
             for side, y in [("R", 10), ("L", 93)]
             for key, part, x in [("Body", b, 20), ("Cover", upright(c), 137)]
         },
+        "update": boards
+        | {side + "Cover": (upright(c), 144, y) for side, y in [("R", 10), ("L", 93)]},
     }
 
 
