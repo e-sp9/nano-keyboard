@@ -167,6 +167,18 @@ def datums(key, layers, x, y, f):
             expected,
         )
 
+    if key.endswith("Mock"):
+        # The key side is on the bed. Y is reversed in this orientation.
+        for u, v, h in [
+            (48, 6, 1.0),
+            (96, -22, 3.3),
+            (102, 2, 3.9),
+            (77.5, -2, 2.3),
+            (80.6, 24, 2.6),
+            (107, 24, 2.7),
+        ]:
+            measured = top_layer(layers, x + u - 0.85, y + 33.5 - v)
+            assert measured == h, (key, u, v, h, measured)
     if key.endswith("Body"):
         x += 1.7
         probe(
@@ -188,9 +200,21 @@ def datums(key, layers, x, y, f):
         )
         probe("rim", [(50, -36.5), (50, 36.5)], s.h, ref.h)
     if key.lower().endswith("cover"):
+        # USB opening, on the centre line. Include half of each deposited
+        # ribbon. A 2 mm stack needs a continuous single wall to the seam.
+        for z, a in layers.items():
+            cy = y + 38.2
+            crossing = a[(a[:, 1] > cy) != (a[:, 3] > cy)]
+            u, v, U, V, w = crossing.T
+            x_at = u + (cy - v) * (U - u) / (V - v) - x
+            low = x_at[(x_at > 0) & (x_at < 3)]
+            assert len(low), (key, z, "missing USB sill")
+            edge = max((x_at + w / 2)[(x_at > 0) & (x_at < 3)])
+            assert edge <= s.base - 3 + 0.05, (key, z, "USB opening", edge)
+        probe("wall relief", [(1.7, -24.5), (1.7, 20.5)], 1.40, 1.75)
         probe(
             "end wall",
-            [(2.2, -10), (2.2, -30), (2.2, 15)],
+            [(2.2, -10), (2.2, -32), (2.2, 15)],
             END_WALL,
             arch.W - arch.EDGE - 0.05,
         )

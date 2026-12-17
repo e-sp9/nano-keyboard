@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 from tempfile import mkdtemp
@@ -58,6 +59,12 @@ def check_archive(path, items):
         return values[9:]
 
     with ZipFile(path) as z:
+        for member in z.namelist():
+            data = z.read(member)
+            assert not re.search(
+                rb"(?i)(/(users|home|tmp|private)/|file://|[a-z]:\\|[\w.+-]+@[\w.-]+\.[a-z]{2,})",
+                data,
+            ), (path, member, "local path or email")
         root = ET.fromstring(z.read(bambu.MODEL))
         config = ET.fromstring(z.read(bambu.CONFIG))
         names = {
@@ -191,6 +198,9 @@ def compare(f):
 
 def check_projects(f, projects, compare_settings):
     print("finished assembly: peak interference, cap gap", check(f), flush=True)
+    print(
+        "printed mock: peak interference, cap gap", check(f, printed=True), flush=True
+    )
     for folder, path, items in projects:
         inspect_plate(folder.name, items, *inspect(folder, path, items), f)
     if compare_settings:
@@ -215,7 +225,7 @@ def main():
     if not args.verify:
         out.mkdir(exist_ok=True, parents=True)
     if not args.verify and out.resolve() == bambu.PROJECT.resolve():
-        # Keep the entire previous release until all three new plates pass.
+        # Keep the entire previous release until all new plates pass.
         WORK.mkdir(exist_ok=True, parents=True)
         out = Path(mkdtemp(prefix="unverified-", dir=WORK))
     projects = []

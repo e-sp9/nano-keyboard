@@ -6,6 +6,7 @@ from pathlib import Path
 
 import numpy as np
 import step1_architecture as a
+import step2_board as pcb
 import step2_case as t
 import trimesh
 from manifold3d import Mesh64
@@ -91,11 +92,9 @@ def sweep(f, p):
         )
 
 
-def check(f, board=None):
+def check(f, board=None, *, printed=False):
     for travel in (0, 0.9, 1.8):
-        p = t.assembly(f, travel)
-        if board is not None:
-            p["main"] = board
+        p = t.assembly(f, travel, board=board, printed=printed)
         collisions = list(a.overlaps(p | {"pins": t.pins(f)}))
         assert not collisions, (travel, collisions)
         clearance(f, p)
@@ -117,6 +116,14 @@ def check_height(board, stack):
         )
 
 
+def gaps(f):
+    p = t.assembly(f)
+    obstacles = p["body"] + p["endcap"] + p["pack"]
+    for ref, part in pcb.components().items():
+        mounted = part.translate((0, 0, f.stack.base))
+        yield ref, mounted.min_gap(obstacles, 100)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--fit", type=Path, default=t.INPUT)
@@ -135,6 +142,8 @@ def main():
             ), (x, y)
     peak, gap = check(f, board)
     print("721 poses, max volume (mm³)", peak, "bottomed key gap (mm)", gap)
+    for ref, distance in gaps(f):
+        print(f"{ref} {distance:.3f} mm")
 
 
 if __name__ == "__main__":

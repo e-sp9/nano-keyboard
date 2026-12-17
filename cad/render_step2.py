@@ -6,6 +6,7 @@ import numpy as np
 import render_step1 as r
 import shapely as sh
 import step1_architecture as a
+import step2_board as pcb
 import step2_case as t
 from audit import roads
 from nano import mesh
@@ -31,6 +32,9 @@ from step2_print import WORK
 F = t.read()
 S = F.stack
 P = t.assembly(F)
+P["main"] = pcb.substrate().translate((0, 0, S.base))
+PARTS = {k: v.translate((0, 0, S.base)) for k, v in pcb.components().items()}
+P.update(PARTS)
 
 
 def start(n, title, subtitle):
@@ -58,14 +62,14 @@ def plates():
         "上がプレートの奥。左右は同じ形を 2 組印刷し、組み立てるときに片方を平面内で 180° 回します。",
     )
     for i, (name, items) in enumerate(t.layouts(F).items()):
-        x = 53 + i * 497
-        txt(x, 238, "0" + str(i + 1) + "    step2_" + name + ".3mf", 24, INK, True)
-        size = 460
-        block(x, 275, x + size, 735, LIGHT)
+        x = 53 + i * 370
+        txt(x, 238, "0" + str(i + 1) + "    step2_" + name + ".3mf", 21, INK, True)
+        size = 345
+        block(x, 390, x + size, 735, LIGHT)
         for j in range(1, 6):
             pos = size * j / 6
-            line(x + pos, 275, x + pos, 735, "white")
-            line(x, 275 + pos, x + size, 275 + pos, "white")
+            line(x + pos, 390, x + pos, 735, "white")
+            line(x, 390 + pos, x + size, 390 + pos, "white")
 
         def bed(u, v, x=x, size=size):
             return (x + u * size / 180, 735 - v * size / 180)
@@ -96,21 +100,26 @@ def plates():
                     "13・14  プラグ    15  ねじ試験用の座金",
                 ],
                 [
-                    "ダミー基板 2 枚。厚さは 1.00。",
+                    "基板モック 2 枚。板厚は 1.00。",
                     "片側 24 キー、位置決め穴は 48 個。",
-                    "外端の切り欠きが USB-C の位置です。",
+                    "キー側を下にします。",
                 ],
                 [
                     "青は本体。底板を下にして印刷します。",
                     "緑はカバー。USB-C のある側面を下に",
                     "して印刷し、床と上の縁を立てます。",
                 ],
+                [
+                    "旧版の本体があれば 04 だけで",
+                    "モックとカバーが 2 組そろいます。",
+                    "本体の印刷条件に合わせます。",
+                ],
             ][i]
         ):
-            txt(x, 787 + 46 * j, label, 19, INK)
+            txt(x, 787 + 46 * j, label, 16, INK)
     r.finish(
         "step2_plates",
-        "プレートは各 180 × 180。番号と色は説明用で、印刷物には入りません。試験片の径は、角の切り欠きを手前左にして左から読みます。",
+        "プレートは各 180 × 180。試験片の番号と色は説明用です。試験片の径は、角の切り欠きを手前左にして左から読みます。",
     )
 
 
@@ -159,7 +168,7 @@ def section():
     txt(62, 515, "02    電池の右端とリード出口", 23, INK, True)
     # Clip to the magnified field.
     clip = a.box(63.5, -1, -0.1, 81, 1, 6)
-    for k, c in keys + [("TS", INK)]:
+    for k, c in keys + [("J2.3", INK)]:
         r.polygons(
             xz(P[k] ^ clip, 0), lambda u, v: (74 + (u - 63.5) * 39, 948 - v * 68), c
         )
@@ -259,6 +268,8 @@ def exploded():
     draw(P["body"], SILVER)
     draw(P["pack"], AMBER, dz=25)
     draw(P["main"], TEAL, dz=48)
+    for component in PARTS.values():
+        draw(component, BLUE, dz=48)
     draw(P["endcap"], GREEN, dx=22, dz=7)
     for k, v in P.items():
         if k.startswith("PG"):
@@ -366,11 +377,11 @@ def leads():
     curve.append((77.2, 0))
     for p, q in itertools.pairwise(curve):
         line(*point(*p), *point(*q), BLUE, 7)
-    for name in ("BAT+", "BAT-", "TS"):
+    for name in ("J2.1", "J2.2", "J2.3", "J2.4"):
         r.polygons(P[name].slice(S.base - 0.4), point, INK)
     txt(*point(78.6, 5), "BAT+", 16, INK, True, "mm")
     txt(*point(79.2, -5), "BAT−", 16, INK, True, "mm")
-    txt(*point(76.9, -3.7), "TS", 15, INK, True, "mm")
+    txt(*point(74, -3.7), "TS / NTC−", 14, INK, True, "mm")
     line(1054, 232, 1054, 956)
     for idx, (title, details, col) in enumerate(
         [
@@ -406,14 +417,130 @@ def leads():
         top = 286 + idx * 237
         txt(1092, top, title, 24, col, True)
         for j, label in enumerate(details):
-            txt(1092, top + 54 + j * 41, label, 19, INK)
+            txt(1092, top + 54 + j * 41, label, 16, INK)
     r.finish(
         "step2_leads",
         "電池とリードの最大寸法を測り、メーカー指定の曲げ半径と膨張余裕を優先します。絶縁範囲の右端は X = 75.5、出口の外端は X = 77.2 です。",
     )
 
 
+def mounted():
+    start(
+        "05",
+        "基板をリブに載せたときの部品の位置",
+        "右半分をキー側から見た透視図。キーと基板の上の縁を省き、裏面の部品を重ねています。",
+    )
+
+    def plan(x, y):
+        return 85 + x * 9.5, 600 - y * 9.5
+
+    block(*plan(0, 38.2), *plan(108, -38.2), LIGHT)
+    r.polygons(P["main"].slice(S.base + 0.5), plan, "#d4e9e8", TEAL)
+    for k, c in [("body", SILVER), ("endcap", GREEN), ("pack", AMBER)]:
+        r.polygons(P[k].slice(S.base - 0.7), plan, c)
+    for k, v in PARTS.items():
+        r.polygons(v.slice(S.base - 0.15), plan, ORANGE if k.startswith("J2") else BLUE)
+    for x, y, *dims, ref in pcb.DATA["holes"]:
+        if ref.startswith("H"):
+            dot(*plan(x, y), 14, INK)
+            dot(*plan(x, y), 6, "white")
+        elif ref.startswith("SW") and ref != "SW26":
+            dot(*plan(x, y), dims[0] * 4.75, "white", TEAL)
+    txt(*plan(47.5, 0), "302535", 28, INK, True, "mm")
+    for x, y, name in [(98.45, -24.5, "U1"), (104.5, 0, "J1")]:
+        txt(*plan(x, y), name, 21, "white", True, "mm")
+    for x, y, label in [(83, 24, "SW25"), (104.6, 24, "SW26"), (78, 1.6, "J2")]:
+        line(*plan(x, y), *plan(x - 7, y + 7), INK, 2)
+        txt(*plan(x - 7.5, y + 7), label, 19, INK, True, "rm")
+    for i, (c, label) in enumerate(
+        [
+            (SILVER, "本体とリブ"),
+            (GREEN, "カバー"),
+            (BLUE, "裏面の部品"),
+            (ORANGE, "J2 のはんだ"),
+            (AMBER, "電池のダミー"),
+            (INK, "基板ねじ 4 本"),
+        ]
+    ):
+        y = 307 + 74 * i
+        block(1170, y - 13, 1196, y + 13, c)
+        txt(1215, y, label, 22, INK, True)
+    txt(1170, 814, "リブの切り欠きと J2", 21, INK, True)
+    txt(1170, 861, "最小 0.50", 27, ORANGE, True)
+    r.finish(
+        "step2_mounted",
+        "白い小穴はキーの位置決め用です。SW25 は底板の穴、SW26 はカバーの溝に合わせます。電池とリードの位置は非導電性のダミーで試します。",
+    )
+
+
+def clearances():
+    start(
+        "06",
+        "カバーと部品の隙間を断面で見る",
+        "右半分の X–Z 断面。緑はカバー、青緑は基板、青は部品の最大外形と実装ずれを含む範囲です。",
+    )
+    for i, (y, name, keys, gap, notes) in enumerate(
+        [
+            (
+                -24.5,
+                "U1　無線モジュール",
+                ["U1"],
+                "壁まで 0.20",
+                [
+                    "壁厚 1.40。基板の端から 0.40 空け、",
+                    "モジュールのせり出しを見込みます。",
+                ],
+            ),
+            (
+                0,
+                "J1　USB-C",
+                ["J1"],
+                "下端まで 0.10",
+                [
+                    "基板の裏から下へ 3.00 開けます。",
+                    "電池 2 mm 用は床が 0.40 になります。",
+                ],
+            ),
+            (
+                24,
+                "SW26　電源スイッチ",
+                ["SW26", "lever"],
+                "つまみの下に 0.30",
+                [
+                    "溝幅 4.60、移動範囲は最大 3.90。",
+                    "紙面の手前と奥に各 0.35 残ります。",
+                ],
+            ),
+        ]
+    ):
+        x0 = 55 + 493 * i
+        txt(x0, 251, name, 24, INK, True)
+        txt(x0, 299, f"Y = {y:+.2f}", 18, SOFT)
+
+        def pt(u, v, x0=x0):
+            return x0 + (u - 97) * 38, 747 - v * 38
+
+        clip = a.box(97, -35, -1, 109, 35, 11)
+        for k, c in [("endcap", GREEN), ("main", TEAL), *((k, BLUE) for k in keys)]:
+            r.polygons(xz(P[k] ^ clip, y), pt, c)
+        line(*pt(97, 0), *pt(109, 0), INK, 2)
+        u, v = [(106.5, 3.2), (107, 1.45), (107, 2.55)][i]
+        dot(*pt(u, v), 5, ORANGE)
+        line(*pt(u, v), *pt(108.65, v), ORANGE, 2)
+        line(*pt(108.65, v), *pt(108.65, -1.7), ORANGE, 2)
+        line(*pt(108.65, -1.7), x0 + 314, 812, ORANGE, 2)
+        txt(x0, 812, gap, 25, ORANGE, True)
+        for j, note in enumerate(notes):
+            txt(x0, 884 + j * 40, note, 20, INK)
+    r.finish(
+        "step2_clearances",
+        "モックでは SW26 のつまみの上を板厚まで埋め、印刷時の張り出しをなくしています。実際の動きと USB の抜き差しは実物で確認します。",
+    )
+
+
 if __name__ == "__main__":
+    mounted()
+    clearances()
     plates()
     section()
     exploded()
