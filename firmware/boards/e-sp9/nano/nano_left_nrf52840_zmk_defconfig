@@ -1,0 +1,29 @@
+# Copyright (c) 2026 e-sp9
+# SPDX-License-Identifier: MIT
+
+CONFIG_ARM_MPU=y
+CONFIG_GPIO=y
+CONFIG_PINCTRL=y
+
+# Flash and settings storage
+CONFIG_USE_DT_CODE_PARTITION=y
+CONFIG_MPU_ALLOW_FLASH_WRITE=y
+CONFIG_NVS=y
+CONFIG_SETTINGS_NVS=y
+CONFIG_FLASH=y
+CONFIG_FLASH_PAGE_LAYOUT=y
+CONFIG_FLASH_MAP=y
+
+# Y1 is an FC-135 at 20 ppm. Tolerance, ageing, load capacitance and the
+# temperature range of -10 to 60 degC add up to 96 ppm, so declare 150 ppm.
+CONFIG_CLOCK_CONTROL_NRF_K32SRC_XTAL=y
+CONFIG_CLOCK_CONTROL_NRF_K32SRC_150PPM=y
+
+CONFIG_BUILD_OUTPUT_UF2=y
+CONFIG_ZMK_BLE=y
+CONFIG_ZMK_USB=y
+
+# bMaxPower in units of 2 mA: 100 mA. The board takes at most 87 mA from VBUS
+# (pcb/circuit.py usb_input). The value is the Zephyr default, stated here so
+# that the test can compare it with the circuit.
+CONFIG_USB_MAX_POWER=50

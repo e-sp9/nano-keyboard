@@ -1,0 +1,428 @@
+# nano 左右共通基板　部品の定義
+#
+# 回路図（kicad/gen_schematic.py）と部品表（pcb/bom.py）の両方がこのファイルを読みます。
+# assembly は調達と実装の区分です。
+#   PCBA  JLCPCB が部品を用意して実装する
+#   HAND  到着後に手ではんだ付けする（部品は別途調達）
+#   DNP   ランドだけ用意し、部品は載せない
+#   PAD   銅箔だけ（部品なし）
+#   MECH  基板の穴（部品なし）
+# alt は在庫が切れたときの代替です。回路図の部品を無断で alt に替えません。
+
+[U1]
+value = "MDBT50Q-1MV2"
+mpn = "MDBT50Q-1MV2"
+manufacturer = "Raytac"
+lcsc = "C5118826"
+footprint = "RF_Module:Raytac_MDBT50Q"
+assembly = "PCBA"
+description = "nRF52840 無線モジュール、チップアンテナ、15.5 x 10.5 x 2.05 mm"
+datasheet = "https://www.raytac.com/download/index.php?index_id=43"
+alt = "在庫 2 個で 1 台分しかない。JLCPCB の取り寄せか支給で確保する。NINA-B306-00B（C6127317）は端子配置と厚さが違い、基板の作り直しになる"
+alt_lcsc = ["C6127317"]
+
+[U2]
+value = "BQ21040DBVR"
+mpn = "BQ21040DBVR"
+manufacturer = "Texas Instruments"
+lcsc = "C202311"
+footprint = "Package_TO_SOT_SMD:SOT-23-6"
+assembly = "PCBA"
+description = "1 セル Li-ion 充電 IC、4.2 V、入力 OVP 6.6 V、SOT-23-6"
+datasheet = "https://www.ti.com/lit/ds/symlink/bq21040.pdf"
+
+[U3]
+value = "SiP32431DR3"
+mpn = "SIP32431DR3-T1GE3"
+manufacturer = "Vishay"
+lcsc = "C141606"
+footprint = "Package_TO_SOT_SMD:SOT-363_SC-70-6"
+assembly = "PCBA"
+description = "負荷スイッチ、High で ON、逆流阻止、SC-70-6"
+datasheet = "https://www.vishay.com/docs/66597/sip32431.pdf"
+
+[U4]
+value = "XC6206P332MR"
+mpn = "XC6206P332MR-G"
+manufacturer = "Torex"
+lcsc = "C5446"
+footprint = "Package_TO_SOT_SMD:SOT-23-3"
+assembly = "PCBA"
+description = "3.3 V LDO、200 mA、自己消費 1 uA、SOT-23"
+datasheet = "https://product.torexsemi.com/system/files/series/xc6206.pdf"
+
+[U5]
+value = "DRV5032FADBZR"
+mpn = "DRV5032FADBZR"
+manufacturer = "Texas Instruments"
+lcsc = "C140921"
+footprint = "Package_TO_SOT_SMD:SOT-23"
+assembly = "PCBA"
+description = "ホールスイッチ、両極、20 Hz、プッシュプル、SOT-23"
+datasheet = "https://www.ti.com/lit/ds/symlink/drv5032.pdf"
+
+[U6]
+value = "USBLC6-2SC6"
+mpn = "USBLC6-2SC6"
+manufacturer = "STMicroelectronics"
+lcsc = "C7519"
+footprint = "Package_TO_SOT_SMD:SOT-23-6"
+assembly = "PCBA"
+description = "USB の静電気保護、2 回線と VBUS、SOT-23-6"
+datasheet = "https://www.st.com/resource/en/datasheet/usblc6-2.pdf"
+
+[Q_P]
+value = "AO3401A"
+mpn = "AO3401A"
+manufacturer = "Alpha & Omega"
+lcsc = "C15127"
+footprint = "Package_TO_SOT_SMD:SOT-23"
+assembly = "PCBA"
+description = "P-ch MOSFET、-30 V、ゲート ±12 V、SOT-23。Q1 は電池の経路、Q2 は逆接時に Q1 のゲートをソースへつなぐ"
+datasheet = "https://www.aosmd.com/res/datasheets/AO3401A.pdf"
+
+[Q_N]
+value = "AO3400A"
+mpn = "AO3400A"
+manufacturer = "Alpha & Omega"
+lcsc = "C20917"
+footprint = "Package_TO_SOT_SMD:SOT-23"
+assembly = "PCBA"
+description = "N-ch MOSFET、30 V、ゲート ±12 V、SOT-23。電池側が GND より低いときだけ導通し、逆接を検出する"
+datasheet = "https://www.aosmd.com/res/datasheets/AO3400A.pdf"
+
+[F1]
+value = "0.75A"
+mpn = "0466.750NRHF"
+manufacturer = "Littelfuse"
+lcsc = "C187594"
+footprint = "Fuse:Fuse_1206_3216Metric"
+assembly = "PCBA"
+description = "速断ヒューズ 0.75 A、63 V、1206"
+datasheet = "https://www.littelfuse.com/products/fuses/surface-mount-fuses/thin-film-chip-fuses/466"
+
+[Y1]
+value = "32.768kHz 9pF"
+mpn = "Q13FC13500003"
+manufacturer = "Seiko Epson"
+lcsc = "C99010"
+footprint = "Crystal:Crystal_SMD_3215-2Pin_3.2x1.5mm"
+assembly = "PCBA"
+description = "FC-135、32.768 kHz、負荷容量 9 pF、±20 ppm、3.2 x 1.5 x 0.9 mm"
+datasheet = "https://download.epsondevice.com/td/pdf/app/FC-135_en.pdf"
+alt = "Q13FC13500004（C32346、12.5 pF、Basic）。C9 と C10 を 18 pF に替える"
+alt_lcsc = ["C32346"]
+
+[J1]
+value = "USB-C 16P"
+mpn = "TYPE-C 16P CB0.8 073"
+manufacturer = "SHOU HAN"
+lcsc = "C2906289"
+footprint = "nano:USB_C_SHOUHAN_TYPE-C-16P-CB0.8-073"
+assembly = "PCBA"
+description = "USB Type-C レセプタクル、16 極、0.8 mm 沈み込み"
+datasheet = "https://datasheet.lcsc.com/datasheet/pdf/a7b245053bc71f176d30e4c6f44292bc.pdf"
+
+[J2]
+value = "BAT"
+mpn = "BAT-PADS"
+manufacturer = ""
+lcsc = ""
+footprint = "nano:BAT_WirePads_4"
+assembly = "PAD"
+description = "電池と NTC のリードのはんだ付けパッド。1 BAT+ 長方形、2 BAT- 丸、3 TS 正方形、4 NTC- 正方形（GND）。TS と NTC- には電池に貼った NTC の 2 本だけをつなぐ"
+datasheet = "pcb/HANDOVER_A2.md"
+
+[J3]
+value = "SWD"
+mpn = "SWD-PADS"
+manufacturer = ""
+lcsc = ""
+footprint = "nano:SWD_Pads_1x05_P2.54mm"
+assembly = "PAD"
+description = "初回書き込み用のプローブパッド 5 点"
+datasheet = "pcb/HANDOVER_A2.md"
+
+[KEY]
+value = "PG1316S"
+mpn = "CPG1316S01D02"
+manufacturer = "Kailh"
+lcsc = "C42372112"
+footprint = "nano:Kailh_PG1316S_CPG1316S01D02"
+assembly = "HAND"
+description = "薄型シザースイッチ、全ストローク 1.8 mm。JLCPCB は在庫 0 のため支給か手はんだ"
+datasheet = "https://www.kailhswitch.com/uploads/15927/files/CPG1316S01D02-data-sheet.pdf"
+alt = "代替なし。CPG1316S01D02-01（C48887637）は押下圧の違う別品で、持ち主が決めるまで使わない"
+alt_lcsc = ["C48887637"]
+
+[SW_RESET]
+value = "TS-1187A"
+mpn = "TS-1187A-B-A-B"
+manufacturer = "XKB Connection"
+lcsc = "C318884"
+footprint = "Button_Switch_SMD:SW_Push_1P1T_XKB_TS-1187A"
+assembly = "PCBA"
+description = "リセット用タクトスイッチ、5.1 x 5.1 x 1.5 mm"
+datasheet = "https://www.lcsc.com/product-detail/C318884.html"
+
+[SW_PWR]
+value = "MSK12C02"
+mpn = "MSK12C02"
+manufacturer = "SHOU HAN"
+lcsc = "C431540"
+footprint = "nano:SW_SPDT_Shouhan_MSK12C02_Edge"
+assembly = "PCBA"
+description = "手動の電源スライドスイッチ、SPDT"
+datasheet = "https://www.lcsc.com/product-detail/C431540.html"
+
+[D_KEY]
+value = "1N4148WT"
+mpn = "1N4148WT T4"
+manufacturer = "CJ"
+lcsc = "C68948"
+footprint = "Diode_SMD:D_SOD-523"
+assembly = "PCBA"
+description = "キーマトリクスのダイオード、SOD-523"
+datasheet = "https://www.lcsc.com/product-detail/C68948.html"
+
+[D_CHG]
+value = "RED"
+mpn = "KT-0603R"
+manufacturer = "KENTO"
+lcsc = "C2286"
+footprint = "LED_SMD:LED_0603_1608Metric"
+assembly = "PCBA"
+description = "充電表示専用の赤色 LED、0603"
+datasheet = "https://www.lcsc.com/product-detail/C2286.html"
+
+[D_STAT]
+value = "DNP"
+mpn = "KT-0603R"
+manufacturer = "KENTO"
+lcsc = "C2286"
+footprint = "LED_SMD:LED_0603_1608Metric"
+assembly = "DNP"
+description = "状態表示 LED 用の未実装ランド、0603"
+datasheet = "https://www.lcsc.com/product-detail/C2286.html"
+
+[R_0R]
+value = "0"
+mpn = "0402WGF0000TCE"
+manufacturer = "UNI-ROYAL"
+lcsc = "C17168"
+footprint = "Resistor_SMD:R_0402_1005Metric"
+assembly = "PCBA"
+description = "抵抗 0 Ω 0402。USB の D+ と D- の直列位置"
+datasheet = "https://www.lcsc.com/product-detail/C17168.html"
+alt = "0402WGF270JTCE（C25100、27 Ω）。Raytac の推奨回路の値で、実機の比較試験で載せ替える"
+alt_lcsc = ["C25100"]
+
+[R_3R9]
+value = "3.9"
+mpn = "0603WAF390KT5E"
+manufacturer = "UNI-ROYAL"
+lcsc = "C23020"
+footprint = "Resistor_SMD:R_0603_1608Metric"
+assembly = "PCBA"
+description = "抵抗 3.9 Ω 1% 0603、0.1 W。挿入時にモジュールの VBUS へ届く電圧を抑える"
+datasheet = "https://www.lcsc.com/product-detail/C23020.html"
+
+[R_1K]
+value = "1k"
+mpn = "0402WGF1001TCE"
+manufacturer = "UNI-ROYAL"
+lcsc = "C11702"
+footprint = "Resistor_SMD:R_0402_1005Metric"
+assembly = "PCBA"
+description = "抵抗 1 kΩ 1% 0402"
+datasheet = "https://www.lcsc.com/product-detail/C11702.html"
+
+[R_1K_DNP]
+value = "DNP"
+mpn = "0402WGF1001TCE"
+manufacturer = "UNI-ROYAL"
+lcsc = "C11702"
+footprint = "Resistor_SMD:R_0402_1005Metric"
+assembly = "DNP"
+description = "状態表示 LED 用の未実装ランド、0402"
+datasheet = "https://www.lcsc.com/product-detail/C11702.html"
+
+[R_5K1]
+value = "5.1k"
+mpn = "0402WGF5101TCE"
+manufacturer = "UNI-ROYAL"
+lcsc = "C25905"
+footprint = "Resistor_SMD:R_0402_1005Metric"
+assembly = "PCBA"
+description = "抵抗 5.1 kΩ 1% 0402"
+datasheet = "https://www.lcsc.com/product-detail/C25905.html"
+
+[R_7K5]
+value = "7.5k"
+mpn = "0402WGF7501TCE"
+manufacturer = "UNI-ROYAL"
+lcsc = "C25918"
+footprint = "Resistor_SMD:R_0402_1005Metric"
+assembly = "PCBA"
+description = "抵抗 7.5 kΩ 1% 0402"
+datasheet = "https://www.lcsc.com/product-detail/C25918.html"
+
+[R_10K]
+value = "10k"
+mpn = "0402WGF1002TCE"
+manufacturer = "UNI-ROYAL"
+lcsc = "C25744"
+footprint = "Resistor_SMD:R_0402_1005Metric"
+assembly = "PCBA"
+description = "抵抗 10 kΩ 1% 0402"
+datasheet = "https://www.lcsc.com/product-detail/C25744.html"
+
+[R_150K]
+value = "150k"
+mpn = "0402WGF1503TCE"
+manufacturer = "UNI-ROYAL"
+lcsc = "C25755"
+footprint = "Resistor_SMD:R_0402_1005Metric"
+assembly = "PCBA"
+description = "抵抗 150 kΩ 1% 0402"
+datasheet = "https://www.lcsc.com/product-detail/C25755.html"
+
+[R_220K]
+value = "220k"
+mpn = "0402WGF2203TCE"
+manufacturer = "UNI-ROYAL"
+lcsc = "C25767"
+footprint = "Resistor_SMD:R_0402_1005Metric"
+assembly = "PCBA"
+description = "抵抗 220 kΩ 1% 0402"
+datasheet = "https://www.lcsc.com/product-detail/C25767.html"
+
+[R_330K]
+value = "330k"
+mpn = "0402WGF3303TCE"
+manufacturer = "UNI-ROYAL"
+lcsc = "C25778"
+footprint = "Resistor_SMD:R_0402_1005Metric"
+assembly = "PCBA"
+description = "抵抗 330 kΩ 1% 0402"
+datasheet = "https://www.lcsc.com/product-detail/C25778.html"
+
+[R_1M]
+value = "1M"
+mpn = "0402WGF1004TCE"
+manufacturer = "UNI-ROYAL"
+lcsc = "C26083"
+footprint = "Resistor_SMD:R_0402_1005Metric"
+assembly = "PCBA"
+description = "抵抗 1 MΩ 1% 0402。Q2 のゲートを BAT_S へ引き、漏れ電流による誤動作に余裕を持たせる"
+datasheet = "https://www.lcsc.com/product-detail/C26083.html"
+
+[R_2M2]
+value = "2.2M"
+mpn = "0402WGF2204TCE"
+manufacturer = "UNI-ROYAL"
+lcsc = "C11490"
+footprint = "Resistor_SMD:R_0402_1005Metric"
+assembly = "PCBA"
+description = "抵抗 2.2 MΩ 1% 0402"
+datasheet = "https://www.lcsc.com/product-detail/C11490.html"
+
+[C_12P]
+value = "12p"
+mpn = "0402CG120J500NT"
+manufacturer = "FH"
+lcsc = "C1547"
+footprint = "Capacitor_SMD:C_0402_1005Metric"
+assembly = "PCBA"
+description = "コンデンサ 12 pF 50 V C0G 5% 0402"
+datasheet = "https://www.lcsc.com/product-detail/C1547.html"
+
+[C_100N]
+value = "100n"
+mpn = "CL05B104KO5NNNC"
+manufacturer = "Samsung"
+lcsc = "C1525"
+footprint = "Capacitor_SMD:C_0402_1005Metric"
+assembly = "PCBA"
+description = "コンデンサ 100 nF 16 V X7R 0402"
+datasheet = "https://www.lcsc.com/product-detail/C1525.html"
+
+[C_1U]
+value = "1u 50V"
+mpn = "CL10A105KB8NNNC"
+manufacturer = "Samsung"
+lcsc = "C15849"
+footprint = "Capacitor_SMD:C_0603_1608Metric"
+assembly = "PCBA"
+description = "コンデンサ 1 uF 50 V X5R 0603"
+datasheet = "https://www.lcsc.com/product-detail/C15849.html"
+
+[C_2U2]
+value = "2.2u 50V"
+mpn = "CL21A225KBQNNNE"
+manufacturer = "Samsung"
+lcsc = "C377773"
+footprint = "Capacitor_SMD:C_0805_2012Metric"
+assembly = "PCBA"
+description = "コンデンサ 2.2 uF 50 V X5R 0805、厚さ最大 1.40 mm。充電 IC の入力と出力"
+datasheet = "https://weblib.samsungsem.com/mlcc/mlcc-ec-data-sheet.do?partNumber=CL21A225KBQNNN"
+
+[C_4U7]
+value = "4.7u 25V"
+mpn = "CL21A475KAQNNNE"
+manufacturer = "Samsung"
+lcsc = "C1779"
+footprint = "Capacitor_SMD:C_0805_2012Metric"
+assembly = "PCBA"
+description = "コンデンサ 4.7 uF 25 V X5R 0805、厚さ最大 1.40 mm"
+datasheet = "https://weblib.samsungsem.com/mlcc/mlcc-ec-data-sheet.do?partNumber=CL21A475KAQNNN"
+
+[C_10U]
+value = "10u 10V"
+mpn = "CL10A106KP8NNNC"
+manufacturer = "Samsung"
+lcsc = "C19702"
+footprint = "Capacitor_SMD:C_0603_1608Metric"
+assembly = "PCBA"
+description = "コンデンサ 10 uF 10 V X5R 0603"
+datasheet = "https://www.lcsc.com/product-detail/C19702.html"
+
+[JP_OPEN]
+value = "OPEN"
+mpn = "SOLDER-JUMPER"
+manufacturer = ""
+lcsc = ""
+footprint = "Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm"
+assembly = "PAD"
+description = "はんだジャンパー、出荷時は開放。電池の極性を確かめてからはんだでつなぐ。開いた状態で電流計を入れられる"
+datasheet = "pcb/BRINGUP.md"
+
+[JP_BRIDGED]
+value = "BRIDGED"
+mpn = "SOLDER-JUMPER"
+manufacturer = ""
+lcsc = ""
+footprint = "Jumper:SolderJumper-2_P1.3mm_Bridged_RoundedPad1.0x1.5mm"
+assembly = "PAD"
+description = "はんだジャンパー、出荷時は銅箔で短絡。切ると電流計を入れられる"
+datasheet = "pcb/BRINGUP.md"
+
+[TP]
+value = "TP"
+mpn = "TEST-PAD"
+manufacturer = ""
+lcsc = ""
+footprint = "TestPoint:TestPoint_Pad_D1.0mm"
+assembly = "PAD"
+description = "テストパッド、直径 1.0 mm"
+datasheet = "pcb/BRINGUP.md"
+
+[H]
+value = "M1.2"
+mpn = "MOUNTING-HOLE"
+manufacturer = ""
+lcsc = ""
+footprint = "nano:MountingHole_1.4mm_M1.2"
+assembly = "MECH"
+description = "基板固定ねじ M1.2 の通し穴、直径 1.40 mm"
+datasheet = "docs/hardware-architecture.md"

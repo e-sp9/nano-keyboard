@@ -1,0 +1,11 @@
+boards:
+  - name: nano_left
+    socs:
+      - name: nrf52840
+        variants:
+          - name: zmk
+  - name: nano_right
+    socs:
+      - name: nrf52840
+        variants:
+          - name: zmk
