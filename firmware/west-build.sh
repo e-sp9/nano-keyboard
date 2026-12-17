@@ -6,7 +6,7 @@ set -eu
 ZMK_REV="603bc3c75759ae59ead26d7e772f91157833a2e8"
 MODULE=/work/firmware
 WS=/work/ws
-OUT="$WS/out"
+OUT=/work/out
 
 git config --global --add safe.directory '*'
 if [ ! -d "$WS/zmk/.git" ]; then
@@ -22,18 +22,31 @@ fi
 west update --fetch-opt=--filter=tree:0
 west zephyr-export
 
-mkdir -p "$OUT"
+mkdir -p "$OUT/record"
 projects=$(west list -f "{name}" | grep -v "^manifest$")
 # shellcheck disable=SC2086
-west list -f "{name} {sha}" $projects > "$OUT/west-revisions.txt"
+west list -f "{name} {sha}" $projects >"$OUT/west-revisions.txt"
 if ! diff -u "$MODULE/west.lock" "$OUT/west-revisions.txt"; then
     echo "west revisions differ from firmware/west.lock" >&2
     [ "${NANO_ALLOW_UNPINNED:-0}" = 1 ] || exit 1
 fi
 
-for side in left right; do
-    west build -p -s app -d "$WS/build/$side" -b "nano_$side//zmk" -- \
-        -DZMK_EXTRA_MODULES="$MODULE"
-    cp "$WS/build/$side/zephyr/zmk.uf2" "$OUT/nano_$side.uf2"
-done
-(cd "$OUT" && sha256sum nano_left.uf2 nano_right.uf2 | tee sha256.txt)
+# name, board, extra west arguments (snippet), extra CMake arguments
+build() {
+    name=$1 board=$2 west_args=$3 cmake_args=$4
+    # shellcheck disable=SC2086
+    west build -p -s app -d "$WS/build/$name" -b "$board" $west_args -- \
+        -DZMK_EXTRA_MODULES="$MODULE" $cmake_args
+    cp "$WS/build/$name/zephyr/zmk.uf2" "$OUT/$name.uf2"
+    cp "$WS/build/$name/zephyr/zephyr.dts" "$OUT/record/$name.dts"
+    cp "$WS/build/$name/zephyr/.config" "$OUT/record/$name.config"
+}
+
+build nano_left nano_left//zmk "" ""
+build nano_right nano_right//zmk "" ""
+# One image for both halves: the board is the same, and the image only
+# erases the settings partition.
+build settings_reset nano_left//zmk "" "-DSHIELD=settings_reset"
+# For the bring-up day: the same firmware that also logs over USB.
+build nano_left-logging nano_left//zmk "-S zmk-usb-logging" "-DEXTRA_CONF_FILE=$MODULE/logging.conf"
+build nano_right-logging nano_right//zmk "-S zmk-usb-logging" "-DEXTRA_CONF_FILE=$MODULE/logging.conf"

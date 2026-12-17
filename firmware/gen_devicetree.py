@@ -22,6 +22,18 @@ HEAD = """/*
  */
 """
 
+# Battery ADC channel. The 0.6 V internal reference with gain 1 gives a 0.6 V
+# input range; the divider output stays below 0.3 V (pcb/DESIGN.md), so one
+# count is 0.146 mV at the pin. 40 us acquisition allows up to 800 kOhm of
+# source resistance (nRF52840 PS v1.11, SAADC acquisition time table); the
+# divider is 140 kOhm.
+ADC_GAIN = "ADC_GAIN_1"
+ADC_REFERENCE_MV = 600
+ADC_ACQ_US = 40
+ADC_RESOLUTION = 12
+ADC_OVERSAMPLING = 4  # 2^4 samples averaged
+BATTERY_MAX_V = 4.23  # charger output upper limit
+
 
 def gpio(pin):
     port, num = pin[1:].split(".")
@@ -41,6 +53,8 @@ def transform(rows, cols):
 def pins():
     m = PINMAP["matrix"]
     v = PINMAP["signals"]["VBAT_SENSE"]
+    divider = v["bottom_ohms"] / (v["top_ohms"] + v["bottom_ohms"])
+    assert ADC_GAIN == "ADC_GAIN_1" and BATTERY_MAX_V * divider < ADC_REFERENCE_MV / 1000
     rows = "\n            , ".join(
         f"<{gpio(p)} (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>" for p in m["row_pins"]
     )
@@ -52,6 +66,9 @@ def pins():
         for row in transform(m["rows"], m["cols"])
     )
     return f"""{HEAD}
+#include <zephyr/dt-bindings/adc/adc.h>
+#include <zephyr/dt-bindings/adc/nrf-saadc.h>
+
 / {{
     kscan0: kscan {{
         compatible = "zmk,kscan-gpio-matrix";
@@ -68,7 +85,7 @@ def pins():
     }};
 
     vbatt: vbatt {{
-        compatible = "zmk,battery-voltage-divider";
+        compatible = "e-sp9,nano-battery";
         io-channels = <&adc {v["ain"]}>;
         output-ohms = <{v["bottom_ohms"]}>;
         full-ohms = <{v["top_ohms"] + v["bottom_ohms"]}>;
@@ -82,6 +99,21 @@ def pins():
         map = <
 {grid}
         >;
+    }};
+}};
+
+&adc {{
+    #address-cells = <1>;
+    #size-cells = <0>;
+
+    channel@{v["ain"]} {{
+        reg = <{v["ain"]}>;
+        zephyr,gain = "{ADC_GAIN}";
+        zephyr,reference = "ADC_REF_INTERNAL";
+        zephyr,acquisition-time = <ADC_ACQ_TIME(ADC_ACQ_TIME_MICROSECONDS, {ADC_ACQ_US})>;
+        zephyr,input-positive = <NRF_SAADC_AIN{v["ain"]}>;
+        zephyr,resolution = <{ADC_RESOLUTION}>;
+        zephyr,oversampling = <{ADC_OVERSAMPLING}>;
     }};
 }};
 """

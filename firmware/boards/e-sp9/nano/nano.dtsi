@@ -55,6 +55,13 @@ zephyr_udc0: &usbd {
     status = "okay";
 };
 
+/*
+ * Adafruit nRF52 Bootloader 0.9.2 with SoftDevice S140 6.1.1
+ * (firmware/bootloader). The bootloader writes UF2 application blocks only
+ * below 0xEA000; 0xEA000-0xF4000 is its reserved application data, which
+ * holds the settings. The code partition ends there so that the link fails
+ * before an image grows past what UF2 can write.
+ */
 &flash0 {
     partitions {
         compatible = "fixed-partitions";
@@ -66,7 +73,7 @@ zephyr_udc0: &usbd {
         };
 
         code_partition: partition@26000 {
-            reg = <0x00026000 0x000c6000>;
+            reg = <0x00026000 0x000c4000>;
         };
 
         storage_partition: partition@ec000 {
