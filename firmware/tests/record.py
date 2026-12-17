@@ -26,6 +26,21 @@ def dts(image):
     return (RECORD / f"{image}.dts").read_text()
 
 
+@cache
+def linked(image):
+    """record/<image>.linked (tools/components.py): symbols and source files the link map keeps."""
+    symbols, sources = {}, {}
+    for line in (RECORD / f"{image}.linked").read_text().splitlines():
+        if line.startswith("#"):
+            continue
+        kind, name, value = (f.strip() for f in line.split("|"))
+        if kind == "symbol":
+            symbols[name] = None if value == "absent" else int(value, 16)
+        else:
+            sources[(kind, name)] = int(value)
+    return symbols, sources
+
+
 def node(image, header):
     """Body of the first node whose opening line matches the regex header."""
     text = dts(image)

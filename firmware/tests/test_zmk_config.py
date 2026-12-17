@@ -11,7 +11,7 @@ import tomllib
 import circuit as c
 import pytest
 from netlist import load
-from record import IMAGES, RECORD, ROOT, cells, config, dts, node, prop
+from record import IMAGES, RECORD, ROOT, cells, config, dts, linked, node, prop
 
 PINMAP = tomllib.loads((ROOT / "pcb" / "pinmap.toml").read_text())
 FIRMWARE = ("nano_left", "nano_right", "nano_left-logging", "nano_right-logging")
@@ -93,14 +93,60 @@ def test_power_fail_comparator(image):
     assert int(code) * 100 == threshold
 
 
-def test_usb_declares_100_ma_on_the_left_only():
-    left, right = config("nano_left"), config("nano_right")
-    assert left["CONFIG_ZMK_USB"] == left["CONFIG_USB_DEVICE_STACK"] == "y"
-    assert int(left["CONFIG_USB_MAX_POWER"]) * 2 == 100  # bMaxPower in 2 mA units
-    assert sum(c.usb_input().values()) < 100e-3
-    # without the stack ZMK does not compile usb.c, so nothing calls usb_enable()
-    assert right["CONFIG_USB_DEVICE_STACK"] == right.get("CONFIG_ZMK_USB", "n") == "n"
-    assert "CONFIG_USB_MAX_POWER" not in right
+# Which images name themselves a USB device (README.md, USB と右手側). The right
+# half only charges from USB; its logging image is the exception, for the log.
+# settings_reset is copied to both halves and needs no USB.
+USB_DEVICE = {
+    "nano_left": True,
+    "nano_left-logging": True,
+    "nano_right": False,
+    "nano_right-logging": True,
+    "settings_reset": False,
+}
+
+
+def usb_descriptors(image):
+    """Device descriptors with ZMK's VID and PID in the UF2, each with the 9
+    bytes that follow it (the configuration descriptor in Zephyr's layout)."""
+    data = (ROOT / "firmware" / "dist" / f"{image}.uf2").read_bytes()
+    blocks = [data[o : o + 512] for o in range(0, len(data), 512)]
+    start = min(int.from_bytes(b[12:16], "little") for b in blocks)
+    flat = bytearray()
+    for b in blocks:
+        address, size = int.from_bytes(b[12:16], "little"), int.from_bytes(b[16:20], "little")
+        flat[address - start : address - start + size] = b[32 : 32 + size]
+    # bLength 18, type 1, bcdUSB, class, subclass, protocol, bMaxPacketSize0, VID 0x1D50, PID 0x615E
+    device = re.compile(rb"\x12\x01.....[\x08\x10\x20\x40]\x50\x1d\x5e\x61", re.DOTALL)
+    return [bytes(flat[m.end() + 6 : m.end() + 15]) for m in device.finditer(bytes(flat))]
+
+
+def test_usb_device_list_covers_every_image():
+    assert set(USB_DEVICE) == set(IMAGES)
+    assert [i for i, on in USB_DEVICE.items() if on and "right" in i] == ["nano_right-logging"]
+
+
+@pytest.mark.parametrize("image", IMAGES)
+def test_usb_device_per_image(image):
+    enumerates = USB_DEVICE[image]
+    cfg = config(image)
+    symbols, sources = linked(image)
+    # generated Kconfig: the device stack, and ZMK's HID keyboard on the left
+    assert (cfg.get("CONFIG_USB_DEVICE_STACK", "n") == "y") == enumerates
+    assert (cfg.get("CONFIG_ZMK_USB", "n") == "y") == (enumerates and "left" in image)
+    # link map: ZMK's app/src/usb.c calls usb_enable() at boot;
+    # without the stack neither is in the image
+    assert (symbols["usb_enable"] is not None) == enumerates
+    assert (("zmk", "src/usb.c") in sources) == enumerates
+    # the image itself: ZMK's device descriptor, then bMaxPower 0x32 (100 mA)
+    descriptors = usb_descriptors(image)
+    if enumerates:
+        assert int(cfg["CONFIG_USB_MAX_POWER"]) == 50  # units of 2 mA
+        assert len(descriptors) == 1
+        config_descriptor = descriptors[0]
+        assert config_descriptor[:2] == b"\x09\x02" and config_descriptor[8] == 0x32
+        assert sum(c.usb_input().values()) < 100e-3
+    else:
+        assert "CONFIG_USB_MAX_POWER" not in cfg and descriptors == []
 
 
 @pytest.mark.parametrize("image", IMAGES)
@@ -141,6 +187,10 @@ def test_settings_reset_image():
     cfg = config("settings_reset")
     assert cfg["CONFIG_ZMK_SETTINGS_RESET_ON_START"] == "y"
     assert cfg["CONFIG_ZMK_BLE"] == "n"
+    # erases the settings without USB, so the same image suits either half
+    assert cfg.get("CONFIG_ZMK_USB", "n") == cfg.get("CONFIG_USB_DEVICE_STACK", "n") == "n"
+    _, sources = linked("settings_reset")
+    assert ("zmk", "src/settings/reset_settings_on_start.c") in sources
 
 
 @pytest.mark.parametrize("image", ("nano_left-logging", "nano_right-logging"))

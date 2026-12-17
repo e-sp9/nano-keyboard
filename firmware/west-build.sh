@@ -45,8 +45,31 @@ build() {
 build nano_left nano_left//zmk "" ""
 build nano_right nano_right//zmk "" ""
 # One image for both halves: the board is the same, and the image only
-# erases the settings partition.
-build settings_reset nano_left//zmk "" "-DSHIELD=settings_reset"
-# For the bring-up day: the same firmware that also logs over USB.
+# erases the settings partition. It does not use USB (settings_reset.conf).
+build settings_reset nano_left//zmk "" "-DSHIELD=settings_reset -DEXTRA_CONF_FILE=$MODULE/settings_reset.conf"
+# For the bring-up day: the same firmware that also logs over USB. The right
+# half's logging image is the one right-half image that enumerates.
 build nano_left-logging nano_left//zmk "-S zmk-usb-logging" "-DEXTRA_CONF_FILE=$MODULE/logging.conf"
 build nano_right-logging nano_right//zmk "-S zmk-usb-logging" "-DEXTRA_CONF_FILE=$MODULE/logging.conf"
+
+# Which projects' code each image holds, from the link map and the compiler's
+# dependency lists, with their license files (tools/components.py). Nested
+# west projects come first. hal_nordic's MDK files are Apache-2.0, which
+# hal_nordic does not ship; Zephyr's LICENSE is that text.
+CC_PATH=$(sed -n 's/^CMAKE_C_COMPILER:[A-Z]*=//p' "$WS/build/nano_left/CMakeCache.txt")
+SDK=$(cd "$(dirname "$CC_PATH")/.." && pwd)
+{
+    echo "nano $MODULE"
+    west list -f "{abspath} {name}" | grep -v ' manifest$' | awk '{ print length($1), $2, $1 }' |
+        sort -k1,1nr -k2,2 | cut -d' ' -f2- |
+        sed "s|^hal_nordic .*|& - $WS/zmk/zephyr/LICENSE=Apache-2.0.txt|"
+    echo "zmk $WS/zmk/app $WS/zmk"
+    echo "zephyr $WS/build $WS/zmk/zephyr"
+    echo "zephyr-sdk-picolibc $SDK/picolibc $SDK/share/licenses/picolibc"
+    echo "zephyr-sdk-gcc $SDK/lib/gcc $SDK/share/licenses/gcc"
+} >"$WS/projects.txt"
+rm -rf "$OUT/licenses/zmk"
+python3 "$MODULE/tools/components.py" zmk "$WS/projects.txt" "$OUT" --symbols usb_enable \
+    nano_left="$WS/build/nano_left" nano_right="$WS/build/nano_right" \
+    settings_reset="$WS/build/settings_reset" nano_left-logging="$WS/build/nano_left-logging" \
+    nano_right-logging="$WS/build/nano_right-logging"

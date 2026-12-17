@@ -3,9 +3,12 @@
 # Build the bootloader and the ZMK firmware in Docker. Run from the
 # repository root:
 #
-#   sh firmware/build.sh                 # bootloader and ZMK
+#   sh firmware/build.sh                 # ZMK, then the bootloader
 #   sh firmware/build.sh zmk             # one step only
-#   sh firmware/build.sh bootloader zmk record
+#   sh firmware/build.sh zmk bootloader record
+#
+# The bootloader step simulates a UF2 copy of the ZMK images (bootloader/sim);
+# build ZMK first when its images change.
 #
 # Images, the generated devicetree and Kconfig, and SHA256SUMS go to
 # $NANO_WORK/out (default .scratch/out). "record" copies them into
@@ -18,7 +21,7 @@ case "$WORK" in
 /*) ;;
 *) WORK="$PWD/$WORK" ;;
 esac
-STEPS="${*:-bootloader zmk}"
+STEPS="${*:-zmk bootloader}"
 
 run() {
     mkdir -p "$WORK/$1" "$WORK/out"
@@ -51,6 +54,12 @@ case " $STEPS " in
     rm -f firmware/dist/*.hex firmware/dist/*.uf2
     cp "$WORK"/out/*.hex "$WORK"/out/*.uf2 "$WORK/out/SHA256SUMS" firmware/dist/
     cp "$WORK"/out/record/* firmware/record/
+    # The license files of each kind of image this work folder has built.
+    for kind in "$WORK"/out/licenses/*; do
+        rm -rf "firmware/dist/licenses/$(basename "$kind")"
+        mkdir -p firmware/dist/licenses
+        cp -R "$kind" firmware/dist/licenses/
+    done
     echo "recorded in firmware/dist and firmware/record"
     ;;
 esac

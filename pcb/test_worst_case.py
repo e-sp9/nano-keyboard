@@ -18,6 +18,7 @@ from netlist import ROOT, load
 
 N = load()
 BOARD = ROOT / "firmware" / "boards" / "e-sp9" / "nano"
+RECORD = ROOT / "firmware" / "record"
 
 
 def test_board_values_match_the_schematic():
@@ -92,16 +93,16 @@ def test_usb_input_stays_under_one_unit_load():
     assert sum(c.usb_input(6.2e3).values()) > c.USB_UNIT_LOAD
     # and so would the variant for large cells: it needs a source that grants more
     assert sum(c.usb_input(3.3e3).values()) > c.USB_UNIT_LOAD
-    # the firmware of the left half declares bMaxPower in units of 2 mA
-    text = (BOARD / "nano_left_nrf52840_zmk_defconfig").read_text()
-    declared = 2e-3 * int(
-        re.search(r"^CONFIG_USB_MAX_POWER=(\d+)$", text, re.MULTILINE)[1]
-    )
-    assert total <= declared <= c.USB_UNIT_LOAD
-    assert (
-        "CONFIG_USB_MAX_POWER"
-        not in (BOARD / "nano_right_nrf52840_zmk_defconfig").read_text()
-    )  # the right half does not enumerate
+    # every image that enumerates declares bMaxPower in units of 2 mA, as the
+    # build generated it (firmware/record); the right half's image does not
+    for image in ("nano_left", "nano_left-logging", "nano_right-logging"):
+        text = (RECORD / f"{image}.config").read_text()
+        declared = 2e-3 * int(
+            re.search(r"^CONFIG_USB_MAX_POWER=(\d+)$", text, re.MULTILINE)[1]
+        )
+        assert total <= declared <= c.USB_UNIT_LOAD, image
+    for image in ("nano_right", "settings_reset"):
+        assert "CONFIG_USB_MAX_POWER" not in (RECORD / f"{image}.config").read_text()
     # suspend is not supported: the charger alone takes more than the limit
     assert c.charge_current()[0] > max(c.USB_SUSPEND)
 

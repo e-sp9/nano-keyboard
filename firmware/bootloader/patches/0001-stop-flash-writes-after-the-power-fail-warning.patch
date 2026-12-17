@@ -1,0 +1,322 @@
+diff --git a/lib/sdk11/components/libraries/bootloader_dfu/bootloader.c b/lib/sdk11/components/libraries/bootloader_dfu/bootloader.c
+index 875ab6c..6acbc49 100644
+--- a/lib/sdk11/components/libraries/bootloader_dfu/bootloader.c
++++ b/lib/sdk11/components/libraries/bootloader_dfu/bootloader.c
+@@ -31,6 +31,7 @@
+ #include "app_timer.h"
+ 
+ #include "boards.h"
++#include "flash_nrf5x.h"
+ 
+ #ifdef NRF_USBD
+ #include "tusb.h"
+@@ -194,14 +195,41 @@ static void bootloader_settings_save(bootloader_settings_t * p_settings)
+   }
+   else
+   {
+-    nrfx_nvmc_page_erase(BOOTLOADER_SETTINGS_ADDRESS);
+-    nrfx_nvmc_words_write(BOOTLOADER_SETTINGS_ADDRESS, (uint32_t *) p_settings, sizeof(bootloader_settings_t) / 4);
+-
+-    pstorage_callback_handler(&m_bootsettings_handle, PSTORAGE_STORE_OP_CODE, NRF_SUCCESS, (uint8_t *) p_settings, sizeof(bootloader_settings_t));
++    // nano: no settings change after the power-fail warning (errata 242); end
++    // the DFU session instead. A settings page left erased or half-written
++    // reads as no valid application, so the next start stays in DFU mode.
++    if ( flash_nrf5x_page_erase(BOOTLOADER_SETTINGS_ADDRESS) &&
++         flash_nrf5x_words_write(BOOTLOADER_SETTINGS_ADDRESS, p_settings, sizeof(bootloader_settings_t) / 4) )
++    {
++      pstorage_callback_handler(&m_bootsettings_handle, PSTORAGE_STORE_OP_CODE, NRF_SUCCESS, (uint8_t *) p_settings, sizeof(bootloader_settings_t));
++    }
++    else
++    {
++      m_update_status = BOOTLOADER_RESET;
++    }
+   }
+ }
+ 
+ 
++bool bootloader_app_invalidate(void)
++{
++  bootloader_settings_t const * p_bootloader_settings;
++
++  // BLE OTA runs with the SoftDevice, which owns POWER and the NVMC and
++  // stores through pstorage; its prepare step already marks the application
++  // invalid before the data arrives. Nothing on this board enters OTA.
++  if ( is_ota() ) return true;
++
++  bootloader_util_settings_get(&p_bootloader_settings);
++  if ( p_bootloader_settings->bank_0 != BANK_VALID_APP ) return true;
++
++  dfu_update_status_t update_status = { .status_code = DFU_BANK_0_ERASED };
++  bootloader_dfu_update_process(update_status);
++
++  return p_bootloader_settings->bank_0 != BANK_VALID_APP;
++}
++
++
+ void bootloader_dfu_update_process(dfu_update_status_t update_status)
+ {
+   __attribute__((aligned(4)))  static bootloader_settings_t settings;
+diff --git a/lib/sdk11/components/libraries/bootloader_dfu/bootloader.h b/lib/sdk11/components/libraries/bootloader_dfu/bootloader.h
+index efd72e7..5c0d8a6 100644
+--- a/lib/sdk11/components/libraries/bootloader_dfu/bootloader.h
++++ b/lib/sdk11/components/libraries/bootloader_dfu/bootloader.h
+@@ -38,6 +38,13 @@ uint32_t bootloader_init(void);
+  */
+ bool bootloader_app_is_valid(void);
+ 
++/**@brief nano: Mark the application invalid before its region changes.
++ *
++ * @retval true if the settings no longer mark an application valid.
++ * @retval false if the settings could not be written (power-fail warning).
++ */
++bool bootloader_app_invalidate(void);
++
+ /**@brief Function for starting the Device Firmware Update.
+  * 
+  * @retval     NRF_SUCCESS If new application image was successfully transferred.
+diff --git a/lib/sdk11/components/libraries/bootloader_dfu/dfu_single_bank.c b/lib/sdk11/components/libraries/bootloader_dfu/dfu_single_bank.c
+index fa69ec8..0b004d4 100644
+--- a/lib/sdk11/components/libraries/bootloader_dfu/dfu_single_bank.c
++++ b/lib/sdk11/components/libraries/bootloader_dfu/dfu_single_bank.c
+@@ -26,6 +26,7 @@
+ #include "sdk_common.h"
+ 
+ #include "boards.h"
++#include "flash_nrf5x.h"
+ 
+ static dfu_state_t                  m_dfu_state;                /**< Current DFU state. */
+ static uint32_t                     m_image_size;               /**< Size of the image that will be transmitted. */
+@@ -103,11 +104,19 @@ static void dfu_prepare_func_app_erase(uint32_t image_size)
+   {
+     uint32_t const page_count = NRFX_CEIL_DIV(m_image_size, CODE_PAGE_SIZE);
+ 
+-    for ( uint32_t i = 0; i < page_count; i++ )
++    // nano: invalidate first, and stop at the power-fail warning (errata 242).
++    bool ok = bootloader_app_invalidate();
++    for ( uint32_t i = 0; ok && i < page_count; i++ )
+     {
+       uint32_t const addr = DFU_BANK_0_REGION_START + i * CODE_PAGE_SIZE;
+       PRINTF("Erase 0x%08lX\r\n", addr);
+-      nrfx_nvmc_page_erase(addr);
++      ok = flash_nrf5x_page_erase(addr);
++    }
++    if ( !ok )
++    {
++      dfu_update_status_t update_status = { .status_code = DFU_RESET };
++      bootloader_dfu_update_process(update_status);
++      return;
+     }
+ 
+     // invoke complete callback
+@@ -543,7 +552,11 @@ static uint32_t dfu_copy_sd(uint32_t * src, uint32_t * dst, uint32_t len)
+     sd_mbr_cmd.params.copy_sd.dst = dst;
+     sd_mbr_cmd.params.copy_sd.len = len / sizeof(uint32_t);
+ 
+-    return sd_mbr_command(&sd_mbr_cmd);
++    // nano: no MBR copy after the power-fail warning (errata 242).
++    if ( !flash_nrf5x_mbr_begin() ) return NRF_ERROR_INVALID_STATE;
++    uint32_t const err_code = sd_mbr_command(&sd_mbr_cmd);
++    flash_nrf5x_mbr_end();
++    return err_code;
+ }
+ 
+ 
+@@ -653,7 +666,11 @@ uint32_t dfu_bl_image_swap(void)
+         sd_mbr_cmd.params.copy_bl.bl_src = (uint32_t *)(bl_image_start);
+         sd_mbr_cmd.params.copy_bl.bl_len = bootloader_settings.bl_image_size / sizeof(uint32_t);
+ 
+-        return sd_mbr_command(&sd_mbr_cmd);
++        // nano: no MBR copy after the power-fail warning (errata 242).
++        if ( !flash_nrf5x_mbr_begin() ) return NRF_ERROR_INVALID_STATE;
++        uint32_t const err_code = sd_mbr_command(&sd_mbr_cmd);
++        flash_nrf5x_mbr_end();
++        return err_code;
+     }
+     return NRF_SUCCESS;
+ }
+diff --git a/src/flash_nrf5x.c b/src/flash_nrf5x.c
+index 12c6797..31c529f 100644
+--- a/src/flash_nrf5x.c
++++ b/src/flash_nrf5x.c
+@@ -26,6 +26,7 @@
+ #include "nrf_sdm.h"
+ #include "flash_nrf5x.h"
+ #include "boards.h"
++#include "bootloader.h"
+ 
+ #define FLASH_PAGE_SIZE           4096
+ #define FLASH_CACHE_INVALID_ADDR  0xffffffff
+@@ -33,6 +34,75 @@
+ static uint32_t _fl_addr = FLASH_CACHE_INVALID_ADDR;
+ static uint8_t _fl_buf[FLASH_PAGE_SIZE] __attribute__((aligned(4)));
+ 
++//--------------------------------------------------------------------+
++// nano: power-fail guard (nRF52840 Rev 3 errata 242)
++//--------------------------------------------------------------------+
++static bool _fl_refused = false; // latched until the next reset
++static uint32_t _fl_pofcon;
++
++// The nRF52840 has no POFSTAT register; EVENTS_POFWARN is the only sign of the
++// warning (PS v1.11 5.3.7). Nothing in the bootloader clears it after start-up.
++bool flash_nrf5x_power_ok (void)
++{
++  if ( NRF_POWER->EVENTS_POFWARN ) _fl_refused = true;
++  return !_fl_refused;
++}
++
++// Errata 242 workaround: disable POFWARN by writing POFCON before a write or
++// erase, and do not start one if EVENTS_POFWARN is already asserted. The check
++// after disabling catches a warning raised just before POF went off.
++static bool nvmc_begin (void)
++{
++  if ( !flash_nrf5x_power_ok() ) return false;
++
++  _fl_pofcon = NRF_POWER->POFCON;
++  NRF_POWER->POFCON = _fl_pofcon & ~POWER_POFCON_POF_Msk;
++
++  if ( !flash_nrf5x_power_ok() )
++  {
++    NRF_POWER->POFCON = _fl_pofcon;
++    return false;
++  }
++  return true;
++}
++
++// Enabling POF again raises EVENTS_POFWARN at once when VDD is still below the
++// threshold (PS v1.11 5.3.1.6), so the next check sees the warning.
++static void nvmc_end (void)
++{
++  NRF_POWER->POFCON = _fl_pofcon;
++}
++
++bool flash_nrf5x_page_erase (uint32_t addr)
++{
++  if ( !nvmc_begin() ) return false;
++  nrfx_nvmc_page_erase(addr);
++  nvmc_end();
++  return true;
++}
++
++bool flash_nrf5x_words_write (uint32_t addr, void const *src, uint32_t words)
++{
++  if ( !nvmc_begin() ) return false;
++  nrfx_nvmc_words_write(addr, src, words);
++  nvmc_end();
++
++  // The NVMC skips writes while VDD is below the POF threshold (PS v1.11
++  // 5.3.1.6) without reporting it. A word that did not take ends all writing.
++  if ( memcmp((void const *) addr, src, words * 4) != 0 ) _fl_refused = true;
++  return !_fl_refused;
++}
++
++bool flash_nrf5x_mbr_begin (void)
++{
++  return nvmc_begin();
++}
++
++void flash_nrf5x_mbr_end (void)
++{
++  nvmc_end();
++}
++
+ void flash_nrf5x_flush (bool need_erase)
+ {
+   if ( _fl_addr == FLASH_CACHE_INVALID_ADDR ) return;
+@@ -40,6 +110,16 @@ void flash_nrf5x_flush (bool need_erase)
+   // skip the write if contents matches
+   if ( memcmp(_fl_buf, (void *) _fl_addr, FLASH_PAGE_SIZE) != 0 )
+   {
++    // nano: every page written here is in the application region (the new
++    // application, or the new bootloader staged below the app data). Mark the
++    // application invalid before the first page changes, so that an update cut
++    // short stays in the bootloader instead of starting a half-written image.
++    if ( !bootloader_app_invalidate() )
++    {
++      _fl_addr = FLASH_CACHE_INVALID_ADDR;
++      return;
++    }
++
+     // - nRF52832 dfu via uart can miss incoming byte when erasing because cpu is blocked for > 2ms.
+     // Since dfu_prepare_func_app_erase() already erase the page for us, we can skip it here.
+     // - nRF52840 dfu serial/uf2 are USB-based which are DMA and should have no problems.
+@@ -48,11 +128,15 @@ void flash_nrf5x_flush (bool need_erase)
+     if ( need_erase )
+     {
+       PRINTF("Erase and ");
+-      nrfx_nvmc_page_erase(_fl_addr);
++      if ( !flash_nrf5x_page_erase(_fl_addr) )
++      {
++        _fl_addr = FLASH_CACHE_INVALID_ADDR;
++        return;
++      }
+     }
+ 
+     PRINTF("Write 0x%08lX\r\n", _fl_addr);
+-    nrfx_nvmc_words_write(_fl_addr, (uint32_t *) _fl_buf, FLASH_PAGE_SIZE / 4);
++    flash_nrf5x_words_write(_fl_addr, _fl_buf, FLASH_PAGE_SIZE / 4);
+   }
+ 
+   _fl_addr = FLASH_CACHE_INVALID_ADDR;
+diff --git a/src/flash_nrf5x.h b/src/flash_nrf5x.h
+index 9ab4619..72ce288 100644
+--- a/src/flash_nrf5x.h
++++ b/src/flash_nrf5x.h
+@@ -37,6 +37,19 @@
+ void flash_nrf5x_write (uint32_t dst, void const *src, int len, bool need_erase);
+ void flash_nrf5x_flush (bool need_erase);
+ 
++// nano: power-fail guard. An NVMC write or erase while the power-fail warning
++// (POFWARN) is asserted can hang the CPU (nRF52840 Rev 3 errata 242). Once
++// EVENTS_POFWARN has been seen, or a write did not read back, every call below
++// refuses until the next reset, and the caller must not touch flash itself.
++bool flash_nrf5x_power_ok (void);
++bool flash_nrf5x_page_erase (uint32_t addr);
++bool flash_nrf5x_words_write (uint32_t addr, void const *src, uint32_t words);
++
++// For MBR commands that write flash (COPY_BL, COPY_SD). Call the MBR only when
++// begin returns true; end restores POFCON when the command returns.
++bool flash_nrf5x_mbr_begin (void);
++void flash_nrf5x_mbr_end (void);
++
+ #ifdef __cplusplus
+  }
+ #endif
+diff --git a/src/usb/msc_uf2.c b/src/usb/msc_uf2.c
+index 4b6817f..dc93444 100644
+--- a/src/usb/msc_uf2.c
++++ b/src/usb/msc_uf2.c
+@@ -28,6 +28,7 @@
+ #if CFG_TUD_MSC
+ 
+ #include "bootloader.h"
++#include "flash_nrf5x.h"
+ 
+ /*------------------------------------------------------------------*/
+ /* MACRO TYPEDEF CONSTANT ENUM
+@@ -163,7 +164,10 @@ void tud_msc_write10_complete_cb(uint8_t lun)
+   static bool first_write = true;
+ 
+   // abort the DFU, uf2 block failed integrity check
+-  if ( _wr_state.aborted )
++  // nano: or the power-fail warning stopped the flash writes (errata 242).
++  // If any page had changed, the application was marked invalid first, and
++  // the bootloader stays in DFU mode until the file is copied again.
++  if ( _wr_state.aborted || !flash_nrf5x_power_ok() )
+   {
+     // aborted and reset
+     PRINTF("Aborted\r\n");
+@@ -214,7 +218,13 @@ void tud_msc_write10_complete_cb(uint8_t lun)
+           };
+ 
+           // on success, COPY_BL won't return but run the new bootloader right away.
+-          sd_mbr_command(&command);
++          // nano: only when every staged page was written and read back, and
++          // with POFWARN disabled for the copy (errata 242).
++          if ( flash_nrf5x_mbr_begin() )
++          {
++            sd_mbr_command(&command);
++            flash_nrf5x_mbr_end();
++          }
+         }
+ 
+         PRINTF("bootloader update complete\r\n");

@@ -1,0 +1,13 @@
+# nano_right: projects whose code or data is in the image, from the link map and the
+# compiler's dependency lists (merged hex files: the bytes of the hex).
+# bytes = loaded bytes of the objects whose source is in the project.
+# License files are in licenses/zmk/<project>/. notice = the project root has a NOTICE file.
+# project | bytes | sources | headers | SPDX identifiers in those files | license files | notice
+cmsis | 0 | 0 | 5 | Apache-2.0 | LICENSE.txt | no
+hal_nordic | 4171 | 7 | 69 | Apache-2.0 BSD-3-Clause | Apache-2.0.txt HEADERS.txt | no
+mbedtls | 17056 | 15 | 111 | Apache-2.0 OR GPL-2.0-or-later | LICENSE | no
+nano | 1064 | 2 | 2 | MIT | LICENSE | no
+zephyr | 166413 | 155 | 585 | Apache-2.0 BSD-3-Clause CC0-1.0 | LICENSE HEADERS.txt | no
+zephyr-sdk-gcc | 724 | 1 | 5 | - | COPYING COPYING.LIB COPYING.RUNTIME COPYING3 COPYING3.LIB HEADERS.txt | no
+zephyr-sdk-picolibc | 7785 | 1 | 38 | BSD-3-Clause | COPYING.GPL2 COPYING.NEWLIB COPYING.picolibc HEADERS.txt | no
+zmk | 10471 | 22 | 59 | MIT | LICENSE HEADERS.txt | no

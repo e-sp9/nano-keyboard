@@ -1,8 +1,13 @@
 # SPDX-License-Identifier: MIT
 """The flashing procedure agrees with the bring-up procedure and the files."""
 
+import hashlib
 import re
+import shutil
+import subprocess
+import urllib.request
 
+import pytest
 import uicr
 from record import ROOT, config
 
@@ -94,3 +99,94 @@ def test_step_17_items_have_firmware_pass_criteria():
     for line in mine.splitlines():
         if line.startswith("| ") and not line.startswith("| 項目") and "---" not in line:
             assert len(line.strip("|").split("|")) == 3 and line.split("|")[3].strip(), line
+
+
+# OpenOCD 0.12.0 files that the simulation runs unchanged: program (startup.tcl)
+# and nrf52_recover (nrf52.cfg). They are GPL-2.0-or-later, so they are fetched
+# into .scratch at the tag and checked by SHA-256 instead of being copied here.
+OPENOCD_URL = "https://raw.githubusercontent.com/openocd-org/openocd/v0.12.0/"
+OPENOCD = {
+    "startup.tcl": ("src/flash/startup.tcl", "444fcca65350ba05adba34454a88f79b1040303601451d5b3c5e51c484b72c7e"),
+    "nrf52.cfg": ("tcl/target/nrf52.cfg", "c8b7c25e121061908541529c55ff5e2fccee0ebc2614f7ab2e30400fb15e37dd"),
+}
+OPENOCD_CACHE = ROOT / ".scratch" / "dl" / "openocd-0.12.0"
+
+
+@pytest.fixture(scope="module")
+def openocd():
+    if not shutil.which("tclsh"):
+        pytest.skip("tclsh is not installed")
+    files = {}
+    for name, (path, digest) in OPENOCD.items():
+        local = OPENOCD_CACHE / name
+        if not local.exists():
+            try:
+                data = urllib.request.urlopen(OPENOCD_URL + path, timeout=30).read()
+            except OSError as error:
+                pytest.skip(f"cannot fetch OpenOCD 0.12.0 {path}: {error}")
+            OPENOCD_CACHE.mkdir(parents=True, exist_ok=True)
+            local.write_bytes(data)
+        assert hashlib.sha256(local.read_bytes()).hexdigest() == digest, name
+        files[name] = local
+    return files
+
+
+def simulate(openocd, scenario):
+    out = subprocess.run(
+        ["tclsh", str(FW / "tests" / "openocd_sim.tcl"), str(openocd["startup.tcl"]),
+         str(openocd["nrf52.cfg"]), str(FW / "swd" / "nano.cfg"), scenario],
+        capture_output=True, text=True, check=True).stdout.splitlines()
+    events = [line[3:] for line in out if line.startswith("EV ")]
+    return events, next(line for line in out if line.startswith("RESULT "))
+
+
+def test_first_flash_starts_the_chip_only_after_verify_and_readback(openocd):
+    events, result = simulate(openocd, "ok")
+    assert result == "RESULT ok"
+    at = events.index
+    dumps = [i for i, e in enumerate(events) if e.startswith("dump_image ")]
+    assert at("CTRL-AP ERASEALL") < at("reset init sysresetreq") < at("flash write_image erase image.hex")
+    assert at("flash write_image erase image.hex") < at("verify_image image.hex") < dumps[0]
+    assert len(dumps) == 3 and dumps[-1] < at("reset run sysresetreq")
+    # the only reset after the image is written is the last step; nrf52_recover
+    # resets through CTRL-AP before the write, while UICR is still erased
+    after_write = events[at("flash write_image erase image.hex"):]
+    assert [e for e in after_write if e.startswith(("reset", "CTRL-AP"))] == ["reset run sysresetreq"]
+    assert events[-1] == "reset run sysresetreq"
+    assert at("CTRL-AP RESET 1") < at("flash write_image erase image.hex")
+    assert at("mww 0x40000400 0xFFFFFFFF") < at("reset run sysresetreq")  # RESETREAS cleared first
+
+
+@pytest.mark.parametrize("scenario, message", [("write-fails", "** Programming Failed **"),
+                                               ("verify-fails", "** Verify Failed **")])
+def test_first_flash_never_starts_the_chip_after_a_failure(openocd, scenario, message):
+    events, result = simulate(openocd, scenario)
+    assert result == f"RESULT error {message}"
+    assert not any(e.startswith(("reset run", "dump_image", "mww")) for e in events), events
+
+
+def test_doc_starts_the_chip_from_swd_before_sw25():
+    first = section(DOC, "## 初回の書き込み")
+    # the command passes the image and the readback prefix that the proc takes
+    proc = re.search(r"^proc nano_first_flash \{(\w+) (\w+)\}", CFG, re.MULTILINE)
+    assert proc, "nano_first_flash takes an image and a readback prefix"
+    call = re.search(r'-c "nano_first_flash (\S+) (\S+)"', first)
+    assert call and call.group(1).endswith(".hex")
+    check = re.search(r"check_readback\.py (\S+)", first)
+    assert check and check.group(1) == call.group(2)
+    assert first.index("mkdir -p .scratch/readback") < first.index("nano_first_flash")
+    # row 6: verify, then the reset from SWD, then the comparison of the readback
+    row = FIRST[6][0]
+    assert row.index("照合") < row.index("`reset run`") < row.index("コマンド 3")
+    assert "Started." in FIRST[6][1]
+    # after writing: wait for the first boot, then press SW25 once, then read RESETREAS
+    after = table(section(DOC, "### 書いたあとの確認"))
+    assert "待つ" in after[1][0] and "SW25" not in after[1][0]
+    assert after[2][0] == "SW25 を 1 回押す"
+    assert "RESETPIN" in after[3][1]
+    assert "4.3.3" in first and "PSELRESET が未接続に戻り" in first
+    # power cycling with the probe attached is ruled out before any of it
+    rules = section(DOC, "## 決まり")
+    assert "電源を入れ直すときも、先に OpenOCD を終了し、SWD の線を外す" in rules
+    retry = section(DOC, "### 書いたあとの確認")
+    assert retry.index("OpenOCD を終了し") < retry.index("模擬電源を入れ直します")
