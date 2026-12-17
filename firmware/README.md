@@ -53,7 +53,7 @@ ZMK のビルドは 5 つのイメージを作ります。イメージごとに�
 
 | イメージ | 中身 | フラッシュ | RAM | SHA-256 |
 | --- | --- | ---: | ---: | --- |
-| `nano_bootloader-0.9.2_s140_6.1.1.hex` | MBR、SoftDevice、ブートローダー、UICR。SWD で 1 回だけ書く | 32,328 B（ブートローダー） | — | `d68c7cb3d510a125df19a2d283a5665d51b73c79247b7e3774c3502a54dc8a24` |
+| `nano_bootloader-0.9.2_s140_6.1.1.hex` | MBR、SoftDevice、ブートローダー、UICR。SWD で 1 回だけ書く | 33,004 B（ブートローダーのフラッシュ使用量。`.data` の初期値を含み、38 KiB の約 85%） | — | `d68c7cb3d510a125df19a2d283a5665d51b73c79247b7e3774c3502a54dc8a24` |
 | `update-nano_bootloader-0.9.2_nosd.uf2` | ブートローダーの更新用。MBR のブロックも入るが、ブートローダーは書かない | — | — | `39b6d88ce6858616808f134944939de9990dfdfd9be8708927d2276a237e0ac9` |
 | `nano_left.uf2` | 左（central、USB と BLE） | 230,712 B | 52,136 B | `f2dfeaf40abcaeeae06c860c83f24b6e47c7c451cabd0015bae1e5eecea89359` |
 | `nano_right.uf2` | 右（peripheral、BLE） | 179,100 B | 30,912 B | `ec9f7f9aae91aab8314ca5adfff9bb43f915814f2c810ed8804e46196e54b9d1` |

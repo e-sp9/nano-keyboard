@@ -1,45 +1,39 @@
 # SPDX-License-Identifier: MIT
 #
-# Runs firmware/swd/nano.cfg together with OpenOCD 0.12.0's own
-# src/flash/startup.tcl (the program proc) and tcl/target/nrf52.cfg (the
-# nrf52_recover proc) in a plain tclsh. Every OpenOCD command those scripts
-# reach is replaced by a stub that prints one line, so the output is the order
-# in which the probe would act on the chip. firmware/tests/test_flashing_doc.py
-# runs it and reads the lines.
+# Runs firmware/swd/nano.cfg with the OpenOCD 0.12.0 Tcl scripts in tclsh.
+# Stubs replace OpenOCD's native commands and log operations on the chip.
+# firmware/tests/test_flashing_doc.py supplies the scripts and reads the log.
 #
-#   tclsh openocd_sim.tcl <startup.tcl> <nrf52.cfg> <nano.cfg> <scenario>
+#   tclsh openocd_sim.tcl <openocd-dir> <nano.cfg> <scenario>
 #
 # scenario: ok, write-fails or verify-fails runs nano_first_flash; settings
 # runs nano_settings over the words given after it (from 0xFF000).
 
-lassign $argv startup_tcl nrf52_cfg nano_cfg scenario
-set memory [lrange $argv 4 end]
+lassign $argv openocd_dir nano_cfg scenario
+set memory [lrange $argv 3 end]
 
 proc ev {args} {
 	puts "EV [join $args { }]"
 }
 
 # --- file lookup -----------------------------------------------------------
-proc find {name} {
-	switch -- $name {
-		target/nrf52.cfg { return $::nrf52_cfg }
-		target/swj-dp.tcl { return "" }
+proc ocd_find {name} {
+	set path [file join $::openocd_dir tcl $name]
+	if {![file isfile $path]} {
+		error "can't find $name"
 	}
-	error "find $name"
-}
-rename source tcl_source
-proc source {path} {
-	if {$path ne ""} {
-		uplevel #0 [list tcl_source $path]
-	}
+	return $path
 }
 
 # --- configuration commands (no effect on the chip) ------------------------
 proc adapter {args} {}
-proc transport {args} {}
-proc swj_newdap {args} {}
+proc transport {sub {name ""}} {
+	if {$sub ne "select"} { error "transport $sub" }
+	if {$name ne ""} { set ::selected_transport $name }
+	return $::selected_transport
+}
+proc swd {args} {}
 proc dap {args} {}
-proc using_hla {} { return 0 }
 proc add_help_text {args} {}
 proc add_usage_text {args} {}
 proc poll {args} {}
@@ -94,18 +88,25 @@ proc verify_image {args} {
 	ev verify_image {*}$args
 	if {$::scenario eq "verify-fails"} { error "verify failed" }
 }
-proc mrw {address} {
+# mem_helper.tcl defines mrw only when nano.cfg sources it. In OpenOCD 0.12.0,
+# tcl/mem_helper.tcl:6-8 returns the result of read_memory $reg 32 1.
+proc read_memory {address width count} {
+	if {$width != 32 || $count != 1} {
+		error "expected one 32-bit word"
+	}
 	set i [expr {($address - 0xFF000) / 4}]
 	if {$i >= 0 && $i < [llength $::memory]} {
-		return [expr {[lindex $::memory $i]}]
+		return [list [expr {[lindex $::memory $i]}]]
 	}
-	return 0
+	return [list 0]
 }
 proc mww {address value} { ev mww $address $value }
 proc dump_image {file address size} { ev dump_image $file $address $size }
 
 set reset_config none
-source $startup_tcl
+source [file join $openocd_dir src helper startup.tcl]
+source [file join $openocd_dir src target startup.tcl]
+source [file join $openocd_dir src flash startup.tcl]
 source $nano_cfg
 if {$scenario eq "settings"} {
 	nano_settings

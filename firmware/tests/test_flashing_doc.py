@@ -101,40 +101,46 @@ def test_step_17_items_have_firmware_pass_criteria():
             assert len(line.strip("|").split("|")) == 3 and line.split("|")[3].strip(), line
 
 
-# OpenOCD 0.12.0 files that the simulation runs unchanged: program (startup.tcl)
-# and nrf52_recover (nrf52.cfg). They are GPL-2.0-or-later, so they are fetched
-# into .scratch at the tag and checked by SHA-256 instead of being copied here.
+# The simulator loads OpenOCD 0.12.0's Tcl scripts from a temporary directory.
+# They are GPL-2.0-or-later and fetched at the tag with SHA-256 verification.
 OPENOCD_URL = "https://raw.githubusercontent.com/openocd-org/openocd/v0.12.0/"
 OPENOCD = {
-    "startup.tcl": ("src/flash/startup.tcl", "444fcca65350ba05adba34454a88f79b1040303601451d5b3c5e51c484b72c7e"),
-    "nrf52.cfg": ("tcl/target/nrf52.cfg", "c8b7c25e121061908541529c55ff5e2fccee0ebc2614f7ab2e30400fb15e37dd"),
+    "src/flash/startup.tcl": "444fcca65350ba05adba34454a88f79b1040303601451d5b3c5e51c484b72c7e",
+    "src/helper/startup.tcl": "b2420846c44f2f9f0e42e37e70bee5f9c110ad66f19c54dd77162ef16caf4381",
+    "src/target/startup.tcl": "49d6edca2868b4680b945f3d5de26c24c803d8cf1c636db74ca4a46cad137834",
+    "tcl/mem_helper.tcl": "01794a37e9a8bdc20e2304ee64e9d70549c0872f5f6c40fa032a165bcbba1fd2",
+    "tcl/target/nrf52.cfg": "c8b7c25e121061908541529c55ff5e2fccee0ebc2614f7ab2e30400fb15e37dd",
+    "tcl/target/swj-dp.tcl": "aad132008735bbafea3d18a304632c638f0fb99bfc19530c9f577eda2b10410a",
 }
 OPENOCD_CACHE = ROOT / ".scratch" / "dl" / "openocd-0.12.0"
 
 
 @pytest.fixture(scope="module")
-def openocd():
+def openocd(tmp_path_factory):
     if not shutil.which("tclsh"):
         pytest.skip("tclsh is not installed")
-    files = {}
-    for name, (path, digest) in OPENOCD.items():
-        local = OPENOCD_CACHE / name
-        if not local.exists():
+    scripts = tmp_path_factory.mktemp("openocd-0.12.0")
+    for path, digest in OPENOCD.items():
+        local = scripts / path
+        cached = OPENOCD_CACHE / local.name
+        if path in ("src/flash/startup.tcl", "tcl/target/nrf52.cfg") and cached.exists():
+            data = cached.read_bytes()
+        else:
             try:
-                data = urllib.request.urlopen(OPENOCD_URL + path, timeout=30).read()
+                with urllib.request.urlopen(OPENOCD_URL + path, timeout=30) as response:
+                    data = response.read()
             except OSError as error:
                 pytest.skip(f"cannot fetch OpenOCD 0.12.0 {path}: {error}")
-            OPENOCD_CACHE.mkdir(parents=True, exist_ok=True)
-            local.write_bytes(data)
-        assert hashlib.sha256(local.read_bytes()).hexdigest() == digest, name
-        files[name] = local
-    return files
+        assert hashlib.sha256(data).hexdigest() == digest, path
+        local.parent.mkdir(parents=True, exist_ok=True)
+        local.write_bytes(data)
+    return scripts
 
 
 def simulate(openocd, scenario):
     out = subprocess.run(
-        ["tclsh", str(FW / "tests" / "openocd_sim.tcl"), str(openocd["startup.tcl"]),
-         str(openocd["nrf52.cfg"]), str(FW / "swd" / "nano.cfg"), scenario],
+        ["tclsh", str(FW / "tests" / "openocd_sim.tcl"), str(openocd),
+         str(FW / "swd" / "nano.cfg"), scenario],
         capture_output=True, text=True, check=True).stdout.splitlines()
     events = [line[3:] for line in out if line.startswith("EV ")]
     return events, next(line for line in out if line.startswith("RESULT "))
@@ -201,8 +207,8 @@ def settings_record(words7):
 
 def nano_settings(openocd, words):
     out = subprocess.run(
-        ["tclsh", str(FW / "tests" / "openocd_sim.tcl"), str(openocd["startup.tcl"]),
-         str(openocd["nrf52.cfg"]), str(FW / "swd" / "nano.cfg"), "settings", *(f"0x{w:08X}" for w in words)],
+        ["tclsh", str(FW / "tests" / "openocd_sim.tcl"), str(openocd),
+         str(FW / "swd" / "nano.cfg"), "settings", *(f"0x{w:08X}" for w in words)],
         capture_output=True, text=True, check=True).stdout.splitlines()
     return [line[5:] for line in out if line.startswith("ECHO SETTINGS")]
 
