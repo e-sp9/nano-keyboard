@@ -1,5 +1,6 @@
 """Measure generated solids against the independently extracted factory records."""
 
+import re
 from dataclasses import replace
 
 import numpy as np
@@ -169,3 +170,27 @@ def test_component_gap_limits():
         gaps(f, p)
     # All fitted parts and solder joints must have a documented clearance.
     assert len(dict(gaps(f, p | {"endcap": original}))) == 74
+
+
+def test_documented_gap_targets():
+    from step2_check import GAP_TARGETS
+
+    guide = (a.ROOT / "docs" / "board-fit.md").read_text()
+    table = guide.split("| 部品 | 2 mm | 3 mm |\n")[1].split("\n\n", 1)[0]
+    documented = {}
+    for row in table.splitlines()[1:]:
+        label, thin, thick = (cell.strip() for cell in row.strip("|").split("|"))
+        for group in label.split()[0].split("、"):
+            if label.startswith("SW26 つまみ"):
+                refs = ["lever"]
+            elif group in ("JP3", "JP4"):
+                refs = [group + ".1", group + ".2"]
+            elif span := re.fullmatch(r"([A-Z]+)(\d+)〜(\d+)", group):
+                prefix, first, last = span.groups()
+                refs = [f"{prefix}{i}" for i in range(int(first), int(last) + 1)]
+            else:
+                refs = [group]
+            for ref in refs:
+                assert ref not in documented, ("duplicate row", ref)
+                documented[ref] = (float(thin), float(thick))
+    assert documented == GAP_TARGETS
