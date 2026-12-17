@@ -25,8 +25,3 @@ void bootloader_util_settings_get(const bootloader_settings_t ** pp_bootloader_s
 {
   *pp_bootloader_settings = (const bootloader_settings_t *) (uintptr_t) BOOTLOADER_SETTINGS_ADDRESS;
 }
-
-bool is_ota(void)
-{
-  return false; /* main.c: OTA only after GPREGRET 0xA8 or 0xB1, which nothing on this board writes */
-}

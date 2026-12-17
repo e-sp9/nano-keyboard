@@ -9,9 +9,11 @@
 #
 #   tclsh openocd_sim.tcl <startup.tcl> <nrf52.cfg> <nano.cfg> <scenario>
 #
-# scenario: ok, write-fails or verify-fails.
+# scenario: ok, write-fails or verify-fails runs nano_first_flash; settings
+# runs nano_settings over the words given after it (from 0xFF000).
 
 lassign $argv startup_tcl nrf52_cfg nano_cfg scenario
+set memory [lrange $argv 4 end]
 
 proc ev {args} {
 	puts "EV [join $args { }]"
@@ -92,13 +94,23 @@ proc verify_image {args} {
 	ev verify_image {*}$args
 	if {$::scenario eq "verify-fails"} { error "verify failed" }
 }
-proc mrw {address} { return 0 }
+proc mrw {address} {
+	set i [expr {($address - 0xFF000) / 4}]
+	if {$i >= 0 && $i < [llength $::memory]} {
+		return [expr {[lindex $::memory $i]}]
+	}
+	return 0
+}
 proc mww {address value} { ev mww $address $value }
 proc dump_image {file address size} { ev dump_image $file $address $size }
 
 set reset_config none
 source $startup_tcl
 source $nano_cfg
+if {$scenario eq "settings"} {
+	nano_settings
+	exit
+}
 if {[catch {nano_first_flash image.hex rb/first} message]} {
 	puts "RESULT error $message"
 } else {

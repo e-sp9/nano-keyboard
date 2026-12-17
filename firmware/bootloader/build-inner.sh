@@ -91,15 +91,20 @@ if [ -n "$dirty" ]; then
 fi
 cp -R "$MODULE/bootloader/nano" src/boards/nano
 
+# The simulation is compiled from the pinned source and again after each
+# patch, so that the record shows what each patch changes.
 SIM="$WS/sim"
 rm -rf "$SIM"
 mkdir -p "$SIM"
 sh "$MODULE/bootloader/sim/build-sim.sh" "$SRC" "$SIM/pof_sim-upstream"
+SIMS="--sim upstream=$SIM/pof_sim-upstream"
 for patch in "$MODULE"/bootloader/patches/*.patch; do
     git apply --whitespace=nowarn "$patch"
+    n=$(basename "$patch" | cut -d- -f1)
+    sh "$MODULE/bootloader/sim/build-sim.sh" "$SRC" "$SIM/pof_sim-$n"
+    SIMS="$SIMS --sim $n=$SIM/pof_sim-$n"
 done
 git status --porcelain --ignore-submodules=none
-sh "$MODULE/bootloader/sim/build-sim.sh" "$SRC" "$SIM/pof_sim-patched"
 
 # __DATE__ and __TIME__ go into INFO_UF2.TXT; pin them to the commit time.
 SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
@@ -118,14 +123,15 @@ python3 "$MODULE/bootloader/uicr.py" "$BUILD/${NAME}_s140_6.1.1.hex" \
 cp "$BUILD/update-${NAME}_nosd.uf2" "$OUT/"
 
 # Copy a ZMK image over another and update the bootloader, with the supply
-# falling below the power-fail threshold at each step in turn. The ZMK images
-# are the ones this work folder has just built, or else the recorded ones.
+# falling below the power-fail threshold at each step in turn; start from
+# settings pages that an erase or a write left half done. The ZMK images are
+# the ones this work folder has just built, or else the recorded ones.
 ZMK_UF2="$OUT"
 [ -f "$OUT/nano_left.uf2" ] && [ -f "$OUT/nano_right.uf2" ] || ZMK_UF2="$MODULE/dist"
 mkdir -p "$OUT/record"
+# shellcheck disable=SC2086
 python3 "$MODULE/bootloader/sim/pof_sim.py" "$SIM/work" "$OUT/${NAME}_s140_6.1.1.hex" \
-    "$OUT/update-${NAME}_nosd.uf2" "$ZMK_UF2/nano_right.uf2" "$ZMK_UF2/nano_left.uf2" \
-    --sim upstream="$SIM/pof_sim-upstream" --sim patched="$SIM/pof_sim-patched" \
+    "$OUT/update-${NAME}_nosd.uf2" "$ZMK_UF2/nano_right.uf2" "$ZMK_UF2/nano_left.uf2" $SIMS \
     --source "$MODULE" "$MODULE"/bootloader/patches/*.patch "$MODULE"/bootloader/sim/*.[chs]* "$MODULE"/bootloader/sim/*.py \
     >"$OUT/record/bootloader-pof.txt"
 sed -n '/^# source/,/^#$/p' "$OUT/record/bootloader-pof.txt"

@@ -7,7 +7,7 @@ adafruit-bootloader | src/dfu_ble_svc.c | 242
 adafruit-bootloader | src/dfu_init.c | 154
 adafruit-bootloader | src/flash_nrf5x.c | 4469
 adafruit-bootloader | src/main.c | 1163
-adafruit-bootloader | src/usb/msc_uf2.c | 1016
+adafruit-bootloader | src/usb/msc_uf2.c | 1048
 adafruit-bootloader | src/usb/uf2/ghostfat.c | 1749
 adafruit-bootloader | src/usb/usb.c | 208
 adafruit-bootloader | src/usb/usb_desc.c | 681
@@ -33,7 +33,7 @@ nordic-sdk | components/libraries/util/app_util_platform.c | 128
 nordic-sdk11 | components/ble/ble_services/ble_dfu/ble_dfu.c | 1284
 nordic-sdk11 | components/ble/ble_services/ble_dis/ble_dis.c | 426
 nordic-sdk11 | components/drivers_nrf/pstorage/pstorage_raw.c | 854
-nordic-sdk11 | components/libraries/bootloader_dfu/bootloader.c | 1269
+nordic-sdk11 | components/libraries/bootloader_dfu/bootloader.c | 1803
 nordic-sdk11 | components/libraries/bootloader_dfu/bootloader_settings.c | 4116
 nordic-sdk11 | components/libraries/bootloader_dfu/bootloader_util.c | 64
 nordic-sdk11 | components/libraries/bootloader_dfu/dfu_single_bank.c | 1926

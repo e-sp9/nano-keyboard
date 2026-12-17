@@ -1,0 +1,319 @@
+diff --git a/lib/sdk11/components/libraries/bootloader_dfu/bootloader.c b/lib/sdk11/components/libraries/bootloader_dfu/bootloader.c
+index 6acbc49..3ace3f2 100644
+--- a/lib/sdk11/components/libraries/bootloader_dfu/bootloader.c
++++ b/lib/sdk11/components/libraries/bootloader_dfu/bootloader.c
+@@ -55,6 +55,129 @@ static bool m_cancel_timeout_on_usb; /**< If set the timeout is cancelled when U
+ APP_TIMER_DEF( _dfu_startup_timer );
+ volatile bool dfu_startup_packet_received = false;
+ 
++//--------------------------------------------------------------------+
++// nano: the settings page holds a sealed record
++//--------------------------------------------------------------------+
++// The record is the settings, the CRC-32 of the image that a pending
++// SoftDevice or bootloader swap copies from, and the complement of those
++// eight words. The bits of an erase or a write cut short are undefined (PS
++// v1.11 4.3.2, 4.3.7). Where they only move the way the operation moves them
++// (an erase towards 1, a write towards 0), every word pairs up with its
++// complement only as in the old record or in the new one; any other bit
++// pattern would need all 256 bits to pair up. A page whose record does not
++// pair up reads as an erased page: no valid application and no swap, so the
++// bootloader waits for a UF2 file and never copies at start-up.
++typedef struct
++{
++  bootloader_settings_t settings;
++  uint32_t              image_crc;
++  uint32_t              check[sizeof(bootloader_settings_t) / 4 + 1];
++} settings_record_t;
++
++// End of the application region, below the application data
++#define APP_REGION_END  (BOOTLOADER_REGION_START - DFU_APP_DATA_RESERVED)
++
++static bool settings_load(bootloader_settings_t * p_settings, uint32_t * p_image_crc)
++{
++  bootloader_settings_t const * p_bootloader_settings;
++  bootloader_util_settings_get(&p_bootloader_settings);
++
++  settings_record_t const * record = (settings_record_t const *) p_bootloader_settings;
++  uint32_t const * words = (uint32_t const *) record;
++
++  for ( uint32_t i = 0; i < ARRAY_SIZE(record->check); i++ )
++  {
++    if ( words[i] != ~record->check[i] )
++    {
++      memset(p_settings, 0, sizeof(bootloader_settings_t));
++      p_settings->bank_0 = BANK_INVALID_APP;
++      p_settings->bank_1 = BANK_INVALID_APP;
++      *p_image_crc = 0;
++      return false;
++    }
++  }
++
++  memcpy(p_settings, &record->settings, sizeof(bootloader_settings_t));
++  *p_image_crc = record->image_crc;
++  return true;
++}
++
++// CRC-32 as in IEEE 802.3 and zlib, four bits at a time
++static uint32_t image_crc32(uint32_t addr, uint32_t len)
++{
++  static const uint32_t table[16] =
++  {
++    0x00000000, 0x1DB71064, 0x3B6E20C8, 0x26D930AC, 0x76DC4190, 0x6B6B51F4, 0x4DB26158, 0x5005713C,
++    0xEDB88320, 0xF00F9344, 0xD6D6A3E8, 0xCB61B38C, 0x9B64C2B0, 0x86D3D2D4, 0xA00AE278, 0xBDBDF21C
++  };
++  uint8_t const * p = (uint8_t const *) addr;
++  uint32_t crc = 0xFFFFFFFF;
++
++  while ( len-- )
++  {
++    crc ^= *p++;
++    crc = (crc >> 4) ^ table[crc & 15];
++    crc = (crc >> 4) ^ table[crc & 15];
++  }
++  return ~crc;
++}
++
++static bool swap_pending(bootloader_settings_t const * p_settings)
++{
++  return p_settings->bank_0 == BANK_VALID_SD || p_settings->bank_1 == BANK_VALID_BOOT;
++}
++
++// Where the image of a swap starts: the SoftDevice, then the bootloader
++static uint32_t swap_image_start(bootloader_settings_t const * p_settings)
++{
++  return p_settings->sd_image_size ? p_settings->sd_image_start : DFU_BANK_0_REGION_START;
++}
++
++// A swap that start-up may run: a SoftDevice update (with or without a
++// bootloader) or a bootloader update; the image lies in the application
++// region and a SoftDevice copy does not overlap it, so it stays intact until
++// the swap ends; the bootloader in it starts inside the bootloader region;
++// and the image still has the CRC-32 that it had when the transfer ended,
++// after the CRC of the init packet had been checked.
++static bool swap_ok(bootloader_settings_t const * p_settings, uint32_t image_crc)
++{
++  uint32_t const sd    = p_settings->sd_image_size;
++  uint32_t const bl    = p_settings->bl_image_size;
++  uint32_t const start = swap_image_start(p_settings);
++
++  if ( p_settings->bank_0 == BANK_VALID_SD )
++  {
++    if ( sd == 0 ) return false;
++  }
++  else if ( p_settings->bank_1 == BANK_VALID_BOOT )
++  {
++    if ( sd != 0 || bl == 0 ) return false;
++  }
++  else
++  {
++    return false;
++  }
++
++  if ( p_settings->app_image_size != 0 || ((sd | bl | start) & 3) ) return false;
++  if ( sd > APP_REGION_END || bl > DFU_BL_IMAGE_MAX_SIZE ) return false;
++  if ( start < SOFTDEVICE_REGION_START + sd || start > APP_REGION_END ) return false;
++  if ( sd + bl > APP_REGION_END - start ) return false;
++
++  if ( bl )
++  {
++    uint32_t const * vectors = (uint32_t const *) (start + sd);
++    uint32_t const sp    = vectors[0];
++    uint32_t const reset = vectors[1];
++
++    // initial stack pointer in RAM (256 KB), reset handler in the new bootloader
++    if ( sp <= 0x20000000 || sp > 0x20040000 ) return false;
++    if ( !(reset & 1) || reset < BOOTLOADER_REGION_START || reset >= BOOTLOADER_REGION_START + bl ) return false;
++  }
++
++  return image_crc32(start, sd + bl) == image_crc;
++}
++
++
+ /**@brief   Function for handling callbacks from pstorage module.
+  *
+  * @details Handles pstorage results for clear and storage operation. For detailed description of
+@@ -151,8 +274,11 @@ bool bootloader_app_is_valid(void)
+   bool success = false;
+   uint32_t const app_addr = DFU_BANK_0_REGION_START;
+ 
+-  bootloader_settings_t const *p_bootloader_settings;
+-  bootloader_util_settings_get(&p_bootloader_settings);
++  // nano: from a sealed record only
++  bootloader_settings_t settings;
++  uint32_t record_crc;
++  bootloader_settings_t const *p_bootloader_settings = &settings;
++  settings_load(&settings, &record_crc);
+ 
+   enum { EMPTY_FLASH = 0xFFFFFFFFUL };
+ 
+@@ -171,6 +297,9 @@ bool bootloader_app_is_valid(void)
+     // A stored crc value of 0 indicates that CRC checking is not used.
+     if ( p_bootloader_settings->bank_0_crc != 0 )
+     {
++      // nano: never read past the application region
++      if ( p_bootloader_settings->bank_0_size > APP_REGION_END - app_addr ) return false;
++
+       image_crc = crc16_compute((uint8_t*) app_addr,
+                                 p_bootloader_settings->bank_0_size,
+                                 NULL);
+@@ -185,12 +314,24 @@ bool bootloader_app_is_valid(void)
+ 
+ static void bootloader_settings_save(bootloader_settings_t * p_settings)
+ {
++  // nano: store a sealed record (settings_record_t). Only the end of a
++  // SoftDevice or bootloader transfer leaves a swap pending; the record then
++  // keeps the CRC-32 of the image, which dfu_init_postvalidate() has just
++  // checked against the CRC of the init packet.
++  __attribute__((aligned(4))) static settings_record_t record;
++  uint32_t const * words = (uint32_t const *) &record;
++
++  memcpy(&record.settings, p_settings, sizeof(bootloader_settings_t));
++  record.image_crc = swap_pending(p_settings) ?
++                     image_crc32(swap_image_start(p_settings), p_settings->sd_image_size + p_settings->bl_image_size) : 0;
++  for ( uint32_t i = 0; i < ARRAY_SIZE(record.check); i++ ) record.check[i] = ~words[i];
++
+   if ( is_ota() )
+   {
+-    uint32_t err_code = pstorage_clear(&m_bootsettings_handle, sizeof(bootloader_settings_t));
++    uint32_t err_code = pstorage_clear(&m_bootsettings_handle, sizeof(record));
+     APP_ERROR_CHECK(err_code);
+ 
+-    err_code = pstorage_store(&m_bootsettings_handle, (uint8_t *) p_settings, sizeof(bootloader_settings_t), 0);
++    err_code = pstorage_store(&m_bootsettings_handle, (uint8_t *) &record, sizeof(record), 0);
+     APP_ERROR_CHECK(err_code);
+   }
+   else
+@@ -199,7 +340,7 @@ static void bootloader_settings_save(bootloader_settings_t * p_settings)
+     // the DFU session instead. A settings page left erased or half-written
+     // reads as no valid application, so the next start stays in DFU mode.
+     if ( flash_nrf5x_page_erase(BOOTLOADER_SETTINGS_ADDRESS) &&
+-         flash_nrf5x_words_write(BOOTLOADER_SETTINGS_ADDRESS, p_settings, sizeof(bootloader_settings_t) / 4) )
++         flash_nrf5x_words_write(BOOTLOADER_SETTINGS_ADDRESS, &record, sizeof(record) / 4) )
+     {
+       pstorage_callback_handler(&m_bootsettings_handle, PSTORAGE_STORE_OP_CODE, NRF_SUCCESS, (uint8_t *) p_settings, sizeof(bootloader_settings_t));
+     }
+@@ -213,29 +354,34 @@ static void bootloader_settings_save(bootloader_settings_t * p_settings)
+ 
+ bool bootloader_app_invalidate(void)
+ {
+-  bootloader_settings_t const * p_bootloader_settings;
++  bootloader_settings_t settings;
++  uint32_t image_crc;
+ 
+   // BLE OTA runs with the SoftDevice, which owns POWER and the NVMC and
+   // stores through pstorage; its prepare step already marks the application
+   // invalid before the data arrives. Nothing on this board enters OTA.
+   if ( is_ota() ) return true;
+ 
+-  bootloader_util_settings_get(&p_bootloader_settings);
+-  if ( p_bootloader_settings->bank_0 != BANK_VALID_APP ) return true;
++  settings_load(&settings, &image_crc);
++  if ( settings.bank_0 != BANK_VALID_APP ) return true;
+ 
+   dfu_update_status_t update_status = { .status_code = DFU_BANK_0_ERASED };
+   bootloader_dfu_update_process(update_status);
+ 
+-  return p_bootloader_settings->bank_0 != BANK_VALID_APP;
++  settings_load(&settings, &image_crc);
++  return settings.bank_0 != BANK_VALID_APP;
+ }
+ 
+ 
+ void bootloader_dfu_update_process(dfu_update_status_t update_status)
+ {
+   __attribute__((aligned(4)))  static bootloader_settings_t settings;
+-  bootloader_settings_t const * p_bootloader_settings;
++  // nano: from a sealed record only
++  bootloader_settings_t current;
++  uint32_t image_crc;
++  bootloader_settings_t const * p_bootloader_settings = &current;
+ 
+-  bootloader_util_settings_get(&p_bootloader_settings);
++  settings_load(&current, &image_crc);
+ 
+   if (update_status.status_code == DFU_UPDATE_APP_COMPLETE)
+   {
+@@ -318,7 +464,8 @@ void bootloader_dfu_update_process(dfu_update_status_t update_status)
+     settings.bank_0_crc  = 0;
+     settings.bank_0_size = 0;
+     settings.bank_0      = BANK_INVALID_APP;
+-    settings.bank_1      = p_bootloader_settings->bank_1;
++    // nano: the image of a pending swap lies in bank 0, which is being erased
++    settings.bank_1      = BANK_INVALID_APP;
+ 
+     bootloader_settings_save(&settings);
+   }
+@@ -432,17 +579,11 @@ void bootloader_app_start(void)
+ 
+ bool bootloader_dfu_sd_in_progress(void)
+ {
+-  bootloader_settings_t const * p_bootloader_settings;
+-
+-  bootloader_util_settings_get(&p_bootloader_settings);
++  // nano: only a sealed record whose swap checks out (swap_ok)
++  bootloader_settings_t settings;
++  uint32_t image_crc;
+ 
+-  if (p_bootloader_settings->bank_0 == BANK_VALID_SD ||
+-      p_bootloader_settings->bank_1 == BANK_VALID_BOOT)
+-  {
+-    return true;
+-  }
+-
+-  return false;
++  return settings_load(&settings, &image_crc) && swap_ok(&settings, image_crc);
+ }
+ 
+ 
+@@ -488,16 +629,16 @@ uint32_t bootloader_dfu_sd_update_finalize(void)
+ 
+ void bootloader_settings_get(bootloader_settings_t * const p_settings)
+ {
+-  bootloader_settings_t const * p_bootloader_settings;
++  // nano: the swap and its image (dfu_single_bank.c) come from here. Give
++  // them only from a sealed record whose swap checks out; otherwise no
++  // SoftDevice and no bootloader, so nothing is compared or copied.
++  uint32_t image_crc;
+ 
+-  bootloader_util_settings_get(&p_bootloader_settings);
+-
+-  p_settings->bank_0         = p_bootloader_settings->bank_0;
+-  p_settings->bank_0_crc     = p_bootloader_settings->bank_0_crc;
+-  p_settings->bank_0_size    = p_bootloader_settings->bank_0_size;
+-  p_settings->bank_1         = p_bootloader_settings->bank_1;
+-  p_settings->sd_image_size  = p_bootloader_settings->sd_image_size;
+-  p_settings->bl_image_size  = p_bootloader_settings->bl_image_size;
+-  p_settings->app_image_size = p_bootloader_settings->app_image_size;
+-  p_settings->sd_image_start = p_bootloader_settings->sd_image_start;
++  if ( !settings_load(p_settings, &image_crc) || !swap_ok(p_settings, image_crc) )
++  {
++    p_settings->sd_image_size  = 0;
++    p_settings->bl_image_size  = 0;
++    p_settings->app_image_size = 0;
++    p_settings->sd_image_start = 0;
++  }
+ }
+diff --git a/src/usb/msc_uf2.c b/src/usb/msc_uf2.c
+index dc93444..30022e5 100644
+--- a/src/usb/msc_uf2.c
++++ b/src/usb/msc_uf2.c
+@@ -218,9 +218,16 @@ void tud_msc_write10_complete_cb(uint8_t lun)
+           };
+ 
+           // on success, COPY_BL won't return but run the new bootloader right away.
+-          // nano: only when every staged page was written and read back, and
+-          // with POFWARN disabled for the copy (errata 242).
+-          if ( flash_nrf5x_mbr_begin() )
++          // nano: only when every staged page was written and read back, the
++          // staged image starts inside the bootloader region (initial stack
++          // pointer in RAM, reset handler in the region), and with POFWARN
++          // disabled for the copy (errata 242).
++          uint32_t const sp    = new_bootloader[0];
++          uint32_t const reset = new_bootloader[1];
++          bool const vectors_ok = (sp > 0x20000000) && (sp <= 0x20040000) && (reset & 1) &&
++                                  (reset >= BOOTLOADER_ADDR_START) && (reset < BOOTLOADER_ADDR_END);
++
++          if ( vectors_ok && flash_nrf5x_mbr_begin() )
+           {
+             sd_mbr_command(&command);
+             flash_nrf5x_mbr_end();

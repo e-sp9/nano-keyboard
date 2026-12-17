@@ -35,13 +35,21 @@ DEFS="-DNRF52840_XXAA -DS140 -DSOFTDEVICE_PRESENT -DSVCALL_AS_NORMAL_FUNCTION
 CFLAGS="-std=gnu11 -O1 -g -U__unix -fshort-enums -fno-strict-aliasing -ffunction-sections
  -fdata-sections -w"
 
+# The bootloader's own sources, as the bootloader builds them
 # shellcheck disable=SC2086
-for f in src/flash_nrf5x.c src/usb/msc_uf2.c src/usb/uf2/ghostfat.c lib/sdk/components/libraries/crc16/crc16.c; do
+for f in src/flash_nrf5x.c src/usb/msc_uf2.c src/usb/uf2/ghostfat.c src/dfu_init.c \
+    lib/sdk11/components/libraries/bootloader_dfu/dfu_single_bank.c \
+    lib/sdk/components/libraries/crc16/crc16.c; do
     gcc $CFLAGS $DEFS $INC -include "$HERE/sim.h" -c "$SRC/$f" -o "$OBJ/$(basename "$f" .c).o"
 done
+# bootloader.c and main.c, wrapped (sim_bootloader.c, sim_main.c)
 # shellcheck disable=SC2086
-gcc $CFLAGS $DEFS $INC -include "$HERE/sim.h" -c "$HERE/sim_bootloader.c" -o "$OBJ/sim_bootloader.o"
+for f in sim_bootloader sim_main; do
+    gcc $CFLAGS $DEFS $INC -I"$SRC/src" -include "$HERE/sim.h" -c "$HERE/$f.c" -o "$OBJ/$f.o"
+done
 # shellcheck disable=SC2086
 gcc $CFLAGS $DEFS $INC -c "$HERE/pof_sim.c" -o "$OBJ/pof_sim.o"
+# shellcheck disable=SC2086
+gcc $CFLAGS -c "$HERE/sim_stubs.c" -o "$OBJ/sim_stubs.o"
 # bootloaderConfig (the CF2 block) sits at 0xFD800 in the bootloader's image.
 gcc -no-pie -Wl,--gc-sections -Wl,--defsym=bootloaderConfig=0xFD800 "$OBJ"/*.o -o "$OUT"

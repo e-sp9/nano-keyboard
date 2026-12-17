@@ -190,3 +190,35 @@ def test_doc_starts_the_chip_from_swd_before_sw25():
     assert "電源を入れ直すときも、先に OpenOCD を終了し、SWD の線を外す" in rules
     retry = section(DOC, "### 書いたあとの確認")
     assert retry.index("OpenOCD を終了し") < retry.index("模擬電源を入れ直します")
+
+
+def settings_record(words7):
+    """The page the bootloader writes after patch 0002: the seven words of the
+    settings, the CRC-32 of a pending swap's image, and the complement of all eight."""
+    words = list(words7) + [0]
+    return words + [w ^ 0xFFFFFFFF for w in words]
+
+
+def nano_settings(openocd, words):
+    out = subprocess.run(
+        ["tclsh", str(FW / "tests" / "openocd_sim.tcl"), str(openocd["startup.tcl"]),
+         str(openocd["nrf52.cfg"]), str(FW / "swd" / "nano.cfg"), "settings", *(f"0x{w:08X}" for w in words)],
+        capture_output=True, text=True, check=True).stdout.splitlines()
+    return [line[5:] for line in out if line.startswith("ECHO SETTINGS")]
+
+
+def test_nano_settings_tells_a_sealed_record_from_a_half_erased_one(openocd):
+    patch = (FW / "bootloader" / "patches").glob("0002-*.patch")
+    text = next(patch).read_text()
+    assert "uint32_t              check[sizeof(bootloader_settings_t) / 4 + 1];" in text
+    zmk_valid = settings_record([0x00000001, 0x000000FF, 0, 0, 0, 0, 0])
+    assert nano_settings(openocd, zmk_valid)[-1] == "SETTINGS bank_0 0x0001 bank_1 0x00FF sealed"
+    # the review's page: an erase cut short turned bank_0 0x01 into 0xA5 and
+    # bl_image_size 0 into 4; the complements did not follow
+    review = list(zmk_valid)
+    review[0] |= 0xA4
+    review[4] |= 0x04
+    assert nano_settings(openocd, review)[-1] == "SETTINGS bank_0 0x00A5 bank_1 0x00FF not sealed"
+    assert nano_settings(openocd, [0xFFFFFFFF] * 16)[-1].endswith("not sealed")  # erased page
+    doc = section(DOC, "### ブートローダーとリセット")
+    assert "nano_settings" in doc and "`bank_0 0x0001`" in doc and "`sealed`" in doc
