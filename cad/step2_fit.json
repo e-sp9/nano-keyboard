@@ -1,0 +1,14 @@
+{
+  "cell": 3,
+  "pack_max": [36, 24.5, 3],
+  "pin": 1.5,
+  "fixed_clearance": 0,
+  "running_clearance": 0.10,
+  "horizontal_loss": 0,
+  "pilot": 1.00,
+  "pilot_depth": 2.1,
+  "vertical_loss": 0,
+  "magnet_clearance": 0.2,
+  "cap_side": 16.30,
+  "cap_radius": 1.4
+}

@@ -5,6 +5,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import uuid
 import zipfile
 from pathlib import Path
@@ -32,6 +33,7 @@ PRESETS = {
 }
 WORK = ROOT / ".scratch"
 PROJECT = ROOT / "3mf"
+CLI_TIMEOUT = 120
 MODEL = "3D/3dmodel.model"
 CONFIG = "Metadata/model_settings.config"
 SETTINGS = "Metadata/project_settings.config"
@@ -52,26 +54,40 @@ def preset(kind, name):
 
 def cli(dir, out, *args):
     path = dir / out
+    command = [
+        APP,
+        "--datadir",
+        dir / "data",
+        "--outputdir",
+        dir,
+        "--export-3mf",
+        out,
+        *args,
+    ]
     path.unlink(missing_ok=True)
-    with (dir / (out + ".log")).open("wb") as log:
-        subprocess.run(
-            [
-                APP,
-                "--datadir",
-                dir / "data",
-                "--outputdir",
-                dir,
-                "--export-3mf",
-                out,
-                *args,
-            ],
-            cwd=dir,
-            stdout=log,
-            stderr=subprocess.STDOUT,
-            check=True,
-            timeout=600,
-        )
-    return path
+    (dir / "result.json").unlink(missing_ok=True)
+    for attempt in range(2):
+        try:
+            with (dir / (out + ".log")).open("wb") as log:
+                subprocess.run(
+                    command,
+                    cwd=dir,
+                    stdout=log,
+                    stderr=subprocess.STDOUT,
+                    check=True,
+                    timeout=CLI_TIMEOUT,
+                )
+            return path
+        except subprocess.TimeoutExpired:
+            path.unlink(missing_ok=True)
+            (dir / "result.json").unlink(missing_ok=True)
+            message = f"Bambu Studio が {CLI_TIMEOUT} 秒以内に処理を終えませんでした（{dir.name}/{out}）。"
+            if attempt:
+                raise SystemExit(
+                    message
+                    + "再試行も時間切れです。ログを確認してから再実行してください。"
+                ) from None
+            print(message + "1 回だけ再試行します。", file=sys.stderr)
 
 
 def raw(m, d):
@@ -105,8 +121,14 @@ def place(m):
 
 
 def make(m, d, target):
+    arrange_project(
+        raw(m, d), target, m.name, place(m), "#C8D0D6" if m == A else "#537380"
+    )
+
+
+def arrange_project(source, target, label, positions, colour=None, overrides=None):
     # Retain the CLI mesh component transforms. Place by the original STL origins.
-    with zipfile.ZipFile(raw(m, d)) as z:
+    with zipfile.ZipFile(source) as z:
         files = {
             k: z.read(k)
             for k in z.namelist()
@@ -127,12 +149,14 @@ def make(m, d, target):
         "elefant_foot_compensation": "0.15",
         "seam_position": "back",
     }
+    changes.update(overrides or {})
     settings["different_settings_to_system"][0] = ";".join(
         sorted(k for k, v in changes.items() if settings[k] != v)
     )
     settings.update(changes)
     settings["curr_bed_type"] = "Textured PEI Plate"
-    settings["filament_colour"] = ["#C8D0D6" if m == A else "#537380"]
+    if colour:
+        settings["filament_colour"] = [colour]
     files[SETTINGS] = json.dumps(settings, sort_keys=True, indent=1).encode()
     root = ET.fromstring(files[MODEL])
     root.set("xmlns:BambuStudio", "http://schemas.bambulab.com/package/2021")
@@ -146,18 +170,22 @@ def make(m, d, target):
     build[:] = []
     plate = config.find("plate")
     plate[:] = [a for a in plate if not a.get("key").endswith("_file")]
+    # CLI metadata can arrive out of order. Model IDs follow the input meshes.
+    objects = sorted(config.findall("object"), key=lambda obj: int(obj.attrib["id"]))
+    config[:] = objects + [node for node in config if node.tag != "object"]
     ids = {}
-    for obj in config.findall("object"):
+    for obj in objects:
         name = Path(obj.find("metadata[@key='name']").get("value")).stem
         ids[name] = obj.get("id")
         obj.find("part").set("uuid", str(uuid.uuid5(uuid.NAMESPACE_URL, name)))
-    for i, (name, x, y) in enumerate(place(m)):
+    instances = {}
+    for i, (name, x, y) in enumerate(positions):
         ET.SubElement(
             build,
             "item",
             {
                 "objectid": ids[name],
-                f"{{{PROD}}}UUID": str(uuid.uuid5(uuid.NAMESPACE_URL, f"{m.name}/{i}")),
+                f"{{{PROD}}}UUID": str(uuid.uuid5(uuid.NAMESPACE_URL, f"{label}/{i}")),
                 "printable": "1",
                 "transform": f"1 0 0 0 1 0 0 0 1 {x} {y} 0",
             },
@@ -165,10 +193,11 @@ def make(m, d, target):
         instance = ET.SubElement(plate, "model_instance")
         for key, value in {
             "object_id": ids[name],
-            "instance_id": int(i == 3),
+            "instance_id": instances.get(name, 0),
             "identify_id": 101 + i,
         }.items():
             ET.SubElement(instance, "metadata", key=key, value=str(value))
+        instances[name] = instances.get(name, 0) + 1
     for key, node in [(MODEL, root), (CONFIG, config)]:
         files[key] = ET.tostring(node, encoding="utf-8", xml_declaration=True)
     with zipfile.ZipFile(target, "w") as z:
