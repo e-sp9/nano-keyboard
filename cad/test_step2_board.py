@@ -100,7 +100,7 @@ def test_envelopes(cell):
         assert a.volume(solid ^ obstacles) < 1e-7, ref
         assert solid.min_gap(obstacles, 1) >= 0.09999, ref
     for ref, gap in {
-        "U1": 0.2,
+        "U1": 0.2 if cell == 2 else 0.3,
         "J1": 0.1,
         "lever": 0.3,
         "SW26": 0.25,
@@ -127,10 +127,45 @@ def test_cover_limits():
     assert probe.bounds == pytest.approx((107, 21.7, 107, 26.3))
     assert parts["lever"].bounding_box()[1::3] == pytest.approx((22.05, 25.95))
     assert parts["U1"].bounding_box() == pytest.approx(
-        (90.5, -29.95, -2.3, 106.4, -19.05, 0)
+        (90.4, -30.05, -2.4, 106.5, -18.95, 0)
     )
     assert parts["J1"].bounding_box()[2::3] == pytest.approx((-2.9, 1))
     # Stock outer wall and original USB lip would both interfere.
     old = a.housing(s)["endcap"].translate((0, 0, -s.base))
     for ref in ("U1", "J1"):
         assert a.volume(parts[ref] ^ old) > 0
+
+
+def test_two_mm_floor():
+    f = replace(t.read(), cell=2, pack_max=[40, 30, 2])
+    cover = t.case(f)["endcap"]
+    channel = a.box(a.JOIN, -4.85, 0.4, 108, 4.85, 0.80)
+    assert a.volume(cover ^ channel) < 1e-7
+    shoulders = a.paired(a.box(a.JOIN, 4.85, 0, 108, 7, 0.80))
+    assert a.volume(shoulders - cover) < 1e-7
+    assert a.volume(cover ^ a.box(106.3, -7, 0.8, 108, 7, f.stack.face + 0.2)) < 1e-7
+
+
+@pytest.mark.parametrize("cell", [2, 3])
+def test_u1_at_screw_limit(cell):
+    f = replace(t.read(), cell=cell, pack_max=[40, 30, cell])
+    wall = t.case(f)["endcap"] ^ a.box(106.2, -31, 0.8, 108, -18, f.stack.base + 1)
+    shifted = b.components()["U1"].translate((0.10, 0, f.stack.base))
+    assert shifted.bounding_box()[3] == pytest.approx(106.60)
+    assert shifted.min_gap(wall, 1) == pytest.approx(0.20)
+
+
+def test_component_gap_limits():
+    from step2_check import gaps
+
+    f = t.read()
+    p = t.assembly(f)
+    s = f.stack
+    original = p["endcap"]
+    p["endcap"] += a.box(106.6, 21.7, s.base - 2, 108, 22, s.face + 0.2)
+    p["endcap"] += a.box(106.6, 26, s.base - 2, 108, 26.3, s.face + 0.2)
+    assert a.volume(p["main"] ^ p["endcap"]) < 1e-7
+    with pytest.raises(ValueError, match=r"lever gap 0\.050 mm below 0\.290"):
+        gaps(f, p)
+    # All fitted parts and solder joints must have a documented clearance.
+    assert len(dict(gaps(f, p | {"endcap": original}))) == 74

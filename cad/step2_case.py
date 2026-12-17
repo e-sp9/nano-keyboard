@@ -152,8 +152,12 @@ def case(f, blank=True):
     p["body"] -= box(a.JOIN, -40, s.shoulder, a.W, 40, s.h + 1)
     p["endcap"] -= box(a.EDGE, -34.1, a.FLOOR, a.W - END_WALL, 34.1, s.face + 0.2)
     # Local reliefs preserve the board stops and the original body.
-    p["endcap"] -= box(106.2, -30.5, 0.8, 106.6, -18.5, s.base + 0.4)
-    p["endcap"] -= box(a.JOIN, -7, s.base - 3.0, 109, 7, s.face + 0.2)
+    p["endcap"] -= box(106.2, -30.5, 0.8, 106.8, -18.5, s.base + 0.4)
+    # Keep the full mouth above the floor. Only the shell passes through
+    # the low channel when withdrawing the 2 mm cover along X.
+    p["endcap"] -= box(a.EDGE, -7, max(a.FLOOR, s.base - 3), 109, 7, s.face + 0.2)
+    if s.base - 3 < a.FLOOR:
+        p["endcap"] -= box(a.JOIN, -4.85, s.base - 3, 109, 4.85, a.FLOOR)
     p["endcap"] -= box(106.2, 19, 0.8, 106.6, 29, s.base + 0.4)
     p["endcap"] -= box(106.2, 21.7, s.base - 2.0, 109, 26.3, s.face + 0.2)
     for i, (x, y) in enumerate(a.CAP_SCREWS):

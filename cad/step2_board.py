@@ -36,8 +36,13 @@ def components():
     """
     out = {}
     for ref, (x, y, z, X, Y, _) in DATA["glb"].items():
-        allowance = 0.20 if ref == "U1" else 0.05
+        allowance = 0.05
         height = ceil((-z + 0.10) * 10 - 1e-6) / 10
+        if ref == "U1":
+            # Raytac Ver.L p.7 gives an overall size tolerance. Envelope
+            # either edge taking the entire +0.20, plus placement ±0.10.
+            allowance = 0.30
+            height = 2.40  # 2.25 + 0.035 seating + solder, rounded up
         out[ref] = box(
             x - allowance, y - allowance, -height, X + allowance, Y + allowance, 0
         )
@@ -138,7 +143,7 @@ def mock(loss=0):
             mark("SW25", 78, 29.8, 0, 0.55),
             mark("SW26", 96, 29.8, 0, 0.55),
             mark("J1", 102.1, -1.6, -2.9, 0.65),
-            mark("U1", 95, -26, -2.3, 0.65),
+            mark("U1", 95, -26, parts["U1"].bounding_box()[2], 0.65),
         ]
     )
 

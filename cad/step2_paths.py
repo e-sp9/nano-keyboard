@@ -171,7 +171,7 @@ def datums(key, layers, x, y, f):
         # The key side is on the bed. Y is reversed in this orientation.
         for u, v, h in [
             (48, 6, 1.0),
-            (96, -22, 3.3),
+            (96, -22, 3.4),
             (102, 2, 3.9),
             (77.5, -2, 2.3),
             (80.6, 24, 2.6),
@@ -211,7 +211,8 @@ def datums(key, layers, x, y, f):
             assert len(low), (key, z, "missing USB sill")
             edge = max((x_at + w / 2)[(x_at > 0) & (x_at < 3)])
             assert edge <= s.base - 3 + 0.05, (key, z, "USB opening", edge)
-        probe("wall relief", [(1.7, -24.5), (1.7, 20.5)], 1.40, 1.75)
+        probe("U1 wall", [(1.7, -24.5)], 1.20, 1.75)
+        probe("SW26 wall", [(1.7, 20.5)], 1.40, 1.75)
         probe(
             "end wall",
             [(2.2, -10), (2.2, -32), (2.2, 15)],

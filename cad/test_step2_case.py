@@ -1,5 +1,6 @@
 """Checks for the printed blanks, finished assembly and actual archived meshes."""
 
+import hashlib
 import json
 import subprocess
 import sys
@@ -54,9 +55,11 @@ def test_print_differences(fit):
 
     ref = a.assembly(Aligned(fit.cell, 0.08))
     ref["endcap"] -= a.box(106.25, -34.1, 0.8, 106.30, 34.1, s.face + 0.2)
-    ref["endcap"] -= a.box(106.30, -30.5, 0.8, 106.60, -18.5, s.base + 0.4)
+    ref["endcap"] -= a.box(106.30, -30.5, 0.8, 106.80, -18.5, s.base + 0.4)
     ref["endcap"] -= a.box(106.30, 19, 0.8, 106.60, 29, s.base + 0.4)
-    ref["endcap"] -= a.box(a.JOIN, -7, s.base - 3, 108, 7, s.face + 0.2)
+    ref["endcap"] -= a.box(106.30, -7, max(0.80, s.base - 3), 108, 7, s.face + 0.2)
+    if fit.cell == 2:
+        ref["endcap"] -= a.box(94.9, -4.85, 0.4, 108, 4.85, 0.8)
     ref["endcap"] -= a.box(106.30, 21.7, s.base - 2, 108, 26.3, s.face + 0.2)
     for i, (x, y) in enumerate(a.CAP_SCREWS):
         z = s.h - 1.70
@@ -175,6 +178,21 @@ def test_coupons(fit):
 def test_archives():
     for name, items in t.layouts(t.read()).items():
         printer.check_archive(bambu.PROJECT / f"step2_{name}.3mf", items)
+
+
+def test_pr3_body_meshes():
+    # bd7f62b, 03 as shipped. Hash the entire model entries, including
+    # vertices and triangles, without requiring a Git checkout for pytest.
+    expected = {
+        1: "5aa8f9280db41f22e3d734fe9e82c9337015dfab6734e016c7b326e02b8d6c99",
+        3: "77d9861bbcce62cd6f0125b521aca28cb1d2bf664bbce87e761108b5ca2a6481",
+    }
+    with ZipFile(bambu.PROJECT / "step2_case.3mf") as z:
+        for i, digest in expected.items():
+            body = z.read(f"3D/Objects/object_{i}.model")
+            assert hashlib.sha256(body).hexdigest() == digest, (
+                "本体が PR #3 と違います。docs/printed-case.md 冒頭の「03 を印刷済みなら 04 だけ」を見直してください。"
+            )
 
 
 def test_shuffled_cli_metadata(tmp_path):
