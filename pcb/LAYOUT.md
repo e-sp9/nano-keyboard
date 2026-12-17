@@ -1,6 +1,6 @@
 # nano 2A2　左右共通基板の配置と製造データ
 
-左右に同じ基板を 1 枚ずつ使います。初回は基板を 5 枚作り、うち 2 枚の裏面だけを工場で実装する案です。表のスイッチは試験片ではんだ付けを確かめてから手元で載せます。**PG1316S の位置決め穴は、発注前に[工場と穴径の公差を決める](#工場への照会文)必要があります。発注、決済、工場への照会はしていません。**
+左右に同じ基板を 1 枚ずつ使います。初回は基板を 5 枚作り、うち 2 枚の裏面だけを工場で実装する案です。表のスイッチは試験片ではんだ付けを確かめてから手元で載せます。**PG1316S の位置決め穴は、[工場への照会](#工場への照会文)を発注の前に送ります。個別の公差の指定が受け付けられなくても、基板を直さずに進める手があり、どちらで進めるかは持ち主が発注のときに決めます（[位置決めの穴の公差](#位置決めの穴の公差)）。発注、決済、工場への照会はしていません。**
 
 | 確かめるもの | ファイル |
 | --- | --- |
@@ -204,7 +204,7 @@ PYTHONPATH=cad python .scratch/a2/step2_check.py --board .scratch/a2/fit.step --
 | 8 | D1〜24 | 24 個とも帯が右。抜けも逆向きもない |
 | 9 | Q1、Q2、Q3 | ゲートは Q1 が左上、Q2 と Q3 が右下。足が 1 本の側が図のドレインに合う |
 | 10 | 未実装の場所とペースト | D26、R12、TP、JP3、JP4、J2、J3 に部品もペーストもない。SW1〜24 は工場実装の対象外。表面のペースト図は手元のステンシル用に残す |
-| 11 | 工場からの加工の指摘 | J1 の切り欠きの内角 R0.30、脚の手はんだ、穴径、試験片、表面ペーストの扱いが合意した内容と一致。外形や開口を変更する提案は寸法を照合してから判断する |
+| 11 | 工場からの加工の指摘 | J1 の切り欠きの内角 R0.30、脚の手はんだ、穴径、試験片、表面ペーストの扱いが合意した内容と一致。外形や開口を変更する提案は寸法を照合してから判断する。面付けの剛性を指摘されたら、下辺（U1 の側）のつなぎを U1 の近くへ戻さず、上辺か、U1 から離れた位置につなぎを足す方向で答える。下辺は最後のつなぎ（X = 72.9〜78.7）から基板の端まで約 27.5 が支えなしで、上辺には X = 91.8〜97.6 のつなぎがある |
 
 裏面の回転を逆に解釈すると、次の 5 個は 180° 回ります。[U6 の内部回路](https://www.st.com/resource/en/datasheet/usblc6-2.pdf)は、2 番が GND、5 番が VBUS です。外形が対称なので、逆向きでも足がランドに載ります。そのまま USB を挿すと、内部のダイオードを通じて VBUS と GND がつながります。
 
@@ -216,13 +216,35 @@ PYTHONPATH=cad python .scratch/a2/step2_check.py --board .scratch/a2/fit.step --
 | J1 | 270° | 口は左の基板外、A1 は右上。脚 4 本と長穴が重なる |
 | SW26 | 270° | つまみは左の基板外、1 番は右上。突起 2 個と穴が重なり、信号端子 3 本がランドに載る |
 
+### 位置決めの穴の公差
+
+JLCPCB の標準の FR-4 では、非めっき穴の公差は ±0.20 です。PG1316S の穴の仕上がりは、φ1.25 が φ1.05〜1.45、φ1.05 が φ0.85〜1.25 です。Kailh の推奨（φ1.20〜1.25、φ1.00〜1.05）より小さく仕上がった穴には、スイッチのピンが入らないことがあります。大きく仕上がった穴は直せず、推奨の上限に比べて片側で最大 0.1 のがたが残ります。SW26 の φ1.10 は φ0.90〜1.30 に仕上がるので、ピン（φ0.65〜0.85）が入らないことはありません。
+
+[照会](#工場への照会文)は、発注の前に送ります。費用がかからず、回答で発注後の段取りが決まるためです。個別の指定が受け付けられなかった場合や、回答を待たずに発注する場合も、基板を直さずに進められます。スイッチは届いたあとに手元で載せるので、穴の仕上がりが工場の実装を止めることはありません。照会の回答を待つか、下の A を基本に B を併用する前提で発注するかは、持ち主が発注のときに決めます。
+
+| 手 | やること | 引き換え |
+| --- | --- | --- |
+| A　届いてから小さい穴を広げる | 試験片と本体の穴をピンゲージで測り、推奨より小さい穴だけを、ピンバイスに付けた φ1.25 か φ1.05 のドリルかリーマーで広げる。SW24 の大きい穴（Step 1 の座標で (99.3, −22.75)）は、裏に無線モジュールがあるので広げない。その 1 か所は、SW24 の大きい位置決めのピンを切って載せる | 基板を直さずに済み、スイッチを載せる前に試験片で試せる。1 枚で最大 48 穴の手間がかかる。削りくずを残さないこと、穴の縁を欠かないことに注意する |
+| B　ピンを切り、治具で位置を合わせる | スイッチの位置決めのピンを切り、印刷した位置合わせの板でランドに合わせてリフローする。A の補助として使う | 穴の仕上がりに左右されない。ペーストの上でスイッチが流れる分、位置の精度は治具で決まる |
+| C　公称の径を φ1.40 と φ1.20 に広げる | 標準の公差の下限でも推奨の下限を守る | 採らない。SW24 の小さい穴と C9 の間が 0.130 になり、配置か配線の作り直しと再検査が要る。仕上がりの上限が φ1.60 と φ1.40 になり、がたが大きい |
+| D　めっき穴にする | めっき穴の公差（+0.13 / −0.08）で径を選ぶ | 採らない。穴の周りに表と裏の銅の輪が要り、U1 の下とリブの周りで配置と配線の作り直しと再検査が要る |
+
+A と B で用意する道具は次のとおりです。C と D は、試験片で A と B が使えないと分かってから考えます。
+
+| 道具 | 使い方 |
+| --- | --- |
+| ピンゲージ | φ1.00、1.05、1.20、1.25 の 4 本。穴に入るかどうかで、推奨の範囲に収まったかを見る |
+| ピンバイス | ドリルかリーマーを付け、手で回して穴を広げる |
+| φ1.25 と φ1.05 のドリルかリーマー | 推奨より小さい穴を、推奨の上限まで広げる |
+| ニッパー | SW24 の大きいピンと、B で使うスイッチのピンを切る |
+
 ### 工場への照会文
 
 以下は未送信です。
 
 > Could you please check the following items before we order this 1.0 mm, four-layer ENIG board with bottom-side assembly?
 >
-> 1. J1 (C2906289) is a mid-mount USB-C connector recommended for a 0.8 mm board. On our 1.0 mm board the nominal lead overlap is 0.30 mm after shortening the lands by 0.10 mm at the cutout. Can you assemble and inspect it without lifting the shell? Can you print one 0.55 × 0.90 mm paste opening for each of the four overlapping pairs of same-net lands? Please specify any stencil changes, how you would solder the four plated shell slots, and whether the R0.30 mm inside corners are machinable as drawn.
+> 1. J1 (C2906289) is a mid-mount USB-C connector recommended for a 0.8 mm board. On our 1.0 mm board the nominal lead overlap is 0.30 mm after shortening the lands by 0.10 mm at the cutout. Can you assemble and inspect it without lifting the shell? Can you print one 0.55 × 0.90 mm paste opening for each of the four overlapping pairs of same-net lands? Please specify any stencil changes, how you would solder the four plated shell slots, and whether the R0.30 mm relief arcs at the inside corners of the J1 cutout are machinable as drawn.
 > 2. Can you guarantee finished round non-plated locating holes of 1.20–1.25 mm and 1.00–1.05 mm for the PG1316S switches and both coupons? The drill file specifies 1.25 and 1.05 mm. We need +0 / −0.05 mm on these holes. For SW26, can you guarantee at least 0.90 mm finished diameter for both 1.10 mm non-plated holes? Please confirm how to specify these tolerances, any extra fee and the achievable limits before making any changes.
 > 3. Do you interpret the bottom-side CPL rotations in production the same way as in the upload preview? With the assembled bottom facing us and USB on the left, U6 pin 1 must be upper left, U5 pin 1 upper right, U1 pin 1 lower left, J1 A1 upper right and SW26 pin 1 upper right. Please send a placement image showing these marks for approval before assembly.
 > 4. Can you hold ±0.10 mm on the individual board length using the four tooling holes and deliver the panel with both rails attached? Can the coupons be treated as part of one design? The top paste layer is for our own stencil only.
@@ -235,8 +257,10 @@ PYTHONPATH=cad python .scratch/a2/step2_check.py --board .scratch/a2/fit.step --
 | --- | --- |
 | 受け取りと切り離し | U1 とコンデンサを曲げないように、レールは折らずに切る。全長と本体の長さを測り、切り離し後に U1 の導通と動作を確かめる |
 | 実装部の拡大確認 | J1 は製品と試験片で 16 本の端子先にはんだが回り、脚 4 本が長穴にぬれ、シェルが浮かない。SW26 は脚の幅 0.45 が載り、信号端子 3 本が接合し、操作方向が合う |
-| スイッチを載せる前 | ゲージで本体と試験片の穴径を測る。PG1316S は φ1.20〜1.25 と φ1.00〜1.05、SW26 は工場で実装前に φ0.90 以上を確認。穴ありと穴なしで、ピンの収まり、再加熱後の導通と絶縁を比較する。試験片の裏へのはんだの突出は 0.20 以下を目安にし、製品の裏には出さない |
+| スイッチを載せる前 | ゲージで本体と試験片の穴径を測る。PG1316S は φ1.20〜1.25 と φ1.00〜1.05、SW26 は工場で実装前に φ0.90 以上を確認。推奨より小さい穴は[位置決めの穴の公差](#位置決めの穴の公差)の手 A と B で扱う。穴ありと穴なしで、ピンの収まり、再加熱後の導通と絶縁を比較する。試験片の裏へのはんだの突出は 0.20 以下を目安にし、製品の裏には出さない |
+| SW26 の実装後 | 穴を φ1.10 に広げたので、ピン（φ0.65〜0.85）とのすき間は直径で最大 0.65。リフローでランドに引き戻される見込みだが、実装の位置は最大 ±0.3 ほどずれ得る。位置を測って記録し、つまみを通すケースの溝の幅に Step 3 で見込む |
 | 電池と NTC をつなぐ前 | JP4 は開、JP3 は短絡。J2 の BAT+ と TS の間は抵抗計で範囲外の表示を確認。導通や低抵抗があれば通電せず、F1 と J2 のブリッジを調べる。ヒューズの品番と BAT_P の接続も見る |
+| F1 を付け直したとき | TS は F1 の本体の下、両パッドの中央を通る。熱風で付け直すと本体の下のレジストを傷めることがあるので、付け直したあとは、上の行と同じく J2 の BAT+ と TS の間の抵抗を測り直す |
 | 試験片と実装後 | REV_DET と GND、BAT_S との間はそれぞれ 100 MΩ 以上が目標。部品やフラックスによる漏れは、実装後の逆接試験と通常動作で判定する |
 | ケースに固定したとき | ねじを締めるたびにアルミ本体と TP7（GND）の間に導通がない。U1 と樹脂、J1 と開口が接触しない。すべてのキーを押し込んでも TP2（VBAT）と TP7、TP1（VBUS）と TP7 の抵抗が押す前から低下しない |
 | 充電中 | U2 と室温を測って差を記録。室温より 10 °C 以上高ければ手順に従って中止する。実物の電池は USB を抜いてつなぎ、J2 の BAT+ と JP4 の BAT 側で極性を確かめてから手順 15 に従う |
