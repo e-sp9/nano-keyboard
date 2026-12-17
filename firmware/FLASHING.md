@@ -25,8 +25,10 @@
 
 | 道具 | 要る仕様 | 備考 |
 | --- | --- | --- |
-| Raspberry Pi Pico | debugprobe の `debugprobe_on_pico.uf2`（v2.3.1）を書いたもの。信号は 3.3 V | [初回通電の手順](../pcb/BRINGUP.md#用意するもの)にある Pico |
-| 線 3 本 | Pico と J3 の GND、SWDCLK、SWDIO を結ぶ。短いほどよい | J3 の残りの 2 点にはつながない |
+| Raspberry Pi Pico | debugprobe の `debugprobe_on_pico.uf2`（v2.3.1）を書いたもの。信号は 3.3 V。ピンヘッダー付きの Pico H か、ヘッダーをはんだ付けしたもの | [初回通電の手順](../pcb/BRINGUP.md#用意するもの)にある Pico |
+| J3 に当てる治具 | J3 は φ1.3 mm、2.54 mm 間隔のパッド 5 点。2.54 mm 間隔のスプリングプローブを並べたクリップか、1 × 5 のピンヘッダーを電源を切った基板に一時的にはんだ付けする | 買う。ヘッダーなら、3 番（VDD）と 5 番（RESET）のピンはどこにもつながない |
+| ジャンパー線 3 本 | メスとメス、10 cm 前後。GND、SWDCLK、SWDIO を Pico と結ぶ | 短いほどよい |
+| Pico 用の micro-USB ケーブル | データ線のあるもの | Pico を Mac につなぐ |
 | OpenOCD | 0.12.0 以上で、CMSIS-DAP に対応したもの | Mac に入れる |
 | Python と intelhex | 読み戻しの照合に使う | `python -m pip install -r requirements-test.txt` |
 | テスター | 電池で動くもの | VDD と Pico の 3V3 を測る |
