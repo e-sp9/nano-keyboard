@@ -27,112 +27,116 @@
             flavor = "balanced";
             tapping-term-ms = <200>;
             quick-tap-ms = <150>;
-            retro-tap;
             bindings = <&mo>, <&kp>;
+        };
+
+        unshifted_tap: unshifted_tap {
+            compatible = "e-sp9,behavior-unshifted-tap";
+            #binding-cells = <1>;
         };
 
         jis_at: jis_at {
             compatible = "zmk,behavior-mod-morph";
             #binding-cells = <0>;
-            bindings = <&kp LBKT>, <&kp LBKT>;
+            bindings = <&kp LBKT>, <&unshifted_tap LBKT>;
             mods = <(MOD_LSFT|MOD_RSFT)>;
-            keep-mods = <0>;
+            keep-mods = <(MOD_LSFT|MOD_RSFT)>;
         };
 
         jis_caret: jis_caret {
             compatible = "zmk,behavior-mod-morph";
             #binding-cells = <0>;
-            bindings = <&kp EQUAL>, <&kp EQUAL>;
+            bindings = <&kp EQUAL>, <&unshifted_tap EQUAL>;
             mods = <(MOD_LSFT|MOD_RSFT)>;
-            keep-mods = <0>;
+            keep-mods = <(MOD_LSFT|MOD_RSFT)>;
         };
 
         jis_equal: jis_equal {
             compatible = "zmk,behavior-mod-morph";
             #binding-cells = <0>;
-            bindings = <&kp LS(MINUS)>, <&kp LS(SEMI)>;
+            bindings = <&kp LS(MINUS)>, <&kp SEMI>;
             mods = <(MOD_LSFT|MOD_RSFT)>;
-            keep-mods = <0>;
+            keep-mods = <(MOD_LSFT|MOD_RSFT)>;
         };
 
         jis_grave: jis_grave {
             compatible = "zmk,behavior-mod-morph";
             #binding-cells = <0>;
-            bindings = <&kp LS(LBKT)>, <&kp LS(EQUAL)>;
+            bindings = <&kp LS(LBKT)>, <&kp EQUAL>;
             mods = <(MOD_LSFT|MOD_RSFT)>;
-            keep-mods = <0>;
+            keep-mods = <(MOD_LSFT|MOD_RSFT)>;
         };
 
         jis_minus: jis_minus {
             compatible = "zmk,behavior-mod-morph";
             #binding-cells = <0>;
-            bindings = <&kp MINUS>, <&kp LS(INT1)>;
+            bindings = <&kp MINUS>, <&kp INT1>;
             mods = <(MOD_LSFT|MOD_RSFT)>;
-            keep-mods = <0>;
+            keep-mods = <(MOD_LSFT|MOD_RSFT)>;
         };
 
         jis_n0: jis_n0 {
             compatible = "zmk,behavior-mod-morph";
             #binding-cells = <0>;
-            bindings = <&kp N0>, <&kp LS(N9)>;
+            bindings = <&kp N0>, <&kp N9>;
             mods = <(MOD_LSFT|MOD_RSFT)>;
-            keep-mods = <0>;
+            keep-mods = <(MOD_LSFT|MOD_RSFT)>;
         };
 
         jis_n2: jis_n2 {
             compatible = "zmk,behavior-mod-morph";
             #binding-cells = <0>;
-            bindings = <&kp N2>, <&kp LBKT>;
+            bindings = <&kp N2>, <&unshifted_tap LBKT>;
             mods = <(MOD_LSFT|MOD_RSFT)>;
-            keep-mods = <0>;
+            keep-mods = <(MOD_LSFT|MOD_RSFT)>;
         };
 
         jis_n6: jis_n6 {
             compatible = "zmk,behavior-mod-morph";
             #binding-cells = <0>;
-            bindings = <&kp N6>, <&kp EQUAL>;
+            bindings = <&kp N6>, <&unshifted_tap EQUAL>;
             mods = <(MOD_LSFT|MOD_RSFT)>;
-            keep-mods = <0>;
+            keep-mods = <(MOD_LSFT|MOD_RSFT)>;
         };
 
         jis_n7: jis_n7 {
             compatible = "zmk,behavior-mod-morph";
             #binding-cells = <0>;
-            bindings = <&kp N7>, <&kp LS(N6)>;
+            bindings = <&kp N7>, <&kp N6>;
             mods = <(MOD_LSFT|MOD_RSFT)>;
-            keep-mods = <0>;
+            keep-mods = <(MOD_LSFT|MOD_RSFT)>;
         };
 
         jis_n8: jis_n8 {
             compatible = "zmk,behavior-mod-morph";
             #binding-cells = <0>;
-            bindings = <&kp N8>, <&kp LS(SQT)>;
+            bindings = <&kp N8>, <&kp SQT>;
             mods = <(MOD_LSFT|MOD_RSFT)>;
-            keep-mods = <0>;
+            keep-mods = <(MOD_LSFT|MOD_RSFT)>;
         };
 
         jis_n9: jis_n9 {
             compatible = "zmk,behavior-mod-morph";
             #binding-cells = <0>;
-            bindings = <&kp N9>, <&kp LS(N8)>;
+            bindings = <&kp N9>, <&kp N8>;
             mods = <(MOD_LSFT|MOD_RSFT)>;
-            keep-mods = <0>;
+            keep-mods = <(MOD_LSFT|MOD_RSFT)>;
         };
 
         jis_semi: jis_semi {
             compatible = "zmk,behavior-mod-morph";
             #binding-cells = <0>;
-            bindings = <&kp SEMI>, <&kp SQT>;
+            bindings = <&kp SEMI>, <&unshifted_tap SQT>;
             mods = <(MOD_LSFT|MOD_RSFT)>;
-            keep-mods = <0>;
+            keep-mods = <(MOD_LSFT|MOD_RSFT)>;
         };
 
         jis_sqt: jis_sqt {
             compatible = "zmk,behavior-mod-morph";
             #binding-cells = <0>;
-            bindings = <&kp LS(N7)>, <&kp LS(N2)>;
+            bindings = <&kp LS(N7)>, <&kp N2>;
             mods = <(MOD_LSFT|MOD_RSFT)>;
-            keep-mods = <0>;
+            keep-mods = <(MOD_LSFT|MOD_RSFT)>;
         };
     };
 

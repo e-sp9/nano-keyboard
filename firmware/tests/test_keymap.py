@@ -2,6 +2,7 @@
 """The keymap generator, the keymap and figure it writes, and the documents
 that point at them. tests/test_keymap_dts.py checks what the build compiled."""
 
+import ast
 import importlib.util
 import re
 from html.parser import HTMLParser
@@ -9,6 +10,7 @@ from html.parser import HTMLParser
 import gen_keymap as g
 import host_layouts as hosts
 import pytest
+from keynames import compiled
 from record import RECORD, ROOT
 
 MODS = {
@@ -18,17 +20,65 @@ MODS = {
 FLAT, MORPHS = g.bindings()
 
 
-def effective(layer):
+def effective(layer, flat=FLAT):
     """48 bindings of a layer with its &trans filled from the layers below it
     that are on together with it."""
     below = {
         "US_BASE": [], "JIS_BASE": ["US_BASE"], "US_LOWER": ["US_BASE"],
         "JIS_LOWER": ["JIS_BASE", "US_BASE"],
     }[layer]  # fmt: skip
-    out = list(FLAT[layer])
+    out = list(flat[layer])
     for name in below:
-        out = [FLAT[name][i] if b == "&trans" else b for i, b in enumerate(out)]
+        out = [flat[name][i] if b == "&trans" else b for i, b in enumerate(out)]
     return out
+
+
+def load_with(macros, folder):
+    """gen_keymap.py with only its MACROS table replaced, as the owner would edit it."""
+    source = (ROOT / "firmware" / "keymap" / "gen_keymap.py").read_text()
+    start = source.index("MACROS = {")
+    end = source.index("\n}\n", start) + 3
+    path = folder / "gen_keymap_edited.py"
+    path.write_text(source[:start] + f"MACROS = {macros!r}\n" + source[end:])
+    spec = importlib.util.spec_from_file_location("gen_keymap_edited", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def readme_macros():
+    """The MACROS example of firmware/README.md (マクロ枠), as written there."""
+    text = (ROOT / "firmware" / "README.md").read_text()
+    block = re.search(r"```python\n(MACROS = \{.*?\n\})\n```", text, re.DOTALL)[1]
+    return ast.literal_eval(block.partition("=")[2].strip())
+
+
+# The ZMK macro of the comment above MACROS in gen_keymap.py.
+MY_MACRO = (
+    "my_macro: my_macro {\n"
+    '    compatible = "zmk,behavior-macro";\n'
+    "    #binding-cells = <0>;\n"
+    "    bindings = <&kp LG(SPACE)>;\n"
+    "};"
+)
+TABLES = {
+    "shipped": None,
+    "readme": readme_macros,
+    "zmk-macro": lambda: {
+        "MACRO1": readme_macros()["MACRO1"],
+        "MACRO2": {"binding": "&my_macro", "label": "Spotlight", "dts": MY_MACRO},
+    },
+}
+
+
+@pytest.fixture(scope="module", params=list(TABLES))
+def generated(request, tmp_path_factory):
+    """The generator with the shipped MACROS table, the README's example, and
+    a ZMK macro: every check below holds for any table."""
+    make = TABLES[request.param]
+    if make is None:
+        return g
+    return load_with(make(), tmp_path_factory.mktemp(request.param))
 
 
 def test_generated_files_are_current():
@@ -36,14 +86,14 @@ def test_generated_files_are_current():
     assert g.HTML.read_text() == g.keymap_html()
 
 
-def test_keymap_is_final_with_six_layers():
-    text = g.KEYMAP.read_text()
-    assert "PROVISIONAL" not in text and "仮" not in g.HTML.read_text()
+def test_keymap_is_final_with_six_layers(generated):
+    text = generated.keymap()
+    assert "PROVISIONAL" not in text and "仮" not in generated.keymap_html()
     layers = re.findall(r"bindings = <\n(.*?)>;", text, re.DOTALL)
-    assert len(layers) == len(g.LAYERS) == 6
+    assert len(layers) == len(generated.LAYERS) == 6
     for body in layers:
-        assert len(re.findall(r"&\w+", body)) == g.ROWS * g.COLS
-    for i, name in enumerate(g.LAYERS):
+        assert len(re.findall(r"&\w+", body)) == generated.ROWS * generated.COLS
+    for i, name in enumerate(generated.LAYERS):
         assert f"#define {name} {i}\n" in text
     assert (
         "if-layers = <US_LOWER RAISE>;" in text
@@ -52,9 +102,21 @@ def test_keymap_is_final_with_six_layers():
     assert text.count("then-layer = <ADJUST>;") == 2
 
 
+def test_every_binding_has_the_value_the_compiler_writes(generated):
+    """keynames.compiled reads every binding, nested modifier functions such as
+    LC(LA(SPACE)) included, so the compiled keymap can be checked against it
+    (tests/test_keymap_dts.py)."""
+    flat, morphs = generated.bindings()
+    for name in generated.LAYERS:
+        for binding in flat[name]:
+            compiled(binding)
+    for normal, shifted in morphs.values():
+        compiled(normal), compiled(shifted)
+
+
 @pytest.mark.parametrize("layer", ("US_BASE", "JIS_BASE"))
-def test_base_keeps_independent_modifiers(layer):
-    flat = effective(layer)
+def test_base_keeps_independent_modifiers(generated, layer):
+    flat = effective(layer, generated.bindings()[0])
     # Cmd, Ctrl, Shift and Opt each have a key of their own, never a hold-tap
     for left, right in (
         ("LCTRL", "RCTRL"),
@@ -67,28 +129,37 @@ def test_base_keeps_independent_modifiers(layer):
     assert sum(b in MODS for b in flat) >= 6
     # MacBook order from the middle out: Space, Cmd, Opt on each side
     lower = "JIS_LOWER" if layer == "JIS_BASE" else "US_LOWER"
+    macro1, macro2 = (generated.MACROS[m]["binding"] for m in ("MACRO1", "MACRO2"))
     assert flat[36:48] == [
-        "&none", "&kp ESC", flat[38], "&kp LALT", "&kp LGUI", f"&lt_spc {lower} SPACE",
-        "&lt_spc RAISE SPACE", "&kp RGUI", "&kp RALT", flat[45], flat[46], "&none",
+        macro1, "&kp ESC", flat[38], "&kp LALT", "&kp LGUI", f"&lt_spc {lower} SPACE",
+        "&lt_spc RAISE SPACE", "&kp RGUI", "&kp RALT", flat[45], flat[46], macro2,
     ]  # fmt: skip
     for key in ("&kp RET", "&kp BSPC", "&kp ESC", "&kp TAB"):
         assert key in flat, (layer, key)
     # 英数 and かな are combos on both base layers
-    assert [c[2] for c in g.COMBOS] == ["&kp LANG2", "&kp LANG1"]
+    assert [c[2] for c in generated.COMBOS] == ["&kp LANG2", "&kp LANG1"]
+
+
+def test_shipped_macro_slots_are_none():
+    """As shipped, both ends send nothing until the owner picks a shortcut."""
+    for token in ("MACRO1", "MACRO2"):
+        assert g.MACROS[token] == {"binding": "&none", "label": "", "dts": ""}
+    assert FLAT["US_BASE"][36] == FLAT["US_BASE"][47] == "&none"
 
 
 @pytest.mark.parametrize("mode", ("US", "JIS"))
-def test_upper_layers_keep_modifiers_and_reach_every_symbol(mode):
-    rows = g.layers()
+def test_upper_layers_keep_modifiers_and_reach_every_symbol(generated, mode):
+    rows = generated.layers()
+    flat = generated.bindings()[0]
     base = rows["US_BASE"]
     for name in ("US_LOWER", "RAISE", "ADJUST"):
-        for r in range(g.ROWS):
-            for c in range(g.COLS):
-                if g.KEYS[base[r][c]][2] in g.KEEP_THROUGH:
+        for r in range(generated.ROWS):
+            for c in range(generated.COLS):
+                if generated.KEYS[base[r][c]][2] in generated.KEEP_THROUGH:
                     assert rows[name][r][c] == "_"
                     if name == "US_LOWER":
-                        assert FLAT[f"{mode}_LOWER"][r * g.COLS + c] == "&trans"
-    reach = g.us_reach()
+                        assert flat[f"{mode}_LOWER"][r * generated.COLS + c] == "&trans"
+    reach = generated.us_reach()
     for c in "`1234567890-=[]\\;',./~!@#$%^&*()_+{}|:\"<>?":
         assert reach.get(c), (mode, c)
 
@@ -112,9 +183,10 @@ def test_adjust_layer_has_profiles_pairing_jis_toggle_and_both_halves_can_reboot
     assert len(g.HOSTS) == 5
 
 
-def test_jis_layers_follow_the_us_layers():
+def test_jis_layers_follow_the_us_layers(generated):
+    flat, morphs = generated.bindings()
     for us, jis in (("US_BASE", "JIS_BASE"), ("US_LOWER", "JIS_LOWER")):
-        for i, (a, b) in enumerate(zip(FLAT[us], FLAT[jis], strict=True)):
+        for i, (a, b) in enumerate(zip(flat[us], flat[jis], strict=True)):
             if a.startswith("&lt_spc"):
                 assert (
                     b == "&lt_spc JIS_LOWER SPACE"
@@ -124,57 +196,45 @@ def test_jis_layers_follow_the_us_layers():
             elif b != a and b != "&trans":
                 # only character keys change, to a JIS key or a mod-morph
                 assert a.startswith("&kp ") and g.us_chars(a.split()[1]), (jis, i, a, b)
-    assert set(MORPHS) == {
+    assert set(morphs) == set(MORPHS) == {
         f"jis_{c}" for c in ("semi", "sqt", "minus", "grave", "n2", "n6", "n7", "n8", "n9", "n0",
                              "at", "caret", "equal")
     }  # fmt: skip
 
 
-def load_with(macros, folder):
-    """gen_keymap.py with only its MACROS table replaced, as the owner would edit it."""
-    source = (ROOT / "firmware" / "keymap" / "gen_keymap.py").read_text()
-    start = source.index("MACROS = {")
-    end = source.index("\n}\n", start) + 3
-    path = folder / "gen_keymap_edited.py"
-    path.write_text(source[:start] + f"MACROS = {macros!r}\n" + source[end:])
-    spec = importlib.util.spec_from_file_location("gen_keymap_edited", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-def test_macro_table_is_the_one_place_to_change(tmp_path):
-    macro = (
-        "my_macro: my_macro {\n"
-        '    compatible = "zmk,behavior-macro";\n'
-        "    #binding-cells = <0>;\n"
-        "    bindings = <&kp LG(SPACE)>;\n"
-        "};"
-    )
-    edited = load_with({
-        "MACRO1": {"binding": "&kp LC(LA(SPACE))", "label": "音声入力", "dts": ""},
-        "MACRO2": {"binding": "&my_macro", "label": "Spotlight", "dts": macro},
-    }, tmp_path)  # fmt: skip
-    flat, _ = edited.bindings()
+def test_macro_table_is_the_one_place_to_change(generated):
+    """A table changes the two ends of US_BASE and nothing else; a ZMK macro's
+    devicetree goes into the behaviors node; the figure shows the labels."""
+    flat, _ = generated.bindings()
     for layer in g.LAYERS:
         changed = [
             i
             for i, (a, b) in enumerate(zip(FLAT[layer], flat[layer], strict=True))
             if a != b
         ]
-        assert changed == ([36, 47] if layer == "US_BASE" else []), layer
-    assert (
-        flat["US_BASE"][36] == "&kp LC(LA(SPACE))"
-        and flat["US_BASE"][47] == "&my_macro"
-    )
-    text = edited.keymap()
+        expected = [
+            pos
+            for pos, token in ((36, "MACRO1"), (47, "MACRO2"))
+            if generated.MACROS[token]["binding"] != "&none"
+        ]
+        assert changed == (expected if layer == "US_BASE" else []), layer
+    text = generated.keymap()
     behaviors = text[text.index("behaviors {") : text.index("combos {")]
-    assert (
-        "my_macro: my_macro {" in behaviors
-        and "bindings = <&kp LG(SPACE)>;" in behaviors
-    )
-    page = edited.keymap_html()
-    assert "音声入力" in page and "Spotlight" in page and "&amp;my_macro" in page
+    page = generated.keymap_html()
+    for spec in generated.MACROS.values():
+        if spec["dts"]:
+            assert spec["dts"].splitlines()[0] in behaviors
+        if spec["label"]:
+            assert spec["label"] in page
+    figure = Figure()
+    figure.feed(page)
+    assert figure.boards == [48] * 6
+
+
+def test_readme_example_is_the_one_tested():
+    example = readme_macros()
+    assert example["MACRO1"]["binding"] == "&kp LC(LA(SPACE))"
+    assert compiled(example["MACRO1"]["binding"]) == ("kp", (0x0507002C,))
 
 
 class Figure(HTMLParser):
@@ -231,6 +291,35 @@ def test_figure_shows_every_layer_and_the_jis_mode():
     assert all(link.startswith("https://") for link in f.links) and len(f.links) == 5
     for name in hosts.JIS_HOSTS:
         assert name in f.text
+
+
+def test_documents_state_what_the_firmware_does():
+    """The wording follows the pinned ZMK: the second key of a combo counts
+    less than timeout-ms after the first press (combo.c), quick-tap less than
+    quick-tap-ms after the press of the tap (behavior_hold_tap.c), a hold past
+    the term types nothing, and only the left half's reset brings US mode
+    back (behavior_reset.c acts on the half that sent the key)."""
+    figure = Figure()
+    figure.feed(g.HTML.read_text())
+    readme = (ROOT / "firmware" / "README.md").read_text()
+    flashing = (ROOT / "firmware" / "FLASHING.md").read_text()
+    for text in (figure.text, readme):
+        assert f"{g.COMBO_TIMEOUT_MS} ms 未満" in text
+        assert "0.15 秒未満（150 ms 未満）" in text
+        assert not re.search(r"\d+ ms 以内|0\.15 秒以内", text)
+        assert "何も入力しない" in text
+    assert "| 長押しをやめる |" in flashing
+    assert "何も入力されない" in flashing.split("| 長押しをやめる |")[1].splitlines()[0]
+    adjust = g.flat(g.layers()["ADJUST"])
+    assert (adjust[13], adjust[10]) == ("RESET_L", "RESET_R")  # A and P
+    assert (
+        g.KEYS["RESET_L"][1] == "左を\n再起動"
+        and g.KEYS["RESET_R"][1] == "右を\n再起動"
+    )
+    assert g.KEYS["RESET_L"][1] in figure.text and g.KEYS["RESET_R"][1] in figure.text
+    for text in (flashing, readme):
+        assert "A の位置" in text and "P の位置" in text
+    assert "「左を再起動」" in flashing and "「右を再起動」" in flashing
 
 
 def test_documents_point_at_the_figure():

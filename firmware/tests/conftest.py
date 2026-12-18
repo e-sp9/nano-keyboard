@@ -7,6 +7,7 @@ for name in (
     "pcb",
     "firmware",
     "firmware/keymap",
+    "firmware/keysim",
     "firmware/tools",
     "firmware/bootloader",
 ):

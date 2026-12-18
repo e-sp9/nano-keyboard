@@ -18,6 +18,7 @@ frameworks/base/data/keyboards/Generic.kl).
 """
 
 import html
+import re
 from pathlib import Path
 
 import host_layouts
@@ -52,17 +53,22 @@ MACROS = {
 #   balanced         hold once another key is pressed and released inside the
 #                    hold, or at tapping-term-ms; a roll (Space released first)
 #                    stays Space
-#   tapping-term-ms  200: a hold of Space alone becomes the layer after 0.2 s
-#   quick-tap-ms     150: Space pressed again within 0.15 s of its tap stays
-#                    Space, so holding it repeats Space
-#   retro-tap        a hold past 0.2 s released without another key types Space
+#   tapping-term-ms  200: the timer turns a Space held alone into the layer at
+#                    0.2 s, and the layer is on from then
+#   quick-tap-ms     150: Space pressed again less than 0.15 s after the press
+#                    of its own tap, with no other key between, stays Space, so
+#                    holding it repeats Space
+# retro-tap is not set. With it, a hold decided by the timer leaves the layer
+# off until another key comes and types Space on its own release; when both
+# Spaces were held and let go without another key, the Space pressed second
+# typed a Space if it was released first (two of the four orders). Without it,
+# a hold past 0.2 s types nothing, whichever Space is released first.
 # require-prior-idle-ms is not set: it would turn Space pressed soon after a
 # letter into a tap, so Lower and Raise could not be held right after typing.
 SPACE_HOLD_TAP = {
     "flavor": "balanced",
     "tapping-term-ms": 200,
     "quick-tap-ms": 150,
-    "retro-tap": True,
 }
 
 # 英数 and かな, on the two base layers only (LalaPad Gen2, KobitoKey).
@@ -119,9 +125,14 @@ KEYS = {
     "OUT_USB": ("&out OUT_USB", "USB へ", "system"),
     "OUT_BLE": ("&out OUT_BLE", "BT へ", "system"),
     "OUT_TOG": ("&out OUT_TOG", "USB⇔BT", "system"),
-    "JIS_TOG": ("&tog JIS_BASE", "US⇔JIS\nホスト配列", "host"),
-    "BOOT": ("&bootloader", "書き込み\nモード", "system"),
-    "RESET": ("&sys_reset", "再起動", "system"),
+    "JIS_TOG": ("&tog JIS_BASE", "US⇔JIS\nホスト\n配列", "host"),
+    # &bootloader and &sys_reset act on the half whose key was pressed
+    # (behavior_reset.c, locality event source). The left half holds the layer
+    # state, so only its reset brings US mode back.
+    "BOOT_L": ("&bootloader", "左を\n書き込み\nモード", "system"),
+    "BOOT_R": ("&bootloader", "右を\n書き込み\nモード", "system"),
+    "RESET_L": ("&sys_reset", "左を\n再起動", "system"),
+    "RESET_R": ("&sys_reset", "右を\n再起動", "system"),
 }
 for token, spec in MACROS.items():
     KEYS[token] = (spec["binding"], spec["label"] or "マクロ\n（空き）", "macro")
@@ -262,10 +273,10 @@ RAISE = """
     _ _     _     _    _     _        _    _    _    _     _   _
 """
 ADJUST = """
-    BOOT BT0    BT1 BT2 BT3 BT4    _       _       _       _       RESET BOOT
-    _    RESET  _   _   _   _      OUT_USB OUT_BLE OUT_TOG JIS_TOG _     _
-    _    BT_CLR _   _   _   _      _       _       _       _       _     _
-    _    _      _   _   _   _      _       _       _       _       _     _
+    BOOT_L BT0     BT1 BT2 BT3 BT4    _       _       _       _       RESET_R BOOT_R
+    _      RESET_L _   _   _   _      OUT_USB OUT_BLE OUT_TOG JIS_TOG _       _
+    _      BT_CLR  _   _   _   _      _       _       _       _       _       _
+    _      _       _   _   _   _      _       _       _       _       _       _
 """
 KEEP_THROUGH = {"mod", "layer"}
 
@@ -304,6 +315,21 @@ def kp(code, shift):
     return f"&kp LS({code})" if shift else f"&kp {code}"
 
 
+# The behavior that taps a key without the held Shift (firmware/src/
+# behavior_unshifted_tap.c). The mod-morphs keep Shift (keep-mods), so ZMK's
+# one global modifier mask is never left set while a key is held; only the
+# three characters a JIS host types without Shift (@, ^ and :) take Shift away,
+# for the press of their own key only.
+UNSHIFTED_TAP = "unshifted_tap"
+
+
+def shifted_binding(code, shift):
+    """The binding a mod-morph sends while Shift is held: the held Shift types
+    the shifted character, and a key that must go without Shift is tapped
+    without it."""
+    return f"&kp {code}" if shift else f"&{UNSHIFTED_TAP} {code}"
+
+
 def jis_key(char):
     if char in JIS_OF:
         return JIS_OF[char]
@@ -335,7 +361,7 @@ def jis_binding(token):
         return None if same else (kp(k0, s0), None)
     # Shift changes the key, or must be taken away: mod-morph on Shift
     name = morph_name(code)
-    return f"&{name}", (name, kp(k0, s0), kp(k1, s1))
+    return f"&{name}", (name, kp(k0, s0), shifted_binding(k1, s1))
 
 
 def layers():
@@ -392,6 +418,14 @@ def behaviors_dts(morphs):
     if ht.get("retro-tap"):
         lines.append("            retro-tap;")
     lines += ["            bindings = <&mo>, <&kp>;", "        };"]
+    if any(f"&{UNSHIFTED_TAP} " in shifted for _, shifted in morphs.values()):
+        lines += [
+            "",
+            f"        {UNSHIFTED_TAP}: {UNSHIFTED_TAP} {{",
+            '            compatible = "e-sp9,behavior-unshifted-tap";',
+            "            #binding-cells = <1>;",
+            "        };",
+        ]
     for name, (normal, shifted) in sorted(morphs.items()):
         lines += [
             "",
@@ -400,7 +434,7 @@ def behaviors_dts(morphs):
             "            #binding-cells = <0>;",
             f"            bindings = <{normal}>, <{shifted}>;",
             "            mods = <(MOD_LSFT|MOD_RSFT)>;",
-            "            keep-mods = <0>;",
+            "            keep-mods = <(MOD_LSFT|MOD_RSFT)>;",
             "        };",
         ]
     for spec in MACROS.values():
@@ -500,17 +534,18 @@ def keymap():
 # --- figure ----------------------------------------------------------------
 
 CSS = """
-:root { --gap: 4px; --key: 54px; font-family: "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; }
-body { margin: 24px; color: #1d1d1f; background: #fafafa; line-height: 1.6; max-width: 980px; }
+:root { --gap: 4px; font-family: "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0 auto; padding: 24px; color: #1d1d1f; background: #fafafa; line-height: 1.6; max-width: 980px; }
 h1 { font-size: 22px; margin: 0 0 4px; }
 h2 { font-size: 18px; margin: 36px 0 6px; border-top: 1px solid #d2d2d7; padding-top: 16px; }
 h3 { font-size: 15px; margin: 20px 0 6px; }
-p { margin: 6px 0; max-width: 62em; }
-code { font-family: ui-monospace, Menlo, monospace; font-size: 12px; background: #eef0f3; padding: 0 3px; border-radius: 3px; }
+p { margin: 6px 0; max-width: 62em; overflow-wrap: anywhere; }
+code { font-family: ui-monospace, Menlo, monospace; font-size: 12px; background: #eef0f3; padding: 0 3px; border-radius: 3px; overflow-wrap: anywhere; }
 .note { color: #6e6e73; font-size: 13px; }
-.board { display: flex; gap: 28px; margin: 8px 0 4px; }
-.half { display: grid; grid-template-columns: repeat(6, var(--key)); gap: var(--gap); }
-.k { height: var(--key); border-radius: 6px; border: 1px solid #c7c7cc; background: #fff; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 12px; white-space: pre-line; line-height: 1.2; overflow: hidden; }
+.board { display: flex; flex-wrap: wrap; gap: 12px 28px; margin: 8px 0 4px; }
+.half { flex: 0 1 344px; min-width: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--gap); }
+.k { aspect-ratio: 1 / 1; min-width: 0; border-radius: 6px; border: 1px solid #c7c7cc; background: #fff; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 12px; white-space: pre-line; line-height: 1.2; overflow: hidden; overflow-wrap: anywhere; }
 .k.mod { background: #dbe8ff; border-color: #8fb0ea; font-weight: 600; }
 .k.layer { background: #e4dcff; border-color: #a596e0; font-size: 11px; }
 .k.edit { background: #eef0f3; }
@@ -530,27 +565,72 @@ th { background: #f0f0f3; }
 td.c { text-align: center; font-family: ui-monospace, Menlo, monospace; font-size: 14px; }
 td:first-child, td code { white-space: nowrap; }
 .wide { overflow-x: auto; max-width: 100%; }
+@media (max-width: 720px) {
+  body { padding: 16px 12px; }
+  .wide table, .wide tbody, .wide tr, .wide td { display: block; width: 100%; }
+  .wide tr:first-child { display: none; }
+  .wide tr { border: 1px solid #d2d2d7; border-radius: 6px; margin: 0 0 8px; padding: 4px 8px; background: #fff; }
+  .wide td { border: 0; padding: 2px 0; }
+  .wide td::before { content: attr(data-label); display: block; font-size: 11px; font-weight: 600; color: #6e6e73; font-family: "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; }
+  .wide td.c { text-align: left; }
+  td:first-child, td code { white-space: normal; }
+}
+@media (max-width: 480px) {
+  .k { font-size: 10px; border-radius: 5px; }
+  .k.layer, .k.system, .k.host, .k.macro { font-size: 9px; }
+}
 """
 
 
-def board(flat_tokens, below=None, kinds=None):
-    """flat_tokens: 48 tokens. A "_" shows the key below it, dashed."""
+# The layers ZMK looks through for a key, top first, while each state of the
+# figure is held (keymap.c takes the highest active layer whose binding is not
+# &trans). In JIS mode JIS_BASE and JIS_LOWER lie over the US layers they stand
+# for and type the same characters, so the figure shows the US tokens.
+STACKS = {
+    "Base": ("US_BASE",),
+    "Lower": ("US_LOWER", "US_BASE"),
+    "Raise": ("RAISE", "US_BASE"),
+    "Adjust": ("ADJUST", "RAISE", "US_LOWER", "US_BASE"),
+}
+
+
+def shown(context):
+    """48 (token, through): the token a key acts as while the context is held,
+    and whether the top layer is transparent there."""
+    rows = layers()
+    stack = [flat(rows[name]) for name in STACKS[context]]
+    out = []
+    for i in range(ROWS * COLS):
+        token = next((layer[i] for layer in stack if layer[i] != "_"), "_")
+        out.append((token, stack[0][i] == "_"))
+    return out
+
+
+def board(context, mode, kinds=None):
+    """The 48 keys of a context. A transparent key shows the key it acts as,
+    dashed."""
+    keys = shown(context)
     halves = []
     for lo, hi in ((0, 6), (6, COLS)):
         cells = []
         for r in range(ROWS):
             for c in range(lo, hi):
                 i = r * COLS + c
-                token = flat_tokens[i]
+                token, through = keys[i]
                 _, label, kind = KEYS[token]
-                if token == "_" and below is not None:
-                    _, label, kind = KEYS[below[i]]
+                if through:
                     kind = "trans"
                 if kinds and i in kinds:
                     kind = kinds[i]
-                cells.append(f'<div class="k {kind}">{html.escape(label)}</div>')
+                cells.append(
+                    f'<div class="k {kind}" data-pos="{i}">{html.escape(label)}</div>'
+                )
         halves.append('<div class="half">' + "".join(cells) + "</div>")
-    return '<div class="board">' + "".join(halves) + "</div>"
+    return (
+        f'<div class="board" data-context="{context}" data-mode="{mode}">'
+        + "".join(halves)
+        + "</div>"
+    )
 
 
 def flat(rows):
@@ -649,10 +729,19 @@ def para(*sentences, note=False):
 
 
 def table(head, rows):
+    """A table; on a narrow screen each row becomes a card, and data-label puts
+    the column name above each cell."""
     th = "".join(f"<th>{h}</th>" for h in head)
+    labels = [html.escape(html.unescape(re.sub(r"<[^>]+>", "", h))) for h in head]
+
+    def cell(c, label):
+        if c.startswith("<td"):
+            return c.replace("<td", f'<td data-label="{label}"', 1)
+        return f'<td data-label="{label}">{c}</td>'
+
     body = "".join(
         "<tr>"
-        + "".join(c if c.startswith("<td") else f"<td>{c}</td>" for c in row)
+        + "".join(cell(c, label) for c, label in zip(row, labels, strict=True))
         + "</tr>"
         for row in rows
     )
@@ -732,6 +821,10 @@ def keymap_html():
             ("右の Space を短く押す", "Space"),
             ("右の Space を長押し", "Raise"),
             ("左右の Space を両方とも長押し", "Adjust（US モードでも JIS モードでも）"),
+            (
+                "Space を 0.2 秒以上押し、ほかのキーを押さずに離す（片方でも両方でも）",
+                "何も入力しない。離す順にもよらない",
+            ),
         ),
     )
     settings = table(
@@ -741,7 +834,7 @@ def keymap_html():
                 code("flavor"),
                 ht["flavor"],
                 (
-                    "Space を押したまま別のキーを押して離すと、その時点でレイヤーになる。"
+                    "Space を押したまま別のキーを押して離すと、0.2 秒より前でもその時点でレイヤーになる。"
                     "Space を先に離す速打ちの重なりは Space のまま"
                 ),
             ),
@@ -749,19 +842,25 @@ def keymap_html():
                 code("tapping-term-ms"),
                 str(ht["tapping-term-ms"]),
                 (
-                    "Space だけを 0.2 秒押し続けるとレイヤーになる。"
-                    "両方の Space を押して Adjust に入るときもこの時間で決まる"
+                    "Space だけを押し続けると、0.2 秒でレイヤーになる。"
+                    "両方の Space を押して Adjust に入るときも、それぞれの Space がこの時間でレイヤーになる"
                 ),
             ),
             (
                 code("quick-tap-ms"),
                 str(ht["quick-tap-ms"]),
-                "Space を叩いてから 0.15 秒以内に同じ Space を押すと Space。押し続ければ Space がくり返される",
+                (
+                    "Space を短く押して離し、ほかのキーを打たずに同じ Space をもう一度押したとき、"
+                    "前に押した時刻から 0.15 秒未満（150 ms 未満）なら Space に決まる。押し続ければ Space がくり返される"
+                ),
             ),
             (
                 code("retro-tap"),
                 "使う" if ht.get("retro-tap") else "使わない",
-                "0.2 秒を超えて押し、ほかのキーを押さずに離したときも Space を入力する。ゆっくり押した Space が消えない",
+                (
+                    "0.2 秒を超えて押した Space は、ほかのキーを押さずに離しても何も入力しない。"
+                    "使うと、両方の Space を長押ししてやめたとき、離す順によって空白が 1 つ入る"
+                ),
             ),
             (
                 code("require-prior-idle-ms"),
@@ -851,6 +950,15 @@ def keymap_html():
                 ),
             ),
             (
+                "Shift と @、^、:",
+                (
+                    "Shift を押したまま 2、6、; を押したとき（@、^、:）と、Lower の @ と ^ を Shift と押したときは、"
+                    "Shift を外したキーを押した瞬間に押して離し、そのあと押している Shift をホストに送り直す。"
+                    "Shift を外すのはこの 1 回の送信だけなので、続けて重ねて打った次のキーには Shift が付く。"
+                    "Shift を押しているときのこの 3 つは、押し続けてもくり返さない"
+                ),
+            ),
+            (
                 "英数とかな",
                 (
                     "どちらのモードでも LANG2 と LANG1 を送る。macOS と iPadOS は英数とかなのキーとして受け取る。"
@@ -881,7 +989,7 @@ def keymap_html():
         ),
         f'<div class="legend">{legend}</div>',
         "<h2>Base（US）</h2>",
-        board(base, kinds=dict.fromkeys(combo_keys, "combo")),
+        board("Base", "US", kinds=dict.fromkeys(combo_keys, "combo")),
         para(
             "下線の付いた D と F、J と K は英数とかなのコンボです。",
             "Cmd、Ctrl、Shift、Opt はどれも独立したキーで、上の層でも同じ位置で働きます。",
@@ -893,9 +1001,10 @@ def keymap_html():
         "<h2>英数とかな（コンボ）</h2>",
         combos,
         para(
-            f"2 つのキーを {COMBO_TIMEOUT_MS} ms 以内に押すと働きます。",
+            f"1 つ目のキーを押してから {COMBO_TIMEOUT_MS} ms 未満に 2 つ目を押すと働きます。",
+            f"{COMBO_TIMEOUT_MS} ms ちょうどか、それより遅く押したときは、それぞれのキーの文字になります。",
             "働くのは Base（US と JIS）だけで、Lower、Raise、Adjust では D、F、J、K がその層のキーのままです。",
-            "速く打つと、pdf の d と f のように続けて押した 2 文字が英数になることがあります。",
+            f"速く打つと、pdf の d と f のように {COMBO_TIMEOUT_MS} ms 未満で続けて押した 2 文字が英数になることがあります。",
         ),
         "<h2>両端のマクロ枠</h2>",
         macros,
@@ -909,19 +1018,29 @@ def keymap_html():
             "書き換えたあとは、生成とビルドのやり直しが必要です。",
         ),
         "<h2>Lower（数字と記号）</h2>",
-        board(lower, below=base),
+        board("Lower", "US"),
         para(
             "Shift を併用すると US 配列と同じく、2 で @、- で _ のように出ます。",
             "Lower の Del は Bksp の位置にあり、カーソルの後ろの文字を消します。",
             note=True,
         ),
         "<h2>Raise（移動、F キー、音量）</h2>",
-        board(flat(rows["RAISE"]), below=base),
+        board("Raise", "US"),
         "<h2>Adjust（左右の Space を両方とも長押し）</h2>",
-        board(flat(rows["ADJUST"]), below=base),
+        board("Adjust", "US"),
         para(
-            "書き込みモードと再起動は押した側の半分に働くので、左右の両方に置きました。",
+            "点線のキーは Adjust では透過で、Raise、Lower、Base の順に下の層のキーが働きます。",
+            "図はその働くキーを示しています。",
+            "Raise と Adjust の図は US モードでも JIS モードでも同じです。",
             "US⇔JIS は L の位置です。",
+            note=True,
+        ),
+        para(
+            "書き込みモードと再起動は、押した側の半分だけに働きます。",
+            "そのため左右の両方に置き、図では「左を」「右を」で分けました。",
+            "US と JIS のどちらのモードかは、左手側（ZMK の central）が覚えています。",
+            "US に戻るのは、左を再起動したとき（A の位置）と、左右の電源を入れ直したときです。",
+            "右を再起動しても（P の位置）、再起動するのは右手側だけで、JIS モードはそのまま残ります。",
             note=True,
         ),
         "<h2>JIS 配列のホストで使う（US-on-JIS モード）</h2>",
@@ -934,13 +1053,14 @@ def keymap_html():
         para(
             "HID の規格には、ホストの配列をキーボードに伝える仕組みがありません。",
             "そのため切り替えは手で行います。",
-            "電源を入れ直したときと再起動したときは US に戻ります。",
+            "電源を入れ直したときと、左を再起動したときは US に戻ります。",
+            "右だけを再起動したときは JIS モードのままです。",
             "ケースを閉じると電源が切れるので、開いたら切り替え直してください。",
         ),
         "<h3>JIS モードの Base（色の付いたキーが変わる）</h3>",
-        board(base, kinds=dict.fromkeys(jis_base, "jis")),
+        board("Base", "JIS", kinds=dict.fromkeys(jis_base, "jis")),
         "<h3>JIS モードの Lower（色の付いたキーが変わる）</h3>",
-        board(lower, below=base, kinds=dict.fromkeys(jis_lower, "jis")),
+        board("Lower", "JIS", kinds=dict.fromkeys(jis_lower, "jis")),
         "<h3>22 の記号</h3>",
         symbols,
         para(

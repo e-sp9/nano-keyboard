@@ -3,9 +3,13 @@
 # symbol | name | address
 # project | file | bytes
 symbol | usb_enable | absent
-symbol | zmk_event_sub_behavior_hold_tapzmk_position_state_changed | 0x000327E0
-symbol | zmk_event_sub_combozmk_position_state_changed | 0x000327F0
-symbol | zmk_event_sub_keymapzmk_position_state_changed | 0x00032808
+symbol | zmk_event_sub_behavior_hold_tapzmk_keycode_state_changed | 0x000328D0
+symbol | zmk_event_sub_behavior_hold_tapzmk_position_state_changed | 0x000328D8
+symbol | zmk_event_sub_combozmk_keycode_state_changed | 0x000328E0
+symbol | zmk_event_sub_combozmk_position_state_changed | 0x000328E8
+symbol | zmk_event_sub_conditional_layerzmk_layer_state_changed | 0x000328F0
+symbol | zmk_event_sub_hid_listenerzmk_keycode_state_changed | 0x000328F8
+symbol | zmk_event_sub_keymapzmk_position_state_changed | 0x00032900
 hal_nordic | nrfx/drivers/src/nrfx_clock.c | 561
 hal_nordic | nrfx/drivers/src/nrfx_gpiote.c | 2422
 hal_nordic | nrfx/drivers/src/nrfx_nvmc.c | 144
@@ -13,6 +17,7 @@ hal_nordic | nrfx/drivers/src/nrfx_power.c | 314
 hal_nordic | nrfx/helpers/nrfx_flag32_allocator.c | 136
 hal_nordic | nrfx/helpers/nrfx_ram_ctrl.c | 170
 hal_nordic | nrfx/mdk/system_nrf52840.c | 424
+nano | src/behavior_unshifted_tap.c | 256
 nano | src/pof.c | 526
 zephyr | settings_reset/zephyr/isr_tables.c | 576
 zephyr | settings_reset/zephyr/misc/generated/configs.c | 2

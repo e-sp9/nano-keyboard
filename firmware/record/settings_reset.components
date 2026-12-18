@@ -5,7 +5,7 @@
 # project | bytes | sources | headers | SPDX identifiers in those files | license files | notice
 cmsis | 0 | 0 | 5 | Apache-2.0 | LICENSE.txt | no
 hal_nordic | 4171 | 7 | 61 | Apache-2.0 BSD-3-Clause | Apache-2.0.txt HEADERS.txt | no
-nano | 526 | 1 | 1 | MIT | LICENSE | no
+nano | 782 | 2 | 2 | MIT | LICENSE | no
 zephyr | 28187 | 76 | 346 | Apache-2.0 BSD-3-Clause | LICENSE HEADERS.txt | no
 zephyr-sdk-gcc | 724 | 1 | 5 | - | COPYING COPYING.LIB COPYING.RUNTIME COPYING3 COPYING3.LIB HEADERS.txt | no
 zephyr-sdk-picolibc | 7609 | 1 | 33 | BSD-2-Clause-FreeBSD BSD-3-Clause | COPYING.GPL2 COPYING.NEWLIB COPYING.picolibc HEADERS.txt | no

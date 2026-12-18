@@ -93,6 +93,19 @@ def sweeps():
     return out
 
 
+def test_readme_copy_table_is_the_record():
+    """The README's table of the UF2 copies quotes record/bootloader-pof.txt."""
+    readme = (FW / "README.md").read_text()
+    names = {"nano_left.uf2": "`nano_left.uf2`（`nano_right.uf2` の上に）"}
+    names[ci.BOOTLOADER_UF2] = "ブートローダーの更新用 UF2"
+    shown = ("runs", "erase", "write", "settings", "copy_bl", "hazard", "half_steps")
+    for (label, copy), counts in summary().items():
+        source = "上流" if label == "upstream" else label
+        cells = [f"{counts[c]:,}" for c in (*shown, "recovered", "unverified")]
+        row = f"| {names[copy]} | {source} | " + " | ".join(cells) + " |"
+        assert row in readme, row
+
+
 def test_record_is_from_these_images_and_sources():
     hashes = dict(re.findall(r"^#   ([0-9a-f]{64})  (\S+)$", TEXT, re.MULTILINE))
     inputs = {name: digest for digest, name in hashes.items()}

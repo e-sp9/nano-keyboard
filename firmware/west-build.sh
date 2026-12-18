@@ -52,6 +52,13 @@ build settings_reset nano_left//zmk "" "-DSHIELD=settings_reset -DEXTRA_CONF_FIL
 build nano_left-logging nano_left//zmk "-S zmk-usb-logging" "-DEXTRA_CONF_FILE=$MODULE/logging.conf"
 build nano_right-logging nano_right//zmk "-S zmk-usb-logging" "-DEXTRA_CONF_FILE=$MODULE/logging.conf"
 
+# The key scenarios (keysim/scenarios.txt) through ZMK's own keymap code,
+# compiled for this host with nano_left's devicetree and Kconfig: what each
+# key sends, event by event. tests/test_keysim.py compares the trace with the
+# model in tests/zmk_model.py.
+sh "$MODULE/keysim/build-keysim.sh" "$WS/zmk" "$WS/build/nano_left" "$WS/keysim/keysim"
+"$WS/keysim/keysim" "$MODULE/keysim/scenarios.txt" >"$OUT/record/keysim.txt"
+
 # Which projects' code each image holds, from the link map and the compiler's
 # dependency lists, with their license files (tools/components.py). Nested
 # west projects come first. hal_nordic's MDK files are Apache-2.0, which
@@ -69,9 +76,14 @@ SDK=$(cd "$(dirname "$CC_PATH")/.." && pwd)
     echo "zephyr-sdk-gcc $SDK/lib/gcc $SDK/share/licenses/gcc"
 } >"$WS/projects.txt"
 rm -rf "$OUT/licenses/zmk"
-# The listener symbols record the order ZMK hands a key press to its
-# listeners: hold-tap, then combos, then the keymap (tests/test_keymap_dts.py).
-LISTENERS=zmk_event_sub_behavior_hold_tapzmk_position_state_changed,zmk_event_sub_combozmk_position_state_changed,zmk_event_sub_keymapzmk_position_state_changed
+# The listener symbols record the order ZMK hands an event to its listeners:
+# a key press to hold-tap, then combos, then the keymap; a key code to
+# hold-tap, combos, then hid_listener (tests/test_keymap_dts.py and
+# tests/test_keysim.py).
+LISTENERS=zmk_event_sub_behavior_hold_tapzmk_keycode_state_changed,zmk_event_sub_behavior_hold_tapzmk_position_state_changed
+LISTENERS=$LISTENERS,zmk_event_sub_combozmk_keycode_state_changed,zmk_event_sub_combozmk_position_state_changed
+LISTENERS=$LISTENERS,zmk_event_sub_conditional_layerzmk_layer_state_changed
+LISTENERS=$LISTENERS,zmk_event_sub_hid_listenerzmk_keycode_state_changed,zmk_event_sub_keymapzmk_position_state_changed
 python3 "$MODULE/tools/components.py" zmk "$WS/projects.txt" "$OUT" --symbols "usb_enable,$LISTENERS" \
     nano_left="$WS/build/nano_left" nano_right="$WS/build/nano_right" \
     settings_reset="$WS/build/settings_reset" nano_left-logging="$WS/build/nano_left-logging" \

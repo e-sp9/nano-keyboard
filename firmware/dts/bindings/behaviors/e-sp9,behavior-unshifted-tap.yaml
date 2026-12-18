@@ -1,0 +1,11 @@
+# Copyright (c) 2026 e-sp9
+# SPDX-License-Identifier: MIT
+
+description: |
+  Tap a key without the Shift keys the keyboard holds, then send the held
+  Shift again (src/behavior_unshifted_tap.c). The one parameter is the key,
+  as for &kp.
+
+compatible: "e-sp9,behavior-unshifted-tap"
+
+include: one_param.yaml

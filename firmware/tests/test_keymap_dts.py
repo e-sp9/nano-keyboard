@@ -1,20 +1,32 @@
 # SPDX-License-Identifier: MIT
 """The keymap as the build compiled it (firmware/record/nano_left.dts), played
 through the ZMK model in zmk_model.py, against what each host types
-(firmware/keymap/host_layouts.py).
+(firmware/keymap/host_layouts.py), and against the figure.
 
 The left half is the central: it runs the keymap, the combos and the
-hold-taps, and sends the reports to the host.
+hold-taps, and sends the reports to the host. tests/test_keysim.py checks the
+model against ZMK's own C code.
 """
 
+import itertools
 import re
+from html.parser import HTMLParser
 
 import gen_devicetree
 import gen_keymap as g
+import gen_scenarios as gs
 import host_layouts as hosts
 import pytest
+from keynames import compiled, param
 from record import config, dts, linked
-from zmk_model import SHIFT_BITS, Board, Keymap, bindings, numbers
+from zmk_model import (
+    KEYBOARD_PAGE,
+    SHIFT_BITS,
+    Board,
+    Keymap,
+    bindings,
+    numbers,
+)
 
 KM = Keymap(dts("nano_left"))
 LAYER = KM.layer
@@ -27,7 +39,8 @@ LCTRL = KM.find("US_BASE", "kp", 0x700E0)[0]
 LALT = KM.find("US_BASE", "kp", 0x700E2)[0]
 LGUI = KM.find("US_BASE", "kp", 0x700E3)[0]
 TOG = KM.find("ADJUST", "tog", LAYER["JIS_BASE"])[0]
-SKIP = {LSPC, RSPC, LSHFT}
+HELD = {"Base": (), "Lower": (LSPC,), "Raise": (RSPC,), "Adjust": (LSPC, RSPC)}
+POSITIONS = range(len(KM.layers[0]))
 
 # The 22 characters: the key and Shift a US host and a JIS host type each with.
 US_KEY = {
@@ -49,35 +62,40 @@ JIS_KEY = {
 SYMBOLS = tuple(US_KEY)
 
 
-def toggle_jis(board):
-    """Both Spaces held (Adjust), US⇔JIS, then both released."""
-    board.press(LSPC, hold=True)
-    board.press(RSPC, hold=True)
-    assert LAYER["ADJUST"] in board.state
-    board.tap(TOG)
-    board.release(LSPC)
-    board.release(RSPC)
-
-
-def board(mode, context, shift=False, extra=()):
+def start(mode):
+    """A board just after boot; in JIS mode after switching with the keys."""
     b = Board(KM)
     if mode == "JIS":
-        toggle_jis(b)
-    if context in ("Lower", "Adjust"):
-        b.press(LSPC, hold=True)
-    if context in ("Raise", "Adjust"):
-        b.press(RSPC, hold=True)
-    for pos in extra:
-        b.press(pos)
-    if shift:
-        b.press(LSHFT)
+        b.run(gs.JIS_PREFIX)
+    return b
+
+
+def held(mode, context, t=1000):
+    """A board with the context's Spaces held past the tapping term."""
+    b = start(mode)
+    for i, pos in enumerate(HELD[context]):
+        b.press(pos, t + 30 * i)
+    b.wait(t + 300)
     return b
 
 
 def report(mode, context, shift, pos, extra=()):
-    b = board(mode, context, shift, extra)
-    r = b.tap(pos)
-    return r, tuple(b.actions)
+    """The first report the host gets for a tap of pos while the context, the
+    extra keys and (if shift) the left Shift are held: (modifiers, keys), with
+    the keys as (page, usage); None for no report. And the other actions."""
+    b = held(mode, context)
+    t = b.now
+    for i, other in enumerate(extra):
+        b.press(other, t + 5 * i)
+    if shift:
+        b.press(LSHFT, t + 20)
+    before = len(b.reports)
+    b.press(pos, t + 50)
+    b.release(pos, t + 80)
+    if not b.reports[before:]:
+        return None, tuple(b.actions)
+    page, mods, keys = b.reports[before]
+    return (mods, tuple((page, k) for k in keys if k)), tuple(b.actions)
 
 
 def char(r, table):
@@ -88,9 +106,15 @@ def char(r, table):
     if len(keys) != 1 or mods & ~SHIFT_BITS:
         return None
     page, use = keys[0]
-    if page != 0x07 or use not in table:
+    if page != KEYBOARD_PAGE or use not in table:
         return None
     return table[use][1 if mods & SHIFT_BITS else 0]
+
+
+def free(context, shift):
+    """Every position that is not held in the state."""
+    busy = set(HELD[context]) | ({LSHFT} if shift else set())
+    return [p for p in POSITIONS if p not in busy]
 
 
 def ways(mode, table):
@@ -98,9 +122,7 @@ def ways(mode, table):
     out = {}
     for context in CONTEXTS:
         for shift in (False, True):
-            for pos in range(48):
-                if pos in SKIP:
-                    continue
+            for pos in free(context, shift):
                 c = char(report(mode, context, shift, pos)[0], table)
                 if c is not None:
                     out.setdefault(c, set()).add((context, shift, pos))
@@ -124,7 +146,7 @@ def test_layers_in_order():
 @pytest.mark.parametrize("mode", MODES)
 @pytest.mark.parametrize("context", CONTEXTS)
 def test_space_holds_reach_each_layer(mode, context):
-    b = board(mode, context)
+    b = held(mode, context)
     lower = "JIS_LOWER" if mode == "JIS" else "US_LOWER"
     base = {LAYER["US_BASE"]} | ({LAYER["JIS_BASE"]} if mode == "JIS" else set())
     expected = {
@@ -135,32 +157,39 @@ def test_space_holds_reach_each_layer(mode, context):
     }[context]
     assert b.state == expected
     # tapped, each Space types a space in every mode
-    assert board(mode, "Base").tap(LSPC) == (0, ((0x07, 0x2C),))
-    assert board(mode, "Base").tap(RSPC) == (0, ((0x07, 0x2C),))
+    for pos in (LSPC, RSPC):
+        assert report(mode, "Base", False, pos)[0] == (0, ((7, 0x2C),))
 
 
 @pytest.mark.parametrize("left_first", (True, False))
 def test_us_jis_toggle_goes_both_ways_and_leaves_no_layer_on(left_first):
     b = Board(KM)
+    t = 1000
     for expected in ({0, 1}, {0}, {0, 1}, {0}):
         first, second = (LSPC, RSPC) if left_first else (RSPC, LSPC)
-        b.press(first, hold=True)
-        b.press(second, hold=True)
+        b.press(first, t)
+        b.press(second, t + 30)
+        b.wait(t + 300)
         assert LAYER["ADJUST"] in b.state
-        b.tap(TOG)
-        b.release(first)
-        b.release(second)
+        b.press(TOG, t + 340)
+        b.release(TOG, t + 380)
+        b.release(first, t + 500)
+        b.release(second, t + 550)
         assert b.state == expected
         assert b.locks == expected - {0}
-        assert b.locked_by_conditional == set()
-        assert b.held == {} and b.keys == [] and b.explicit == 0
+        assert b.locked_by_conditional == 0
+        assert b.held == set() and b.keys == [] and b.explicit == 0
+        assert not any(k == 0x2C for _, _, keys in b.reports for k in keys)
         # the next key goes to the mode just chosen: Shift + ; is : on either host
-        b.press(LSHFT)
+        before = len(b.reports)
+        b.press(LSHFT, t + 600)
+        b.press(g.position(";"), t + 620)
+        b.release(g.position(";"), t + 640)
+        b.release(LSHFT, t + 660)
         jis = expected == {0, 1}
-        assert b.tap(g.position(";")) == (
-            (0, ((7, 0x34),)) if jis else (2, ((7, 0x33),))
-        )
-        b.release(LSHFT)
+        _, mods, keys = b.reports[before + 1]
+        assert (mods, keys[0]) == ((0, 0x34) if jis else (2, 0x33))
+        t += 1000
 
 
 def test_conditional_layers():
@@ -179,8 +208,16 @@ def test_space_hold_tap_settings():
         numbers(p["tapping-term-ms"]) == [200] == [g.SPACE_HOLD_TAP["tapping-term-ms"]]
     )
     assert numbers(p["quick-tap-ms"]) == [150] == [g.SPACE_HOLD_TAP["quick-tap-ms"]]
-    assert p["retro-tap"] is True
-    assert "require-prior-idle-ms" not in p and "hold-trigger-key-positions" not in p
+    # retro-tap typed a Space when both Spaces were held and let go in two of
+    # the four orders (tests/test_keysim.py); a hold past the term types nothing
+    assert "retro-tap" not in p and not g.SPACE_HOLD_TAP.get("retro-tap")
+    for prop in (
+        "require-prior-idle-ms",
+        "hold-trigger-key-positions",
+        "hold-while-undecided",
+        "global-quick-tap",
+    ):
+        assert prop not in p, prop
     assert [b.behavior for b in bindings(p["bindings"])] == ["mo", "kp"]
     space = 0x7002C
     us, jis = KM.layers[LAYER["US_BASE"]], KM.layers[LAYER["JIS_BASE"]]
@@ -246,9 +283,21 @@ def test_combos_for_eisu_and_kana():
 @pytest.mark.parametrize("mode", MODES)
 @pytest.mark.parametrize("context", CONTEXTS)
 def test_combos_work_on_the_base_layers_only(mode, context):
-    """combo.c takes a combo only when the highest active layer is in its layers."""
-    layers = numbers(KM.combos[0].props["layers"])
-    assert (board(mode, context).highest() in layers) == (context == "Base")
+    """combo.c takes a combo only when the highest active layer is in its
+    layers: D and F pressed 10 ms apart send LANG2 on Base only."""
+    b = held(mode, context)
+    t = b.now
+    before = len(b.reports)
+    d, f = g.position("D"), g.position("F")
+    b.press(d, t + 10)
+    b.press(f, t + 20)
+    b.release(d, t + 60)
+    b.release(f, t + 70)
+    sent = {k for _, _, keys in b.reports[before:] for k in keys if k}
+    if context == "Base":
+        assert 0x91 in sent and not sent & {0x07, 0x09}  # LANG2, no d or f
+    else:
+        assert 0x91 not in sent
 
 
 def test_combo_kconfig_and_sources():
@@ -262,27 +311,52 @@ def test_combo_kconfig_and_sources():
     )
     assert cfg["CONFIG_ZMK_BEHAVIOR_HOLD_TAP"] == "y"
     assert cfg["CONFIG_ZMK_SPLIT_ROLE_CENTRAL"] == "y"
+    # the model's report sizes are the build's
+    assert cfg["CONFIG_ZMK_HID_REPORT_TYPE_HKRO"] == "y"
+    assert int(cfg["CONFIG_ZMK_HID_KEYBOARD_REPORT_SIZE"]) == 6
+    assert int(cfg["CONFIG_ZMK_HID_CONSUMER_REPORT_SIZE"]) == 6
+    assert cfg.get("CONFIG_ZMK_HID_SEPARATE_MOD_RELEASE_REPORT", "n") == "n"
     _, sources = linked("nano_left")
     for src in (
-        "src/combo.c",
-        "src/conditional_layer.c",
-        "src/behaviors/behavior_hold_tap.c",
-        "src/behaviors/behavior_mod_morph.c",
-        "src/behaviors/behavior_toggle_layer.c",
+        ("zmk", "src/combo.c"),
+        ("zmk", "src/conditional_layer.c"),
+        ("zmk", "src/behaviors/behavior_hold_tap.c"),
+        ("zmk", "src/behaviors/behavior_mod_morph.c"),
+        ("zmk", "src/behaviors/behavior_toggle_layer.c"),
+        ("nano", "src/behavior_unshifted_tap.c"),
     ):
-        assert sources.get(("zmk", src), 0) > 0, src  # fmt: skip
+        assert sources.get(src, 0) > 0, src
 
 
-def test_hold_tap_sees_a_press_before_combos_and_the_keymap():
-    """Link order of the listeners: a press during an undecided Space reaches the
-    combos only after the hold-tap has decided, so a combo sees the layer that
-    the press will use (behavior_hold_tap.c captures and re-raises it)."""
+def test_listeners_run_in_the_models_order():
+    """Link order of the listeners (event_manager.c walks them by address): a
+    press during an undecided Space reaches the combos only after the hold-tap
+    has decided, so a combo sees the layer the press will use; a key code
+    reaches hold-tap and combos before hid_listener sends it."""
     symbols, _ = linked("nano_left")
     order = [
-        symbols[f"zmk_event_sub_{name}zmk_position_state_changed"]
-        for name in ("behavior_hold_tap", "combo", "keymap")
+        symbols[f"zmk_event_sub_{name}{event}"]
+        for name, event in (
+            ("behavior_hold_tap", "zmk_keycode_state_changed"),
+            ("behavior_hold_tap", "zmk_position_state_changed"),
+            ("combo", "zmk_keycode_state_changed"),
+            ("combo", "zmk_position_state_changed"),
+            ("conditional_layer", "zmk_layer_state_changed"),
+            ("hid_listener", "zmk_keycode_state_changed"),
+            ("keymap", "zmk_position_state_changed"),
+        )
     ]
-    assert None not in order and order == sorted(order)
+    assert None not in order
+    assert all(a < b for a, b in itertools.pairwise(order)), order
+    assert [name for name, _ in Board.SUBSCRIPTIONS] == [
+        "behavior_hold_tap",
+        "behavior_hold_tap",
+        "combo",
+        "combo",
+        "conditional_layer",
+        "hid_listener",
+        "keymap",
+    ]
 
 
 @pytest.mark.parametrize(
@@ -291,13 +365,12 @@ def test_hold_tap_sees_a_press_before_combos_and_the_keymap():
     ids=("windows", "macos-backslash"),
 )
 def test_jis_mode_types_what_us_mode_types_on_every_key(table):
-    """Every key in every layer and Shift state: US mode on a US host and JIS
-    mode on a JIS host give the same character, or the same report."""
+    """Every key that is not held, in every state and Shift: US mode on a US
+    host and JIS mode on a JIS host give the same character, or the same
+    report and actions."""
     for context in CONTEXTS:
         for shift in (False, True):
-            for pos in range(48):
-                if pos in SKIP:
-                    continue
+            for pos in free(context, shift):
                 us, us_actions = report("US", context, shift, pos)
                 jis, jis_actions = report("JIS", context, shift, pos)
                 where = (context, shift, pos)
@@ -380,24 +453,38 @@ def test_every_symbol_has_the_same_fingering_in_both_modes(mode):
         assert places[symbol] == US_WAYS[symbol], symbol
 
 
-def test_mod_morphs_keep_cmd_ctrl_and_opt():
-    morphs = {
-        label
-        for label, node in KM.behaviors.items()
-        if node.props["compatible"] == '"zmk,behavior-mod-morph"'
-    }
-    assert len(morphs) == 13
-    for label in morphs:
+MORPHS = {
+    label
+    for label, node in KM.behaviors.items()
+    if node.props["compatible"] == '"zmk,behavior-mod-morph"'
+}
+
+
+def test_mod_morphs_keep_shift_and_cmd_ctrl_and_opt():
+    """No mod-morph masks a modifier: keep-mods is both Shifts, so ZMK's global
+    mask (hid.c) is never left set while a symbol key is held. A JIS key that
+    goes without Shift is the unshifted tap."""
+    assert len(MORPHS) == 13
+    unshifted = set()
+    for label in MORPHS:
         node = KM.behaviors[label]
         assert numbers(node.props["mods"]) == [SHIFT_BITS]
-        assert numbers(node.props["keep-mods"]) == [
-            0
-        ]  # masks the Shifts and nothing else
+        assert numbers(node.props["keep-mods"]) == [SHIFT_BITS]
+        normal, shifted = bindings(node.props["bindings"])
+        assert normal.behavior == "kp"
+        assert shifted.behavior in ("kp", "unshifted_tap")
+        if shifted.behavior == "unshifted_tap":
+            unshifted.add(shifted.params[0] & 0xFFFF)
+        else:  # the held Shift types the character: no Shift of its own
+            assert shifted.params[0] >> 24 == 0, label
+    assert KM.compatible("unshifted_tap") == "e-sp9,behavior-unshifted-tap"
+    # @ (LBKT), ^ (EQUAL) and : (SQT) only
+    assert unshifted == {0x2F, 0x2E, 0x34}
     positions = [
         (layer, pos)
         for layer in ("JIS_BASE", "JIS_LOWER")
         for pos, b in enumerate(KM.layers[LAYER[layer]])
-        if b.behavior in morphs
+        if b.behavior in MORPHS
     ]
     assert len(positions) == 4 + 13 - 2  # base 4, Lower 11; ` and - are on both
     for layer, pos in positions:
@@ -434,6 +521,24 @@ def test_shortcuts_with_shift_change_in_jis_mode():
     )
 
 
+def test_unshifted_tap_sends_the_held_shift_again():
+    """Shift+2 in JIS mode: @ without Shift, pressed and released, then the
+    held Shift again; nothing is left masked."""
+    b = held("JIS", "Lower")
+    t = b.now
+    b.press(LSHFT, t)
+    before = len(b.reports)
+    b.press(2, t + 50)
+    assert b.reports[before:] == [
+        (7, 0x00, (0x2F, 0, 0, 0, 0, 0)),
+        (7, 0x00, (0, 0, 0, 0, 0, 0)),
+        (7, 0x02, (0, 0, 0, 0, 0, 0)),
+    ]
+    assert b.masked == 0
+    b.release(2, t + 100)
+    assert len(b.reports) == before + 3  # the release sends nothing
+
+
 def test_macro_slots_are_the_table_at_the_top():
     base = KM.layers[LAYER["US_BASE"]]
     for token, pos in (("MACRO1", 36), ("MACRO2", 47)):
@@ -442,11 +547,14 @@ def test_macro_slots_are_the_table_at_the_top():
         assert base[pos].behavior == binding.split()[0][1:]
         for layer in g.LAYERS[1:]:
             assert KM.layers[LAYER[layer]][pos].behavior == "trans", (layer, token)
-        if binding == "&none":  # as shipped: nothing is sent
-            assert (
-                board("US", "Base").tap(pos) is None
-                and board("JIS", "Base").tap(pos) is None
-            )
+
+
+def test_shipped_macro_slots_send_nothing():
+    """As shipped, both ends are &none: a corner pressed by mistake sends nothing."""
+    for pos in (36, 47):
+        assert KM.layers[LAYER["US_BASE"]][pos].behavior == "none"
+        for mode in MODES:
+            assert report(mode, "Base", False, pos) == (None, ())
 
 
 def test_right_half_runs_no_keymap():
@@ -456,50 +564,23 @@ def test_right_half_runs_no_keymap():
     for name in ("behavior_hold_tap", "combo", "keymap"):
         assert symbols[f"zmk_event_sub_{name}zmk_position_state_changed"] is None
     for src in (
-        "src/keymap.c",
-        "src/combo.c",
-        "src/behaviors/behavior_hold_tap.c",
-        "src/behaviors/behavior_mod_morph.c",
+        ("zmk", "src/keymap.c"),
+        ("zmk", "src/combo.c"),
+        ("zmk", "src/behaviors/behavior_hold_tap.c"),
+        ("zmk", "src/behaviors/behavior_mod_morph.c"),
+        ("nano", "src/behavior_unshifted_tap.c"),
     ):
-        assert ("zmk", src) not in sources, src  # fmt: skip
+        assert src not in sources, src
 
 
-# ZMK key names the generator uses -> (page << 16 | usage), keys.h of ZMK 603bc3c
-NAMED = {
-    "TAB": 0x7002B, "ESC": 0x70029, "BSPC": 0x7002A, "DEL": 0x7004C, "RET": 0x70028,
-    "SPACE": 0x7002C, "LCTRL": 0x700E0, "LSHFT": 0x700E1, "LALT": 0x700E2, "LGUI": 0x700E3,
-    "RSHFT": 0x700E5, "RALT": 0x700E6, "RGUI": 0x700E7, "LEFT": 0x70050, "DOWN": 0x70051,
-    "UP": 0x70052, "RIGHT": 0x7004F, "HOME": 0x7004A, "END": 0x7004D, "PG_UP": 0x7004B,
-    "PG_DN": 0x7004E, "C_MUTE": 0xC00E2, "C_VOL_DN": 0xC00EA, "C_VOL_UP": 0xC00E9,
-    "C_BRI_DN": 0xC0070, "C_BRI_UP": 0xC006F, "C_PREV": 0xC00B6, "C_PLAY_PAUSE": 0xC00CD,
-    "C_NEXT": 0xC00B5, "INT1": 0x70087, "INT3": 0x70089, "NON_US_HASH": 0x70032,
-    "LANG1": 0x70090, "LANG2": 0x70091,
-}  # fmt: skip
-NAMED.update({f"F{i}": 0x70039 + i for i in range(1, 13)})
-NAMED.update({c: 0x70004 + i for i, c in enumerate("ABCDEFGHIJKLMNOPQRSTUVWXYZ")})
-NAMED.update({f"N{d}": 0x7001E + (d - 1) % 10 for d in range(10)})
-for code, use in g.ZMK_USAGE.items():
-    NAMED.setdefault(code, 0x70000 | use)
-NAMED.update({"COMMA": 0x70036, "DOT": 0x70037, "FSLH": 0x70038})
-for code, base in g.SHIFTED.items():
-    NAMED[code] = 0x2000000 | NAMED[base]
-LAYER_PARAM = {name: i for i, name in enumerate(g.LAYERS)}
-BT = {"BT_SEL": 3}  # dt-bindings/zmk/bt.h; BT_CLR is "BT_CLR_CMD 0"
-OUT = {"OUT_TOG": 0, "OUT_USB": 1, "OUT_BLE": 2}  # dt-bindings/zmk/outputs.h
-
-
-def param(word):
-    if word.startswith("LS(") and word.endswith(")"):
-        return 0x2000000 | NAMED[word[3:-1]]
-    for table in (NAMED, LAYER_PARAM, BT, OUT):
-        if word in table:
-            return table[word]
-    return int(word)
-
-
-def compiled(binding):
-    name, *words = binding.replace("BT_CLR", "0 0").split()
-    return name[1:], tuple(param(w) for w in words)
+def test_parameters_follow_modifiers_h():
+    assert param("LC(LA(SPACE))") == 0x0507002C
+    assert param("LS(MINUS)") == 0x0207002D
+    assert param("LG(LS(N4))") == 0x0A070021
+    assert param("RA(RS(RC(RG(A))))") == 0xF0070004
+    assert compiled("&kp LC(LA(SPACE))") == ("kp", (0x0507002C,))
+    assert compiled("&my_macro") == ("my_macro", ())
+    assert compiled("&lt_spc JIS_LOWER SPACE") == ("lt_spc", (3, 0x7002C))
 
 
 def test_compiled_keymap_is_the_generated_keymap():
@@ -515,8 +596,112 @@ def test_compiled_keymap_is_the_generated_keymap():
         assert [
             (b.behavior, b.params) for b in bindings(node.props["bindings"])
         ] == expected
-    assert set(morphs) == {
-        label
-        for label, node in KM.behaviors.items()
-        if node.props["compatible"] == '"zmk,behavior-mod-morph"'
-    }
+    assert set(morphs) == MORPHS
+    props = KM.behaviors["lt_spc"].props
+    for key, value in g.SPACE_HOLD_TAP.items():
+        if isinstance(value, bool):
+            assert (key in props) == value, key
+        elif isinstance(value, int):
+            assert numbers(props[key]) == [value], key
+        else:
+            assert props[key] == f'"{value}"', key
+    assert ("retro-tap" in props) == bool(g.SPACE_HOLD_TAP.get("retro-tap"))
+
+
+# --- the figure ---------------------------------------------------------------
+
+
+class Boards(HTMLParser):
+    """The boards of keymap.html: (context, mode) -> [(label, kind)] by position."""
+
+    def __init__(self):
+        super().__init__()
+        self.boards = {}
+        self.key = None
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if "data-context" in a:
+            self.board = self.boards.setdefault(
+                (a["data-context"], a["data-mode"]), [None] * 48
+            )
+        if "data-pos" in a:
+            self.key = (int(a["data-pos"]), a["class"].split()[1])
+            self.board[self.key[0]] = ("", self.key[1])
+
+    def handle_endtag(self, tag):
+        if tag == "div":
+            self.key = None
+
+    def handle_data(self, data):
+        if self.key:
+            pos, kind = self.key
+            self.board[pos] = (self.board[pos][0] + data, kind)
+
+
+def layers_on(mode, context):
+    """The layers keymap.c looks through, top first."""
+    lower = {"US": "US_LOWER", "JIS": "JIS_LOWER"}[mode]
+    names = {
+        "Base": [],
+        "Lower": [lower],
+        "Raise": ["RAISE"],
+        "Adjust": ["ADJUST", "RAISE", lower],
+    }[context]
+    names += ["JIS_BASE", "US_BASE"] if mode == "JIS" else ["US_BASE"]
+    return [LAYER[n] for n in names]
+
+
+def effective(mode, context, pos):
+    for layer in layers_on(mode, context):
+        b = KM.layers[layer][pos]
+        if b.behavior != "trans":
+            return layer, b
+    raise AssertionError((mode, context, pos))
+
+
+LABELS = {}
+for _binding, _label, _kind in g.KEYS.values():
+    if _binding != "&trans":
+        LABELS.setdefault(_label, set()).add(compiled(_binding))
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_figure_shows_what_each_key_does(mode):
+    """Every key of the 6 boards of keymap.html, in US mode and in JIS mode:
+    the label is what the compiled keymap does there with the board's Spaces
+    held. A character key types the label's character on that mode's host,
+    with and without Shift, as a US host types it from the key the label
+    names; any other key is the binding the label stands for. A dashed key is
+    transparent on the layer the board holds."""
+    figure = Boards()
+    figure.feed(g.HTML.read_text())
+    assert len(figure.boards) == 6
+    host = hosts.US if mode == "US" else hosts.WINDOWS_JIS
+    for (context, _board_mode), keys in figure.boards.items():
+        for pos, (label, kind) in enumerate(keys):
+            where = (mode, context, _board_mode, pos, label)
+            _, binding = effective(mode, context, pos)
+            top = layers_on(mode, context)[0]
+            if context != "Base":
+                assert (kind == "trans") == (KM.layers[top][pos].behavior == "trans")
+            token = [t for t, spec in g.KEYS.items() if spec[1] == label]
+            us_chars = {
+                g.us_chars(g.KEYS[t][0].split()[1])
+                for t in token
+                if g.KEYS[t][0].startswith("&kp ")
+            } - {None}
+            if us_chars:
+                (expected,) = us_chars
+                if pos in HELD[context]:
+                    continue
+                got = tuple(
+                    char(report(mode, context, shift, pos)[0], host)
+                    for shift in (False, True)
+                )
+                assert got == expected, where
+            else:
+                b = (binding.behavior, binding.params)
+                if mode == "JIS" and b[0] == "lt_spc" and b[1][0] == LAYER["JIS_LOWER"]:
+                    b = ("lt_spc", (LAYER["US_LOWER"], b[1][1]))
+                assert b in LABELS[label], where

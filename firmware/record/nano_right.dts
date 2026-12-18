@@ -598,13 +598,13 @@
 			compatible = "zmk,behavior-transparent";
 			#binding-cells = < 0x0 >;
 			display-name = "Transparent";
-			phandle = < 0x10 >;
+			phandle = < 0x11 >;
 		};
 		none: none {
 			compatible = "zmk,behavior-none";
 			#binding-cells = < 0x0 >;
 			display-name = "None";
-			phandle = < 0xe >;
+			phandle = < 0xf >;
 		};
 		mo: momentary_layer {
 			compatible = "zmk,behavior-momentary-layer";
@@ -617,13 +617,13 @@
 			#binding-cells = < 0x1 >;
 			display-name = "Toggle Layer";
 			locking;
-			phandle = < 0x22 >;
+			phandle = < 0x23 >;
 		};
 		sys_reset: sysreset {
 			compatible = "zmk,behavior-reset";
 			#binding-cells = < 0x0 >;
 			display-name = "Reset";
-			phandle = < 0x20 >;
+			phandle = < 0x21 >;
 		};
 		bootloader: bootload {
 			compatible = "zmk,behavior-reset";
@@ -631,7 +631,7 @@
 			bootloader;
 			#binding-cells = < 0x0 >;
 			display-name = "Bootloader";
-			phandle = < 0x1e >;
+			phandle = < 0x1f >;
 		};
 		rgb_ug: rgb_ug {
 			compatible = "zmk,behavior-rgb-underglow";
@@ -642,7 +642,7 @@
 			compatible = "zmk,behavior-bluetooth";
 			#binding-cells = < 0x2 >;
 			display-name = "Bluetooth";
-			phandle = < 0x1f >;
+			phandle = < 0x20 >;
 		};
 		ext_power: extpower {
 			compatible = "zmk,behavior-ext-power";
@@ -653,7 +653,7 @@
 			compatible = "zmk,behavior-outputs";
 			#binding-cells = < 0x1 >;
 			display-name = "Output Selection";
-			phandle = < 0x21 >;
+			phandle = < 0x22 >;
 		};
 		macro_tap: macro_tap {
 			compatible = "zmk,macro-control-mode-tap";
@@ -704,7 +704,7 @@
 			compatible = "zmk,behavior-mouse-key-press";
 			#binding-cells = < 0x1 >;
 			display-name = "Mouse Key Press";
-			phandle = < 0xb >;
+			phandle = < 0xc >;
 		};
 		mmv: mouse_move {
 			compatible = "zmk,behavior-input-two-axis";
@@ -713,7 +713,7 @@
 			y-input-code = < 0x1 >;
 			time-to-max-speed-ms = < 0x12c >;
 			acceleration-exponent = < 0x1 >;
-			phandle = < 0xc >;
+			phandle = < 0xd >;
 		};
 		msc: mouse_scroll {
 			compatible = "zmk,behavior-input-two-axis";
@@ -722,7 +722,7 @@
 			y-input-code = < 0x8 >;
 			time-to-max-speed-ms = < 0x12c >;
 			acceleration-exponent = < 0x0 >;
-			phandle = < 0xd >;
+			phandle = < 0xe >;
 		};
 		lt_spc: lt_spc {
 			compatible = "zmk,behavior-hold-tap";
@@ -731,113 +731,117 @@
 			flavor = "balanced";
 			tapping-term-ms = < 0xc8 >;
 			quick-tap-ms = < 0x96 >;
-			retro-tap;
 			bindings = < &mo >, < &kp >;
-			phandle = < 0xf >;
+			phandle = < 0x10 >;
+		};
+		unshifted_tap: unshifted_tap {
+			compatible = "e-sp9,behavior-unshifted-tap";
+			#binding-cells = < 0x1 >;
+			phandle = < 0xb >;
 		};
 		jis_at: jis_at {
 			compatible = "zmk,behavior-mod-morph";
 			#binding-cells = < 0x0 >;
-			bindings = < &kp 0x7002f >, < &kp 0x7002f >;
+			bindings = < &kp 0x7002f >, < &unshifted_tap 0x7002f >;
 			mods = < 0x22 >;
-			keep-mods = < 0x0 >;
-			phandle = < 0x1b >;
+			keep-mods = < 0x22 >;
+			phandle = < 0x1c >;
 		};
 		jis_caret: jis_caret {
 			compatible = "zmk,behavior-mod-morph";
 			#binding-cells = < 0x0 >;
-			bindings = < &kp 0x7002e >, < &kp 0x7002e >;
+			bindings = < &kp 0x7002e >, < &unshifted_tap 0x7002e >;
 			mods = < 0x22 >;
-			keep-mods = < 0x0 >;
-			phandle = < 0x1c >;
+			keep-mods = < 0x22 >;
+			phandle = < 0x1d >;
 		};
 		jis_equal: jis_equal {
 			compatible = "zmk,behavior-mod-morph";
 			#binding-cells = < 0x0 >;
-			bindings = < &kp 0x207002d >, < &kp 0x2070033 >;
+			bindings = < &kp 0x207002d >, < &kp 0x70033 >;
 			mods = < 0x22 >;
-			keep-mods = < 0x0 >;
-			phandle = < 0x1d >;
+			keep-mods = < 0x22 >;
+			phandle = < 0x1e >;
 		};
 		jis_grave: jis_grave {
 			compatible = "zmk,behavior-mod-morph";
 			#binding-cells = < 0x0 >;
-			bindings = < &kp 0x207002f >, < &kp 0x207002e >;
+			bindings = < &kp 0x207002f >, < &kp 0x7002e >;
 			mods = < 0x22 >;
-			keep-mods = < 0x0 >;
-			phandle = < 0x12 >;
+			keep-mods = < 0x22 >;
+			phandle = < 0x13 >;
 		};
 		jis_minus: jis_minus {
 			compatible = "zmk,behavior-mod-morph";
 			#binding-cells = < 0x0 >;
-			bindings = < &kp 0x7002d >, < &kp 0x2070087 >;
+			bindings = < &kp 0x7002d >, < &kp 0x70087 >;
 			mods = < 0x22 >;
-			keep-mods = < 0x0 >;
-			phandle = < 0x14 >;
+			keep-mods = < 0x22 >;
+			phandle = < 0x15 >;
 		};
 		jis_n0: jis_n0 {
 			compatible = "zmk,behavior-mod-morph";
 			#binding-cells = < 0x0 >;
-			bindings = < &kp 0x70027 >, < &kp 0x2070026 >;
+			bindings = < &kp 0x70027 >, < &kp 0x70026 >;
 			mods = < 0x22 >;
-			keep-mods = < 0x0 >;
-			phandle = < 0x1a >;
+			keep-mods = < 0x22 >;
+			phandle = < 0x1b >;
 		};
 		jis_n2: jis_n2 {
 			compatible = "zmk,behavior-mod-morph";
 			#binding-cells = < 0x0 >;
-			bindings = < &kp 0x7001f >, < &kp 0x7002f >;
+			bindings = < &kp 0x7001f >, < &unshifted_tap 0x7002f >;
 			mods = < 0x22 >;
-			keep-mods = < 0x0 >;
-			phandle = < 0x15 >;
+			keep-mods = < 0x22 >;
+			phandle = < 0x16 >;
 		};
 		jis_n6: jis_n6 {
 			compatible = "zmk,behavior-mod-morph";
 			#binding-cells = < 0x0 >;
-			bindings = < &kp 0x70023 >, < &kp 0x7002e >;
+			bindings = < &kp 0x70023 >, < &unshifted_tap 0x7002e >;
 			mods = < 0x22 >;
-			keep-mods = < 0x0 >;
-			phandle = < 0x16 >;
+			keep-mods = < 0x22 >;
+			phandle = < 0x17 >;
 		};
 		jis_n7: jis_n7 {
 			compatible = "zmk,behavior-mod-morph";
 			#binding-cells = < 0x0 >;
-			bindings = < &kp 0x70024 >, < &kp 0x2070023 >;
+			bindings = < &kp 0x70024 >, < &kp 0x70023 >;
 			mods = < 0x22 >;
-			keep-mods = < 0x0 >;
-			phandle = < 0x17 >;
+			keep-mods = < 0x22 >;
+			phandle = < 0x18 >;
 		};
 		jis_n8: jis_n8 {
 			compatible = "zmk,behavior-mod-morph";
 			#binding-cells = < 0x0 >;
-			bindings = < &kp 0x70025 >, < &kp 0x2070034 >;
+			bindings = < &kp 0x70025 >, < &kp 0x70034 >;
 			mods = < 0x22 >;
-			keep-mods = < 0x0 >;
-			phandle = < 0x18 >;
+			keep-mods = < 0x22 >;
+			phandle = < 0x19 >;
 		};
 		jis_n9: jis_n9 {
 			compatible = "zmk,behavior-mod-morph";
 			#binding-cells = < 0x0 >;
-			bindings = < &kp 0x70026 >, < &kp 0x2070025 >;
+			bindings = < &kp 0x70026 >, < &kp 0x70025 >;
 			mods = < 0x22 >;
-			keep-mods = < 0x0 >;
-			phandle = < 0x19 >;
+			keep-mods = < 0x22 >;
+			phandle = < 0x1a >;
 		};
 		jis_semi: jis_semi {
 			compatible = "zmk,behavior-mod-morph";
 			#binding-cells = < 0x0 >;
-			bindings = < &kp 0x70033 >, < &kp 0x70034 >;
+			bindings = < &kp 0x70033 >, < &unshifted_tap 0x70034 >;
 			mods = < 0x22 >;
-			keep-mods = < 0x0 >;
-			phandle = < 0x11 >;
+			keep-mods = < 0x22 >;
+			phandle = < 0x12 >;
 		};
 		jis_sqt: jis_sqt {
 			compatible = "zmk,behavior-mod-morph";
 			#binding-cells = < 0x0 >;
-			bindings = < &kp 0x2070024 >, < &kp 0x207001f >;
+			bindings = < &kp 0x2070024 >, < &kp 0x7001f >;
 			mods = < 0x22 >;
-			keep-mods = < 0x0 >;
-			phandle = < 0x13 >;
+			keep-mods = < 0x22 >;
+			phandle = < 0x14 >;
 		};
 	};
 	mkp_input_listener: mkp_input_listener {
