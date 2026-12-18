@@ -51,17 +51,19 @@ ZMK のビルドは 5 つのイメージを作ります。イメージごとに�
 
 ## 結果
 
-2026 年 12 月 18 日に、ZMK とブートローダーを 2 つの作業フォルダで 1 回ずつビルドしました。1 つ目は空のフォルダで、ZMK のソースとモジュールも取得し直しています。2 つ目は取得済みの ZMK のワークスペース（ビルドの出力なし）を複製して使いました。どちらのビルドも west.lock との一致を確かめ、ブートローダーは 2 回とも空のフォルダからソースとツールチェーンを取り直しました。7 つのファイルの SHA-256 は 2 回で一致し、生成されたデバイスツリー、設定、部品の一覧、keysim の結果も同じでした。電源低下の模擬試験も 2 回とも同じ結果でした。
+2026 年 12 月 19 日に、ZMK とブートローダーを 2 つの作業フォルダで 1 回ずつビルドしました。1 つ目は空のフォルダで、ZMK のソースとモジュールも取得し直しています。2 つ目は取得済みの ZMK のワークスペース（ビルドの出力なし）を複製して使いました。どちらのビルドも west.lock との一致を確かめ、ブートローダーは 2 回とも空のフォルダからソースとツールチェーンを取り直しました。7 つのファイルの SHA-256 は 2 回で一致し、生成されたデバイスツリー、設定、部品の一覧、keysim の結果も同じでした。電源低下の模擬試験も 2 回とも同じ結果でした。
 
 | イメージ | 中身 | フラッシュ | RAM | SHA-256 |
 | --- | --- | ---: | ---: | --- |
 | `nano_bootloader-0.9.2_s140_6.1.1.hex` | MBR、SoftDevice、ブートローダー、UICR。SWD で 1 回だけ書く | 33,004 B（ブートローダーのフラッシュ使用量。`.data` の初期値を含み、38 KiB の約 85%） | — | `d68c7cb3d510a125df19a2d283a5665d51b73c79247b7e3774c3502a54dc8a24` |
 | `update-nano_bootloader-0.9.2_nosd.uf2` | ブートローダーの更新用。MBR のブロックも入るが、ブートローダーは書かない | — | — | `39b6d88ce6858616808f134944939de9990dfdfd9be8708927d2276a237e0ac9` |
-| `nano_left.uf2` | 左（central、USB と BLE） | 237,492 B | 55,344 B | `d5d50496a3269807f16cbb1fd3230719189aa46bdf1ffffd7aef9caa7518e9dc` |
+| `nano_left.uf2` | 左（central、USB と BLE） | 237,700 B | 55,360 B | `0ded142a8b35494cf051bbce4634794fb3070929075f2b267d6e3cb2af734c44` |
 | `nano_right.uf2` | 右（peripheral、BLE） | 179,100 B | 30,912 B | `ec9f7f9aae91aab8314ca5adfff9bb43f915814f2c810ed8804e46196e54b9d1` |
-| `settings_reset.uf2` | 設定とペアリングの消去。左右どちらにも使う。USB を使わない | 52,232 B | 11,312 B | `5ef52823e5425dc5eddbe6ece01cec672b5cd9671a5a2c219791a5b2cfb4c927` |
-| `nano_left-logging.uf2` | 左と同じ動きで、USB にログを出す | 292,428 B | 68,672 B | `822fd7c2045260e3c28763bad02a9bf60c3a54d6607c949cf0a2d1476a41e462` |
+| `settings_reset.uf2` | 設定とペアリングの消去。左右どちらにも使う。USB を使わない | 52,452 B | 11,328 B | `af3156c264f239c748c100f972bb1fa01050a4fab6046c38c1a33b7c9a820b6e` |
+| `nano_left-logging.uf2` | 左と同じ動きで、USB にログを出す | 292,644 B | 68,680 B | `02c3bcdacc84be9d6d5cf4de889b019ff1566215566f516d79b02ee70544c95f` |
 | `nano_right-logging.uf2` | 右と同じ動きで、USB にログを出す | 227,132 B | 49,568 B | `12c7ded6f28e62b9f7a398cff4c9085ad7bfd6a95f3e7cdd3291b5af1500c563` |
+
+左手側の 3 つのイメージ（`nano_left.uf2`、`nano_left-logging.uf2`、`settings_reset.uf2`）は、両端のマクロ枠を MACRO1 `&none`、MACRO2 `&none` とした表から作りました。押しても何も送りません。
 
 ZMK のビルドの警告は ZMK 本体の設定に由来する `KSCAN` と `BT_CTLR` の非推奨の通知 2 件と、デバイスツリーの検査が `e-sp9` を登録のない vendor prefix として知らせる 2 件（電池と `unshifted_tap` のノード）だけです。イメージに入っているソフトウェアとライセンスは [dist/NOTICE.md](dist/NOTICE.md) にあります。
 
@@ -165,14 +167,14 @@ UF2 を 512 バイトのブロックごとに渡し、ブロックの前と NVMC
 
 | コピーしたもの | ソース | 走らせた回数 | 警告のあとの消去 | 警告のあとの書き込み | 警告のあとの設定の消去と書き込み | 警告のあとの `COPY_BL` | POF が入ったまましきい値より低いときの NVMC と MBR の操作 | 電源が切れると書きかけの ZMK が有効のまま残る歩 | 戻った回数 | 戻す途中の、検証していない像の `COPY_BL` |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `nano_left.uf2`（`nano_right.uf2` の上に） | 上流 | 1,046 | 30,739 | 30,797 | 2,089 | 0 | 63,625 | 1,025 | 1,046 | 0 |
-| `nano_left.uf2`（`nano_right.uf2` の上に） | 0001 | 1,048 | 0 | 0 | 0 | 0 | 0 | 0 | 1,048 | 0 |
-| `nano_left.uf2`（`nano_right.uf2` の上に） | 0002 | 1,048 | 0 | 0 | 0 | 0 | 0 | 0 | 1,048 | 0 |
+| `nano_left.uf2`（`nano_right.uf2` の上に） | 上流 | 1,049 | 31,785 | 31,844 | 2,095 | 0 | 65,724 | 1,028 | 1,049 | 0 |
+| `nano_left.uf2`（`nano_right.uf2` の上に） | 0001 | 1,051 | 0 | 0 | 0 | 0 | 0 | 0 | 1,051 | 0 |
+| `nano_left.uf2`（`nano_right.uf2` の上に） | 0002 | 1,051 | 0 | 0 | 0 | 0 | 0 | 0 | 1,051 | 0 |
 | ブートローダーの更新用 UF2 | 上流 | 163 | 1,045 | 1,055 | 0 | 162 | 2,262 | 0 | 163 | 0 |
 | ブートローダーの更新用 UF2 | 0001 | 165 | 0 | 0 | 0 | 0 | 0 | 0 | 165 | 0 |
 | ブートローダーの更新用 UF2 | 0002 | 165 | 0 | 0 | 0 | 0 | 0 | 0 | 165 | 0 |
 
-数は全部の回の合計です。上流は、たとえば警告が最初のブロックの前に出ても、0x26000 のページを消去し、1024 語を書きます（1 回目のレビューが再現した動き）。前の ZMK の設定が有効のまま残るので、1,025 の歩で電源が切れると、次の起動で書きかけの ZMK に飛びます。0001 と 0002 はページごとに数えても、警告のあとの消去、書き込み、`COPY_BL` が 0 回です。どのソースでも、どの歩で止めても、戻す途中で検証していない像をコピーすることはありませんでした。
+数は全部の回の合計です。上流は、たとえば警告が最初のブロックの前に出ても、0x26000 のページを消去し、1024 語を書きます（1 回目のレビューが再現した動き）。前の ZMK の設定が有効のまま残るので、1,028 の歩で電源が切れると、次の起動で書きかけの ZMK に飛びます。0001 と 0002 はページごとに数えても、警告のあとの消去、書き込み、`COPY_BL` が 0 回です。どのソースでも、どの歩で止めても、戻す途中で検証していない像をコピーすることはありませんでした。
 
 #### レビューの再現
 
@@ -319,9 +321,9 @@ Cmd、Ctrl、Shift、Opt はどれも独立したキーで、上の層でも同�
 | 設定 | 値 | 理由 |
 | --- | --- | --- |
 | `flavor` | `balanced` | Space を押したまま別のキーを押して離すと、0.2 秒より前でもその時点でレイヤーに決まる。速打ちで Space を先に離したときは Space のまま。決まるまでに押したキーは、決まったあとに押した順に送る |
-| `tapping-term-ms` | 200 | Space だけを押し続けると、押してから 0.2 秒でレイヤーになる。両方の Space を押して Adjust に入るときも、それぞれの Space が押してから 0.2 秒でレイヤーになる |
-| `quick-tap-ms` | 150 | Space を短く押して離し、ほかのキーを打たずに同じ Space をもう一度押したとき、前に押した時刻から 0.15 秒未満（150 ms 未満）なら Space に決まる。押し続ければ Space がくり返される。150 ms ちょうどからは、ふつうの長押しと同じ判定になる |
-| `retro-tap` | 使わない | 0.2 秒を超えて押した Space は、ほかのキーを押さずに離しても何も入力しない。片方だけでも両方でも、離す順によらない。使うと、両方の Space を長押ししてやめたときに、後から押した方を先に離すと空白が 1 つ入る（押す順と離す順の 4 通りのうち 2 通り） |
+| `tapping-term-ms` | 200 | Space だけを押し続けると、押してから 0.2 秒でレイヤーになる。両方の Space を押して Adjust に入るときも、それぞれの Space が押してから 0.2 秒でレイヤーになる。ちょうど 0.2 秒で離したときは、タイマーと離した知らせのどちらが先に処理されるかで、空白にもレイヤーにもなり得る |
+| `quick-tap-ms` | 150 | Space を短く押して離し、ほかのキーを打たずに同じ Space をもう一度押したとき、前に押した時刻から 0.15 秒未満（150 ms 未満）なら Space に決まる。0.2 秒を超えて押し続けてもレイヤーにならず、押し続ければ Space がくり返される。150 ms ちょうどからは、ふつうの長押しと同じ判定になる |
+| `retro-tap` | 使わない | 同じ Space の前の押下から 150 ms 以上たってから押し、0.2 秒を超えて押し続けた Space は、ほかのキーを押さずに離しても何も入力しない。片方だけでも両方でも、離す順によらない。使うと、両方の Space を長押ししてやめたときに、後から押した方を先に離すと空白が 1 つ入る（押す順と離す順の 4 通りのうち 2 通り） |
 | `require-prior-idle-ms` | 使わない | 使うと、文字の直後に押した Space はすぐ Space に決まる。重ね打ちで Lower に入ることは減るが、文字の直後に Lower の数字や記号を打てなくなる |
 
 打鍵の途中で Space が Lower に入ってしまうときは、`gen_keymap.py` の `SPACE_HOLD_TAP` に `require-prior-idle-ms` を加えると、文字の直後の Space はレイヤーに入らなくなります。
@@ -330,7 +332,7 @@ ZMK はキーを押した知らせを hold-tap、コンボ、キーマップの�
 
 ### 英数とかな
 
-D と F を、1 つ目を押してから 50 ms 未満のうちに両方押すと英数（HID の LANG2、0x91）、J と K でかな（LANG1、0x90）です。2 つ目が 50 ms ちょうどか、それより遅いときは、それぞれのキーの文字になります。LalaPad Gen2 と KobitoKey と同じ組み合わせにしました。働くのは US_BASE と JIS_BASE だけです。ZMK の `app/src/combo.c` は、いちばん上の有効な層がコンボの `layers` にあるときだけコンボを判定するので、Lower、Raise、Adjust では D、F、J、K がその層のキーとして働きます。キーの位置番号 15、16、19、20 は、生成のときに Base の D、F、J、K から求めた値です。テストはこの番号を、コンパイルされたデバイスツリーの物理配置と行列の変換に照らし合わせます。速く打つと、pdf の d と f のように 50 ms 未満の間隔で続けて押した 2 文字が英数になることがあります。
+D と F を、1 つ目を離す前に、1 つ目を押してから 50 ms 未満のうちに両方押すと英数（HID の LANG2、0x91）、J と K でかな（LANG1、0x90）です。2 つ目が 50 ms ちょうどか、それより遅いときと、2 つ目を押す前に 1 つ目を離したときは、それぞれのキーの文字になります。LalaPad Gen2 と KobitoKey と同じ組み合わせにしました。働くのは US_BASE と JIS_BASE だけです。ZMK の `app/src/combo.c` は、いちばん上の有効な層がコンボの `layers` にあるときだけコンボを判定するので、Lower、Raise、Adjust では D、F、J、K がその層のキーとして働きます。キーの位置番号 15、16、19、20 は、生成のときに Base の D、F、J、K から求めた値です。テストはこの番号を、コンパイルされたデバイスツリーの物理配置と行列の変換に照らし合わせます。速く打つと、pdf の d と f のように 50 ms 未満の間隔で続けて押した 2 文字が英数になることがあります。
 
 macOS と iPadOS は LANG2 と LANG1 を英数とかなのキーとして受け取ります。Android はこれを EISU と KANA のキーとして受け取ります（Linux の `hid-input.c` と Android の `Generic.kl`）。どの機器の日本語入力が切り替わるかは、実機で確かめます。
 
@@ -347,13 +349,17 @@ MACROS = {
 }
 ```
 
-この例は、[test_keymap.py](tests/test_keymap.py) がこの文書から読み取って `MACROS` に当てはめ、キーマップと図を生成して、出荷時の表と同じ検査を行います。ZMK のマクロを使うときは、`binding` にマクロの名前を、`dts` にマクロの定義を書きます。定義の書き方の例は表の上のコメントにあり、テストはこの例も対象です。JIS モードでも枠の割り当ては同じものを送るので、記号を入力するマクロは US 配列のキーで書きます。書き換えたら、次を実行し、この文書の結果の表を [dist/SHA256SUMS](dist/SHA256SUMS) に合わせて更新します。
+この例は、[test_keymap.py](tests/test_keymap.py) がこの文書から読み取って `MACROS` に当てはめ、キーマップと図を生成して、出荷時の表と同じ検査を行います。ZMK のマクロを使うときは、`binding` にマクロの名前を、`dts` にマクロの定義を書きます。定義の書き方の例は表の上のコメントにあり、テストはこの例も対象です。JIS モードでも枠の割り当ては同じものを送るので、記号を入力するマクロは US 配列のキーで書きます。書き換えたら、次を実行します。
 
 ```sh
 python firmware/keymap/gen_keymap.py
 sh firmware/build.sh zmk bootloader record
 python -m pytest -q pcb firmware
 ```
+
+そのあと、この文書の「結果」の表の SHA-256 を [dist/SHA256SUMS](dist/SHA256SUMS) に合わせ、表の下のマクロ枠の値も書き換えます。
+
+キーマップのテストは、両端が `&none` の出荷時の表をテストの中に別に持ち、これを基準にしています。変わってよいのは、`MACROS` の `binding` が出荷時と違う枠だけです。コンパイルされたキーマップの両端は、`MACROS` に書いた値と比べます。何も送らないことを確かめるのは、`&none` の枠だけです。そのため `MACROS` を書き換えて生成とビルドをやり直しても、[test_keymap.py](tests/test_keymap.py)、[test_keymap_dts.py](tests/test_keymap_dts.py)、[test_keysim.py](tests/test_keysim.py) は失敗しません。出荷するイメージの両端が `&none` であることの裏付けは、[dist/SHA256SUMS](dist/SHA256SUMS)、[record/nano_left.dts](record/nano_left.dts)、上の「結果」の表の下の値です。[test_images.py](tests/test_images.py) は、表の下の値が左手側の 3 つのイメージ（デバイスツリー）の両端と `MACROS` に一致することと、表の SHA-256 が SHA256SUMS とイメージに一致することを確かめます。
 
 ### JIS 配列のホスト（US-on-JIS モード）
 
@@ -363,8 +369,10 @@ python -m pytest -q pcb firmware
 | --- | --- |
 | 切り替え | `&tog JIS_BASE`。JIS_BASE の左の Space は JIS_LOWER に入り、Adjust は `JIS_LOWER + RAISE` の条件でも有効になる。ZMK はキーを離すとき、押したときの層の割り当てを使うので、切り替えたあとに Space を離しても Lower と Raise は残らない |
 | 変わる記号 | US と JIS でキーか Shift の違う 22 の記号（`@` `^` `&` `*` `(` `)` `-` `_` `=` `+` `[` `{` `]` `}` `\` `\|` `;` `:` `'` `"` `` ` `` `~`）。Base の `;`、`'`、`-`、`` ` `` と、Lower の数字と記号のキーで、JIS のホストで同じ文字になるキーを送る |
-| Shift の扱い | ZMK の mod-morph で、Shift を押しているかによって送るキーを変える。mod-morph の `mods` と `keep-mods` はどちらも左右の Shift なので、mod-morph は修飾キーを隠さない。Shift の付く記号は、押している Shift のまま JIS のキーを送る。たとえば Shift + `7` は JIS の `6` キーを Shift つきで送る。`'` のように Shift なしで押す記号は、Shift を付けたキー（JIS の `7` キー）を送る |
+| Shift の扱い | ZMK の mod-morph で、Shift を押しているかによって送るキーを変える。mod-morph は 15 個で、どれも 1 つのキーだけに置いた（JIS_BASE に 4 個、JIS_LOWER に 11 個）。mod-morph の `mods` と `keep-mods` はどちらも左右の Shift なので、mod-morph は修飾キーを隠さない。Shift の付く記号は、押している Shift のまま JIS のキーを送る。たとえば Shift + `7` は JIS の `6` キーを Shift つきで送る。`'` のように Shift なしで押す記号は、Shift を付けたキー（JIS の `7` キー）を送る |
 | Shift を外す 3 つ | `@`、`^`、`:` は、JIS のホストでは Shift なしのキーで出る。Shift + `2`、Shift + `6`、Shift + `;` と、Shift を押したままの Lower の `@` と `^` は、[behavior_unshifted_tap.c](src/behavior_unshifted_tap.c) が Shift を外したキーを 1 回押して離し、押している Shift をすぐ送り直す。Shift を外すのはこの送信のあいだだけで、続けて重ねて打った次のキーには Shift が付く。Shift を押しているときのこの 3 つは、押し続けてもくり返さない |
+| 暗黙の Shift | `'`、`` ` ``、`=` のように JIS のホストで Shift 付きのキーになる記号は、キーに Shift を付けて送る。ZMK はこの暗黙の Shift を 1 つしか覚えないので、このキーを押したまま次のキーを押すと、その Shift は外れる。新しく押した瞬間に出る文字は US モードと同じ（keysim で確かめた）。押し続けたときのくり返しは確かめていない |
+| 同じキーを使う 2 つの記号 | JIS モードでは、`-` と `=` をどちらも JIS の - キーで送る（`=` は Shift 付き）。ZMK の HID の報告（`hid.c`、`hid_listener.c`）は同じキーを 1 つとしてしか持たないので、重ねて押すと、先に押した方を離した時点で、あとの記号のキーもホストへの報告から消える。新しく押した瞬間の文字は US モードと同じ |
 | Cmd、Ctrl、Opt | どの記号でもそのまま送る |
 | 電源を入れ直したとき | US に戻る。ZMK は切り替えた層を保存しない。モードは左手側が覚えているので、左を再起動したときも US に戻り、右だけを再起動したときは JIS モードのまま。ケースを閉じると電源が切れるので、開いたら切り替え直す |
 | 自動で切り替えない理由 | HID の規格に、ホストの配列をキーボードに伝える仕組みがない |
@@ -382,11 +390,13 @@ OS で違うのは `\` だけです。対応表と出典は[キーマップの�
 
 ZMK の mod-morph は Shift を隠したまま、そのキーを離すまで待ちます。隠す設定は `hid.c` に 1 つしかないので、c1c7ffa のキーマップでは Shift を押したまま 2 と [ を重ねて打つと [ の Shift まで消え、`{` の代わりに `[` が出ていました。いまは mod-morph で Shift を隠さず、Shift を外すのは behavior_unshifted_tap.c の 1 回の送信のあいだだけです。
 
+ZMK の mod-morph は押されているあいだの割り当てを 1 つだけ覚えます（`behavior_mod_morph.c`）。同じ mod-morph を 2 つのキーから続けて押すと、2 つ目は `Can't press the same mod-morph twice` で断られ、何も入力されません。c5fa79e のキーマップでは JIS_LOWER の `` ` `` と `-`（位置 0 と 30）と、JIS_BASE の 4 行目の `` ` `` と `-`（位置 38 と 46）が同じ mod-morph でした。JIS_LOWER の 4 行目は透過なので、Lower でも 38 と 46 は JIS_BASE のキーとして働きます。そのため JIS モードで Lower の `-` を押したまま 4 行目の `-` を押すと、2 つ目が出ませんでした。いまは [gen_keymap.py](keymap/gen_keymap.py) が層ごと、キーごとに mod-morph を分け、JIS_LOWER の分は `jis_lower_` で始まる名前にしています。[test_keymap_dts.py](tests/test_keymap_dts.py) は、コンパイルされたキーマップのどの層でも 2 つの位置が同じ mod-morph を使わないことを確かめます。
+
 記号のキーを含むショートカットは、JIS モードでは送り方が US モードと変わります。たとえば Cmd+Shift+; は Cmd と : キー、Ctrl+Shift+2 は Ctrl と @ キーになり、Cmd+' は Cmd、Shift、7 キーになります。思いどおりに効かないショートカットは、US モードに戻して試してください。
 
 [test_keymap_dts.py](tests/test_keymap_dts.py) はコンパイルされたデバイスツリーを [zmk_model.py](tests/zmk_model.py) に読ませ、キーを押したときにホストへ送る報告を作ります。zmk_model.py は固定した ZMK の hold-tap、コンボ、キーマップ、条件付きの層、mod-morph、`hid.c`、`hid_listener.c` を、タイマー、取り置いたキーの送り直し、報告を送る箇所まで含めて写したものです。そのうえで、US モードを US 配列のホストで、JIS モードを JIS 配列のホストで使ったときに出る文字が一致することを確かめます。範囲は Base、Lower、Raise、Adjust の 4 つの状態と Shift の有無を組み合わせた 8 通りで、それぞれの状態で押しているキー（Space と左の Shift）を除いた全部の位置です。Base の Shift なしでは 48 キー、Adjust の Shift ありでは 45 キーを試します。macOS の初期設定で違うのは、`\` が `¥` になることだけです。
 
-[keysim](keysim) は固定した ZMK の C のソースを書き換えずに、nano_left のデバイスツリーと Kconfig でビルド用のコンテナの PC 向けにコンパイルし、[scenarios.txt](keysim/scenarios.txt) の 866 の打ち方を流します。コンパイルするのは、上の部分に加え、イベントの受け渡しと [behavior_unshifted_tap.c](src/behavior_unshifted_tap.c) です。ビルドが結果を [record/keysim.txt](record/keysim.txt) に残し、[test_keysim.py](tests/test_keysim.py) が zmk_model.py の結果と 1 行ずつ比べます。比べるのは、押したキー、呼んだビヘイビア、hold-tap の決定、層の切り替え、ホストへの報告と、それぞれの時刻です。test_keysim.py は C の結果から次も確かめます。
+[keysim](keysim) は固定した ZMK の C のソースを書き換えずに、nano_left のデバイスツリーと Kconfig でビルド用のコンテナの PC 向けにコンパイルし、[scenarios.txt](keysim/scenarios.txt) の 914 の打ち方を流します。コンパイルするのは、上の部分に加え、イベントの受け渡しと [behavior_unshifted_tap.c](src/behavior_unshifted_tap.c) です。ビルドが結果を [record/keysim.txt](record/keysim.txt) に残し、[test_keysim.py](tests/test_keysim.py) が zmk_model.py の結果と 1 行ずつ比べます。比べるのは、押したキー、呼んだビヘイビア、hold-tap の決定、層の切り替え、ホストへの報告と、それぞれの時刻です。test_keysim.py は C の結果から次も確かめます。
 
 | 打ち方 | 確かめること |
 | --- | --- |
@@ -397,7 +407,20 @@ ZMK の mod-morph は Shift を隠したまま、そのキーを離すまで待�
 | D と F、J と K を、2 つ目を 49 ms と 50 ms 後に押す | 49 ms は英数とかな、50 ms は 2 つの文字 |
 | Shift を押したまま、記号と次のキーを重ねて打つ。左右の Shift、離す順 2 通り、US と JIS | 2 つの文字が US 配列のホストで打ったときと同じ。次のキーには押している側の Shift が付く |
 | Ctrl、Opt、Cmd と Shift を押したまま、Lower の 2、6、7 | Ctrl、Opt、Cmd がそのまま付き、記号のあとは Shift も付いている |
+| Lower で `-` の 2 つのキー（位置 30 と 46）か `` ` `` の 2 つのキー（0 と 38）を続けて押し、両方を押したままにする。押す順 2 通り、Shift を押さない・先に押す・2 つのキーのあいだで押すの 3 通り、離す順 2 通り、US と JIS の 48 通り | どの順でも、2 つのキーがそれぞれの押下の時刻に新しいキーを送り、US モードを US 配列のホストで打ったときと同じ 2 文字が出る。ZMK のエラーは 0 |
 | すべてのキーを 1 回ずつ。上の 8 通りの状態、US と JIS | US と JIS で同じ文字か、同じ報告と動作 |
+
+keysim がエラーのログ（`LOG_ERR`）を出した打ち方は、記録に `error` の行が残り、keysim は失敗で終わります。ビルドもそこで止まります。
+
+keysim と zmk_model.py が扱わない範囲は次のとおりです。
+
+| 範囲 | 扱い |
+| --- | --- |
+| カーネル | タイマーとワークキューは keysim.c が模したもの。同じ時刻のタイマーと離した知らせは、タイマーを先に処理する |
+| 左右の受け渡しと送信 | 左右の BLE の受け渡しと、USB と BLE の送信は動かさない。キーの位置を直接入れ、送る報告を記録する |
+| Bluetooth、出力、再起動、書き込みモード | ビヘイビアが呼ばれたことを記録するだけ |
+| マクロ | マクロ枠に ZMK のマクロを入れたときの `behavior_queue.c` は動かさない。呼ばれたことを記録するだけ |
+| くり返し | ホストがキーをくり返す動きは扱わない。暗黙の Shift と、同じキーを使う 2 つの記号（上の表）で、押し続けたときの動きは確かめていない |
 
 ## 検査
 
@@ -406,10 +429,10 @@ ZMK の mod-morph は Shift を隠したまま、そのキーを離すまで待�
 | テスト | 内容 |
 | --- | --- |
 | [test_zmk_config.py](tests/test_zmk_config.py) | 生成されたデバイスツリーと設定。行と列の端子と端子割り当てと回路図、ダイオードの向き、分圧の定数と ADC の設定、POF のしきい値、USB の機器になるイメージと申告（100 mA）、水晶の 150 ppm、ホールセンサーが GPIO につながっていないこと |
-| [test_images.py](tests/test_images.py) | イメージの SHA-256、UICR の値と回路図の対応、フラッシュの配置、UF2 の family ID と範囲、読み戻しの照合の道具 |
-| [test_keymap.py](tests/test_keymap.py) | 修飾キー、上の層、Adjust 層、JIS 用の層が US 用の層に沿うこと。マクロ枠が `MACROS` の表だけで変わり、出荷時は両端とも `&none` であること。この文書の `MACROS` の例とマクロの例でも、生成と同じ検査が成り立つこと。keymap と図が生成元と同じこと、図と文書のリンク |
-| [test_keymap_dts.py](tests/test_keymap_dts.py) | コンパイルされたキーマップ。Space の長押しの設定と層、US⇔JIS が両向きに切り替わって層が残らないこと、コンボの位置と層と Kconfig、リスナーの順、22 の記号と押していない全部のキーが US と JIS のホストで同じ文字になること、mod-morph が修飾キーを隠さないこと。図の 6 つの層の 48 キーの表示が、US と JIS の両方のモードで、コンパイルされたキーマップの実際の動きと同じこと |
-| [test_keysim.py](tests/test_keysim.py) | ZMK の C のソースでの結果（[record/keysim.txt](record/keysim.txt)）が zmk_model.py と 1 行ずつ同じこと。Space の長押し、両方の Space、quick-tap とコンボの境目、Shift を押したままの重ね打ちの結果 |
+| [test_images.py](tests/test_images.py) | イメージの SHA-256、UICR の値と回路図の対応、フラッシュの配置、UF2 の family ID と範囲、読み戻しの照合の道具。「結果」の表の下に書いたマクロ枠の値が、左手側のイメージと `MACROS` に一致すること |
+| [test_keymap.py](tests/test_keymap.py) | 修飾キー、上の層、Adjust 層、JIS 用の層が US 用の層に沿うこと。mod-morph が 1 つのキーにだけあること。マクロ枠が `MACROS` の表だけで変わること（両端が `&none` の出荷時の表を基準にする）。今の表、出荷時の表、この文書の `MACROS` の例、マクロの例の 4 つで、生成と同じ検査が成り立つこと。keymap と図が生成元と同じこと、図と文書のリンク |
+| [test_keymap_dts.py](tests/test_keymap_dts.py) | コンパイルされたキーマップ。テストに手で書いた 4 行 12 列の配列（Base の 46 キー、Lower、Raise、Adjust、Space の層とパラメーター）と 22 の記号を打つ位置に一致すること。Space の長押しの設定と層、US⇔JIS が両向きに切り替わって層が残らないこと、コンボの位置と層と Kconfig、リスナーの順、22 の記号と押していない全部のキーが US と JIS のホストで同じ文字になること。mod-morph が修飾キーを隠さず、どの層でも 2 つの位置で同じ mod-morph を使わないこと。両端が `MACROS` の値で、`&none` の枠は何も送らないこと。図の 6 つの層の 48 キーの表示が、US と JIS の両方のモードで、コンパイルされたキーマップの実際の動きと同じこと |
+| [test_keysim.py](tests/test_keysim.py) | ZMK の C のソースでの結果（[record/keysim.txt](record/keysim.txt)）が zmk_model.py と 1 行ずつ同じこと。エラーが 0 のこと。Space の長押し、両方の Space、quick-tap とコンボの境目、Shift を押したままの重ね打ち、同じ記号の 2 つのキーを続けて押した結果。c5fa79e のように mod-morph を共有させた模型では、2 つ目の文字が JIS の 24 通りすべてで消えること |
 | [test_flashing_doc.py](tests/test_flashing_doc.py) | 手順書の操作と数値が、初回通電の手順 14 と食い違わないこと。コマンド 2 の順序（OpenOCD 0.12.0 の `program` を tclsh で模擬実行する）。設定ページの記録を読む `nano_settings` が、補数の合う記録と書きかけの記録を見分けること |
 | [test_bootloader_pof.py](tests/test_bootloader_pof.py) | 電源低下の模擬試験の結果。0002 まで当てたソースは、警告のあとの消去、書き込み、`COPY_BL` が 0 回で、書きかけの設定ページのどれからも検証していない像をコピーせず、UF2 のコピーで戻ること。0001 までのソースでは、同じ試験がレビューの `COPY_BL` を数えること |
 | [test_licenses.py](tests/test_licenses.py) | [dist/NOTICE.md](dist/NOTICE.md) の表に、イメージに入った部品がすべてあり、各行の原文のファイルがあること |

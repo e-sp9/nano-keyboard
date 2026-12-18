@@ -40,9 +40,10 @@ LISTENERS, TRACES = load()
 
 
 def reports(name):
-    """(ms, page, modifiers, keys) of the keyboard and consumer reports."""
+    """(ms, page, modifiers, keys) of the keyboard and consumer reports of a
+    scenario of the record, or of a trace."""
     out = []
-    for line in TRACES[name]:
+    for line in TRACES[name] if isinstance(name, str) else name:
         words = line.split()
         if words[1] != "report":
             continue
@@ -55,27 +56,30 @@ def reports(name):
     return out
 
 
+def new_keys(name):
+    """(ms, usage, modifiers) of each key a keyboard report newly holds."""
+    out, held = [], set()
+    for t, page, mods, keys in reports(name):
+        if page != 0x07:
+            continue
+        out += [(t, k, mods) for k in keys if k and k not in held]
+        held = {k for k in keys if k}
+    return out
+
+
 def typed(name, table):
     """What the host types: each key down in a keyboard report gives
     table[usage][Shift], or None when another modifier is held or the table
     has no character for it."""
-    out, held = [], set()
-    for _, page, mods, keys in reports(name):
-        if page != 0x07:
-            continue
-        down = {k for k in keys if k}
-        for k in keys:
-            if k and k not in held:
-                if k in table and not mods & ~0x22:
-                    out.append(table[k][1 if mods & 0x22 else 0])
-                else:
-                    out.append(None)
-        held = down
-    return out
+    return [
+        table[k][1 if mods & 0x22 else 0] if k in table and not mods & ~0x22 else None
+        for _, k, mods in new_keys(name)
+    ]
 
 
 def lines(name, word):
-    return [line for line in TRACES[name] if line.split()[1] == word]
+    trace = TRACES[name] if isinstance(name, str) else name
+    return [line for line in trace if line.split()[1] == word]
 
 
 def state(line):
@@ -102,6 +106,13 @@ def test_trace_has_every_scenario():
     for name, trace in TRACES.items():
         assert trace[0].split()[:2] == ["900", "state"], name
         assert trace[-1].split()[1] == "state", name
+
+
+def test_no_scenario_logs_an_error():
+    """keysim writes ZMK's LOG_ERR to the trace and fails the scenario, and
+    the build stops; the model writes the same line."""
+    for name in TRACES:
+        assert not lines(name, "error"), name
 
 
 def test_readme_counts_the_scenarios():
@@ -316,6 +327,80 @@ def test_keys_with_an_implicit_shift_overlapped(name):
         expected = typed(us_twin(name), hosts.US)
         assert None not in expected
         assert typed(name, hosts.WINDOWS_JIS) == expected
+
+
+# --- two keys of one symbol (second review, stop 1) ------------------------------------
+
+TWIN_TYPED = {
+    ("-", "none"): ["-", "-"], ("-", "before"): ["_", "_"], ("-", "between"): ["-", "_"],
+    ("`", "none"): ["`", "`"], ("`", "before"): ["~", "~"], ("`", "between"): ["`", "~"],
+}  # fmt: skip
+TWIN_NAMES = [n for n, s in SCENARIOS.items() if s["group"] == "twin"]
+
+
+def test_twin_scenarios_cover_every_order():
+    """2 pairs, 2 press orders, Shift not held, held first or pressed between,
+    2 release orders: 24 in each mode."""
+    for mode in ("us", "jis"):
+        cases = {
+            (s["symbol"], s["keys"], s["shift"], n.rsplit("-", 1)[1])
+            for n, s in SCENARIOS.items()
+            if s["group"] == "twin" and s["mode"] == mode
+        }
+        assert len(cases) == 24
+        # Lower's - and ` (30 and 0) and the bottom row's (46 and 38)
+        assert {(c, keys) for c, keys, _, _ in cases} == {
+            ("-", (30, 46)), ("-", (46, 30)), ("`", (0, 38)), ("`", (38, 0)),
+        }  # fmt: skip
+
+
+def twin_check(name, trace):
+    """Both presses type the symbol, each with a key down in a report at the
+    moment of its press."""
+    s = SCENARIOS[name]
+    tables = (
+        (hosts.US,)
+        if s["mode"] == "us"
+        else (hosts.WINDOWS_JIS, hosts.MACOS_JIS, hosts.MACOS_JIS_BACKSLASH)
+    )
+    presses = [int(line.split()[0]) for line in trace if line.split()[1:] in (
+        ["press", str(s["keys"][0])], ["press", str(s["keys"][1])])]  # fmt: skip
+    return (
+        all(typed(trace, t) == TWIN_TYPED[(s["symbol"], s["shift"])] for t in tables)
+        and [t for t, _, _ in new_keys(trace)] == presses
+    )
+
+
+@pytest.mark.parametrize("name", TWIN_NAMES)
+def test_two_keys_of_one_symbol_both_type_it(name):
+    """` and - on Lower and on the bottom row, which shows through Lower, held
+    together in every order: each press sends a new key down and both type the
+    symbol, in ZMK's C code, in US mode and in JIS mode; no error."""
+    assert twin_check(name, TRACES[name])
+    assert not lines(name, "error")
+
+
+def test_a_shared_mod_morph_loses_the_second_key():
+    """The twin scenarios catch the c5fa79e keymap. With Lower's ` and - put
+    back on the base layer's mod-morphs, the model refuses the second press
+    with ZMK's error and types one character in all 24 JIS scenarios; US mode,
+    which has no mod-morph, types both in all 24."""
+    km = Keymap(dts("nano_left"))
+    base, lower = km.layers[LAYER["JIS_BASE"]], km.layers[LAYER["JIS_LOWER"]]
+    for _, char in gs.TWINS:
+        lower[gs.lower(char)] = base[gs.base(char)]
+    lost = kept = 0
+    for name in TWIN_NAMES:
+        board = Board(km)
+        trace = board.run(SCENARIOS[name]["steps"])
+        if SCENARIOS[name]["mode"] == "jis":
+            assert "Can't press the same mod-morph twice" in board.errors, name
+            assert len(typed(trace, hosts.WINDOWS_JIS)) == 1, name
+            lost += not twin_check(name, trace)
+        else:
+            assert board.errors == [] and twin_check(name, trace), name
+            kept += 1
+    assert (lost, kept) == (24, 24)
 
 
 # --- every key ---------------------------------------------------------------------------

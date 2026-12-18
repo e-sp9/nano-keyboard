@@ -61,6 +61,103 @@ JIS_KEY = {
 }  # fmt: skip
 SYMBOLS = tuple(US_KEY)
 
+# --- the layout, written out by hand --------------------------------------------
+# What the compiled keymap must hold, written here from the agreed layout and the
+# HID usage tables (keyboard page 0x07, consumer page 0x0C), without reading
+# gen_keymap.py or anything it writes. A key moved or two keys swapped in the
+# generator fail here at their positions, even after the keymap, the figure and
+# the scenarios are generated again.
+LAYER_ORDER = ("US_BASE", "JIS_BASE", "US_LOWER", "JIS_LOWER", "RAISE", "ADJUST")
+SPACE_KEY = 0x7002C
+MACRO_SLOTS = {"MACRO1": 36, "MACRO2": 47}  # row 3, columns 0 and 11
+T = ("trans", ())
+
+
+def K(use, shift=False):
+    """&kp of a keyboard-page usage, LS() when shift."""
+    return "kp", ((0x02000000 if shift else 0) | 0x70000 | use,)
+
+
+def C(use):
+    """&kp of a consumer-page usage."""
+    return "kp", (0xC0000 | use,)
+
+
+def BT(i):
+    return "bt", (3, i)  # BT_SEL i (dt-bindings/zmk/bt.h)
+
+
+S = True  # with Shift
+EXPECTED = {
+    "US_BASE": (
+        K(0x2B), K(0x14), K(0x1A), K(0x08), K(0x15), K(0x17),  # Tab Q W E R T
+        K(0x1C), K(0x18), K(0x0C), K(0x12), K(0x13), K(0x2A),  # Y U I O P Bksp
+        K(0xE0), K(0x04), K(0x16), K(0x07), K(0x09), K(0x0A),  # LCtrl A S D F G
+        K(0x0B), K(0x0D), K(0x0E), K(0x0F), K(0x33), K(0x28),  # H J K L ; Enter
+        K(0xE1), K(0x1D), K(0x1B), K(0x06), K(0x19), K(0x05),  # LShift Z X C V B
+        K(0x11), K(0x10), K(0x36), K(0x37), K(0x38), K(0xE5),  # N M , . / RShift
+        None, K(0x29), K(0x35), K(0xE2), K(0xE3),  # MACRO1 Esc ` LAlt LGUI
+        ("lt_spc", (2, SPACE_KEY)),  # left Space, US_LOWER
+        ("lt_spc", (4, SPACE_KEY)),  # right Space, RAISE
+        K(0xE7), K(0xE6), K(0x34), K(0x2D), None,  # RGUI RAlt ' - MACRO2
+    ),
+    "US_LOWER": (
+        K(0x35), K(0x1E), K(0x1F), K(0x20), K(0x21), K(0x22),  # ` 1 2 3 4 5
+        K(0x23), K(0x24), K(0x25), K(0x26), K(0x27), K(0x4C),  # 6 7 8 9 0 Del
+        T, K(0x1E, S), K(0x1F, S), K(0x20, S), K(0x21, S), K(0x22, S),  # ! @ # $ %
+        K(0x23, S), K(0x24, S), K(0x25, S), K(0x26, S), K(0x27, S), T,  # ^ & * ( )
+        T, K(0x2D, S), K(0x2E, S), K(0x2F, S), K(0x30, S), K(0x31, S),  # _ + { } |
+        K(0x2D), K(0x2E), K(0x2F), K(0x30), K(0x31), T,  # - = [ ] \
+        *[T] * 12,
+    ),
+    "RAISE": (
+        T, K(0x3A), K(0x3B), K(0x3C), K(0x3D), K(0x3E),  # F1-F5
+        K(0x3F), K(0x40), K(0x41), K(0x42), K(0x43), T,  # F6-F10
+        T, K(0x44), K(0x45), C(0xB6), C(0xCD), C(0xB5),  # F11 F12, previous, play, next
+        K(0x50), K(0x51), K(0x52), K(0x4F), T, T,  # left down up right
+        T, C(0x70), C(0x6F), C(0xE2), C(0xEA), C(0xE9),  # brightness -+, mute, volume -+
+        K(0x4A), K(0x4E), K(0x4B), K(0x4D), T, T,  # Home PgDn PgUp End
+        *[T] * 12,
+    ),
+    "ADJUST": (
+        ("bootloader", ()), BT(0), BT(1), BT(2), BT(3), BT(4),  # left: Q-T are BT 0-4
+        T, T, T, T, ("sys_reset", ()), ("bootloader", ()),  # right: P resets
+        T, ("sys_reset", ()), T, T, T, T,  # left: A resets
+        ("out", (1,)), ("out", (2,)), ("out", (0,)), ("tog", (1,)), T, T,  # USB BLE toggle, US/JIS
+        T, ("bt", (0, 0)), T, T, T, T,  # BT_CLR on Z
+        *[T] * 18,
+    ),
+}  # fmt: skip
+# JIS_BASE replaces the four symbols whose key changes and the left Space;
+# JIS_LOWER is transparent where US_LOWER is.
+JIS_BASE_KEYS = {22: ";", 38: "`", 45: "'", 46: "-"}
+# Where each of the 22 symbols is typed from on Base and Lower: (context,
+# Shift, position). The same in US mode on a US host and JIS mode on a JIS host.
+REACH = {
+    "@": {("Lower", False, 14), ("Lower", S, 14), ("Lower", S, 2)},
+    "^": {("Lower", False, 18), ("Lower", S, 18), ("Lower", S, 6)},
+    "&": {("Lower", False, 19), ("Lower", S, 19), ("Lower", S, 7)},
+    "*": {("Lower", False, 20), ("Lower", S, 20), ("Lower", S, 8)},
+    "(": {("Lower", False, 21), ("Lower", S, 21), ("Lower", S, 9)},
+    ")": {("Lower", False, 22), ("Lower", S, 22), ("Lower", S, 10)},
+    "-": {("Base", False, 46), ("Lower", False, 30), ("Lower", False, 46)},
+    "_": {("Base", S, 46), ("Lower", False, 25), ("Lower", S, 25), ("Lower", S, 30), ("Lower", S, 46)},
+    "=": {("Lower", False, 31)},
+    "+": {("Lower", False, 26), ("Lower", S, 26), ("Lower", S, 31)},
+    "[": {("Lower", False, 32)},
+    "{": {("Lower", False, 27), ("Lower", S, 27), ("Lower", S, 32)},
+    "]": {("Lower", False, 33)},
+    "}": {("Lower", False, 28), ("Lower", S, 28), ("Lower", S, 33)},
+    "\\": {("Lower", False, 34)},
+    "|": {("Lower", False, 29), ("Lower", S, 29), ("Lower", S, 34)},
+    ";": {("Base", False, 22)},
+    ":": {("Base", S, 22)},
+    "'": {("Base", False, 45), ("Lower", False, 45)},
+    '"': {("Base", S, 45), ("Lower", S, 45)},
+    "`": {("Base", False, 38), ("Lower", False, 0), ("Lower", False, 38)},
+    "~": {("Base", S, 38), ("Lower", S, 0), ("Lower", S, 38)},
+}  # fmt: skip
+
 
 def start(mode):
     """A board just after boot; in JIS mode after switching with the keys."""
@@ -117,10 +214,10 @@ def free(context, shift):
     return [p for p in POSITIONS if p not in busy]
 
 
-def ways(mode, table):
+def ways(mode, table, contexts=CONTEXTS):
     """character -> {(context, shift, position)} that types it."""
     out = {}
-    for context in CONTEXTS:
+    for context in contexts:
         for shift in (False, True):
             for pos in free(context, shift):
                 c = char(report(mode, context, shift, pos)[0], table)
@@ -132,8 +229,53 @@ def ways(mode, table):
 US_WAYS = ways("US", hosts.US)
 
 
+def got(layer, pos):
+    b = KM.layers[LAYER[layer]][pos]
+    return b.behavior, b.params
+
+
+@pytest.mark.parametrize(
+    "pos",
+    [p for p in range(48) if p not in MACRO_SLOTS.values()],
+    ids=lambda p: f"p{p}",
+)
+def test_base_layer_holds_the_layout(pos):
+    """Each of the 46 keys of the base layer (the corners are the macro slots)
+    against the layout written out above; the Spaces with their layers."""
+    assert got("US_BASE", pos) == EXPECTED["US_BASE"][pos]
+    jis = got("JIS_BASE", pos)
+    if pos == 41:
+        assert jis == ("lt_spc", (3, SPACE_KEY))  # JIS_LOWER
+    elif pos in JIS_BASE_KEYS:
+        assert KM.compatible(jis[0]) == "zmk,behavior-mod-morph"
+    else:
+        assert jis == T
+
+
+@pytest.mark.parametrize("layer", ("US_LOWER", "RAISE", "ADJUST"))
+def test_upper_layers_hold_the_layout(layer):
+    wrong = [pos for pos in range(48) if got(layer, pos) != EXPECTED[layer][pos]]
+    assert wrong == [], (layer, wrong)
+    if layer == "US_LOWER":
+        trans = [pos for pos in range(48) if got("JIS_LOWER", pos) == T]
+        assert trans == [pos for pos in range(48) if EXPECTED[layer][pos] == T]
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_symbols_are_typed_from_the_layout(mode):
+    """The 22 symbols on Base and Lower, from the keys written out above, in
+    US mode on a US host and in JIS mode on a JIS host."""
+    for table in (
+        (hosts.US,) if mode == "US" else (hosts.WINDOWS_JIS, hosts.MACOS_JIS_BACKSLASH)
+    ):
+        places = US_WAYS if mode == "US" else ways(mode, table, ("Base", "Lower"))
+        for symbol, expected in REACH.items():
+            found = {p for p in places[symbol] if p[0] in ("Base", "Lower")}
+            assert found == expected, (mode, symbol)
+
+
 def test_layers_in_order():
-    assert KM.layer_names == list(g.LAYERS)
+    assert KM.layer_names == list(LAYER_ORDER) == list(g.LAYERS)
     assert all(len(layer) == 48 for layer in KM.layers)
     # the JIS layers sit right above the US layer they stand for
     assert (
@@ -464,7 +606,7 @@ def test_mod_morphs_keep_shift_and_cmd_ctrl_and_opt():
     """No mod-morph masks a modifier: keep-mods is both Shifts, so ZMK's global
     mask (hid.c) is never left set while a symbol key is held. A JIS key that
     goes without Shift is the unshifted tap."""
-    assert len(MORPHS) == 13
+    assert len(MORPHS) == 15
     unshifted = set()
     for label in MORPHS:
         node = KM.behaviors[label]
@@ -486,12 +628,72 @@ def test_mod_morphs_keep_shift_and_cmd_ctrl_and_opt():
         for pos, b in enumerate(KM.layers[LAYER[layer]])
         if b.behavior in MORPHS
     ]
-    assert len(positions) == 4 + 13 - 2  # base 4, Lower 11; ` and - are on both
+    assert len(positions) == len(MORPHS) == 4 + 11  # base 4, Lower 11
     for layer, pos in positions:
         context = "Base" if layer == "JIS_BASE" else "Lower"
         for shift in (False, True):
             r, _ = report("JIS", context, shift, pos, extra=(LCTRL, LALT, LGUI))
             assert r[0] & 0x0D == 0x0D, (layer, pos, shift, r)
+
+
+def shared_mod_morphs(layers):
+    """Mod-morphs that two positions can press at once: {label: positions}.
+
+    behavior_mod_morph.c keeps one pressed binding per instance; while one key
+    holds it, a second key on it is refused ("Can't press the same mod-morph
+    twice") and types nothing, and the first release ends both. A mod-morph
+    reached from two positions in one of the 8 states (US or JIS, Base, Lower,
+    Raise or Adjust held) is one of these, and so is a mod-morph on two
+    positions of any layers: a key held while the layer changes keeps the
+    binding of its press (keymap.c), so a key of the new layer could press the
+    same instance."""
+    shared = {}
+    for mode in MODES:
+        for context in CONTEXTS:
+            seen = {}
+            for pos in POSITIONS:
+                for layer in layers_on(mode, context):
+                    b = layers[layer][pos]
+                    if b.behavior != "trans":
+                        break
+                if b.behavior in MORPHS:
+                    seen.setdefault(b.behavior, set()).add(pos)
+            for label, where in seen.items():
+                if len(where) > 1:
+                    shared.setdefault(label, set()).update(where)
+    anywhere = {}
+    for layer in layers:
+        for pos, b in enumerate(layer):
+            if b.behavior in MORPHS:
+                anywhere.setdefault(b.behavior, set()).add(pos)
+    for label, where in anywhere.items():
+        if len(where) > 1:
+            shared.setdefault(label, set()).update(where)
+    return shared
+
+
+def test_no_two_keys_share_a_mod_morph():
+    """Every mod-morph of the compiled keymap is on one position only, in each
+    of the 8 states and across all layers; none is a combo's binding or inside
+    another mod-morph. With c5fa79e's sharing put back (Lower's ` and - on the
+    base layer's mod-morphs), the check finds both."""
+    assert shared_mod_morphs(KM.layers) == {}
+    on_one_key = {
+        b.behavior for layer in KM.layers for b in layer if b.behavior in MORPHS
+    }
+    assert on_one_key == MORPHS
+    for combo in KM.combos:
+        assert not {b.behavior for b in bindings(combo.props["bindings"])} & MORPHS
+    for label in MORPHS:
+        inner = bindings(KM.behaviors[label].props["bindings"])
+        assert not {b.behavior for b in inner} & MORPHS
+    old = [list(layer) for layer in KM.layers]
+    jis_base, jis_lower = old[LAYER["JIS_BASE"]], old[LAYER["JIS_LOWER"]]
+    jis_lower[0], jis_lower[30] = jis_base[38], jis_base[46]
+    assert shared_mod_morphs(old) == {
+        jis_base[38].behavior: {0, 38},
+        jis_base[46].behavior: {30, 46},
+    }
 
 
 def test_shortcuts_with_shift_change_in_jis_mode():
@@ -539,22 +741,34 @@ def test_unshifted_tap_sends_the_held_shift_again():
     assert len(b.reports) == before + 3  # the release sends nothing
 
 
-def test_macro_slots_are_the_table_at_the_top():
-    base = KM.layers[LAYER["US_BASE"]]
-    for token, pos in (("MACRO1", 36), ("MACRO2", 47)):
-        assert g.position(token) == pos  # row 3, columns 0 and 11
-        binding = g.MACROS[token]["binding"]
-        assert base[pos].behavior == binding.split()[0][1:]
-        for layer in g.LAYERS[1:]:
-            assert KM.layers[LAYER[layer]][pos].behavior == "trans", (layer, token)
-
-
-def test_shipped_macro_slots_send_nothing():
-    """As shipped, both ends are &none: a corner pressed by mistake sends nothing."""
-    for pos in (36, 47):
-        assert KM.layers[LAYER["US_BASE"]][pos].behavior == "none"
-        for mode in MODES:
-            assert report(mode, "Base", False, pos) == (None, ())
+@pytest.mark.parametrize("token", MACRO_SLOTS)
+def test_macro_slots_are_the_table_at_the_top(token):
+    """Each corner key is what the MACROS table of gen_keymap.py says now, as
+    shipped (&none) or as the owner set it (firmware/README.md, マクロ枠), and
+    is transparent on every other layer. An empty slot (&none) sends nothing in
+    any state of either mode; &kp sends its key and modifiers; any other
+    behavior is called with the slot's position."""
+    pos = MACRO_SLOTS[token]
+    assert g.position(token) == pos
+    binding = g.MACROS[token]["binding"]
+    assert got("US_BASE", pos) == compiled(binding)
+    for layer in LAYER_ORDER[1:]:
+        assert got(layer, pos) == T, (layer, token)
+    behavior, params = compiled(binding)
+    for mode in MODES:
+        for context in CONTEXTS:
+            r, actions = report(mode, context, False, pos)
+            if behavior == "none":
+                assert (r, actions) == (None, ()), (mode, context)
+            elif behavior == "kp":
+                page, use, mods = (
+                    (params[0] >> 16) & 0xFF,
+                    params[0] & 0xFFFF,
+                    params[0] >> 24,
+                )
+                assert r == (mods, ((page, use),)), (mode, context)
+            else:
+                assert actions[0][:3] == (KM.device(behavior), params, True)
 
 
 def test_right_half_runs_no_keymap():

@@ -1472,6 +1472,646 @@ release 31 1450
 release 30 1500
 release 41 1600
 end
+scenario twin-us-minus-p30-p46-shift-none-release-ab
+trace 900
+press 41 1000
+press 30 1300
+press 46 1330
+release 30 1600
+release 46 1630
+release 41 1900
+end
+scenario twin-us-minus-p30-p46-shift-none-release-ba
+trace 900
+press 41 1000
+press 30 1300
+press 46 1330
+release 46 1600
+release 30 1630
+release 41 1900
+end
+scenario twin-us-minus-p30-p46-shift-before-release-ab
+trace 900
+press 41 1000
+press 24 1300
+press 30 1330
+press 46 1360
+release 30 1600
+release 46 1630
+release 24 1660
+release 41 1900
+end
+scenario twin-us-minus-p30-p46-shift-before-release-ba
+trace 900
+press 41 1000
+press 24 1300
+press 30 1330
+press 46 1360
+release 46 1600
+release 30 1630
+release 24 1660
+release 41 1900
+end
+scenario twin-us-minus-p30-p46-shift-between-release-ab
+trace 900
+press 41 1000
+press 30 1300
+press 24 1330
+press 46 1360
+release 30 1600
+release 46 1630
+release 24 1660
+release 41 1900
+end
+scenario twin-us-minus-p30-p46-shift-between-release-ba
+trace 900
+press 41 1000
+press 30 1300
+press 24 1330
+press 46 1360
+release 46 1600
+release 30 1630
+release 24 1660
+release 41 1900
+end
+scenario twin-us-minus-p46-p30-shift-none-release-ab
+trace 900
+press 41 1000
+press 46 1300
+press 30 1330
+release 46 1600
+release 30 1630
+release 41 1900
+end
+scenario twin-us-minus-p46-p30-shift-none-release-ba
+trace 900
+press 41 1000
+press 46 1300
+press 30 1330
+release 30 1600
+release 46 1630
+release 41 1900
+end
+scenario twin-us-minus-p46-p30-shift-before-release-ab
+trace 900
+press 41 1000
+press 24 1300
+press 46 1330
+press 30 1360
+release 46 1600
+release 30 1630
+release 24 1660
+release 41 1900
+end
+scenario twin-us-minus-p46-p30-shift-before-release-ba
+trace 900
+press 41 1000
+press 24 1300
+press 46 1330
+press 30 1360
+release 30 1600
+release 46 1630
+release 24 1660
+release 41 1900
+end
+scenario twin-us-minus-p46-p30-shift-between-release-ab
+trace 900
+press 41 1000
+press 46 1300
+press 24 1330
+press 30 1360
+release 46 1600
+release 30 1630
+release 24 1660
+release 41 1900
+end
+scenario twin-us-minus-p46-p30-shift-between-release-ba
+trace 900
+press 41 1000
+press 46 1300
+press 24 1330
+press 30 1360
+release 30 1600
+release 46 1630
+release 24 1660
+release 41 1900
+end
+scenario twin-us-grave-p0-p38-shift-none-release-ab
+trace 900
+press 41 1000
+press 0 1300
+press 38 1330
+release 0 1600
+release 38 1630
+release 41 1900
+end
+scenario twin-us-grave-p0-p38-shift-none-release-ba
+trace 900
+press 41 1000
+press 0 1300
+press 38 1330
+release 38 1600
+release 0 1630
+release 41 1900
+end
+scenario twin-us-grave-p0-p38-shift-before-release-ab
+trace 900
+press 41 1000
+press 24 1300
+press 0 1330
+press 38 1360
+release 0 1600
+release 38 1630
+release 24 1660
+release 41 1900
+end
+scenario twin-us-grave-p0-p38-shift-before-release-ba
+trace 900
+press 41 1000
+press 24 1300
+press 0 1330
+press 38 1360
+release 38 1600
+release 0 1630
+release 24 1660
+release 41 1900
+end
+scenario twin-us-grave-p0-p38-shift-between-release-ab
+trace 900
+press 41 1000
+press 0 1300
+press 24 1330
+press 38 1360
+release 0 1600
+release 38 1630
+release 24 1660
+release 41 1900
+end
+scenario twin-us-grave-p0-p38-shift-between-release-ba
+trace 900
+press 41 1000
+press 0 1300
+press 24 1330
+press 38 1360
+release 38 1600
+release 0 1630
+release 24 1660
+release 41 1900
+end
+scenario twin-us-grave-p38-p0-shift-none-release-ab
+trace 900
+press 41 1000
+press 38 1300
+press 0 1330
+release 38 1600
+release 0 1630
+release 41 1900
+end
+scenario twin-us-grave-p38-p0-shift-none-release-ba
+trace 900
+press 41 1000
+press 38 1300
+press 0 1330
+release 0 1600
+release 38 1630
+release 41 1900
+end
+scenario twin-us-grave-p38-p0-shift-before-release-ab
+trace 900
+press 41 1000
+press 24 1300
+press 38 1330
+press 0 1360
+release 38 1600
+release 0 1630
+release 24 1660
+release 41 1900
+end
+scenario twin-us-grave-p38-p0-shift-before-release-ba
+trace 900
+press 41 1000
+press 24 1300
+press 38 1330
+press 0 1360
+release 0 1600
+release 38 1630
+release 24 1660
+release 41 1900
+end
+scenario twin-us-grave-p38-p0-shift-between-release-ab
+trace 900
+press 41 1000
+press 38 1300
+press 24 1330
+press 0 1360
+release 38 1600
+release 0 1630
+release 24 1660
+release 41 1900
+end
+scenario twin-us-grave-p38-p0-shift-between-release-ba
+trace 900
+press 41 1000
+press 38 1300
+press 24 1330
+press 0 1360
+release 0 1600
+release 38 1630
+release 24 1660
+release 41 1900
+end
+scenario twin-jis-minus-p30-p46-shift-none-release-ab
+press 41 100
+press 42 130
+press 21 400
+release 21 420
+release 41 500
+release 42 520
+trace 900
+press 41 1000
+press 30 1300
+press 46 1330
+release 30 1600
+release 46 1630
+release 41 1900
+end
+scenario twin-jis-minus-p30-p46-shift-none-release-ba
+press 41 100
+press 42 130
+press 21 400
+release 21 420
+release 41 500
+release 42 520
+trace 900
+press 41 1000
+press 30 1300
+press 46 1330
+release 46 1600
+release 30 1630
+release 41 1900
+end
+scenario twin-jis-minus-p30-p46-shift-before-release-ab
+press 41 100
+press 42 130
+press 21 400
+release 21 420
+release 41 500
+release 42 520
+trace 900
+press 41 1000
+press 24 1300
+press 30 1330
+press 46 1360
+release 30 1600
+release 46 1630
+release 24 1660
+release 41 1900
+end
+scenario twin-jis-minus-p30-p46-shift-before-release-ba
+press 41 100
+press 42 130
+press 21 400
+release 21 420
+release 41 500
+release 42 520
+trace 900
+press 41 1000
+press 24 1300
+press 30 1330
+press 46 1360
+release 46 1600
+release 30 1630
+release 24 1660
+release 41 1900
+end
+scenario twin-jis-minus-p30-p46-shift-between-release-ab
+press 41 100
+press 42 130
+press 21 400
+release 21 420
+release 41 500
+release 42 520
+trace 900
+press 41 1000
+press 30 1300
+press 24 1330
+press 46 1360
+release 30 1600
+release 46 1630
+release 24 1660
+release 41 1900
+end
+scenario twin-jis-minus-p30-p46-shift-between-release-ba
+press 41 100
+press 42 130
+press 21 400
+release 21 420
+release 41 500
+release 42 520
+trace 900
+press 41 1000
+press 30 1300
+press 24 1330
+press 46 1360
+release 46 1600
+release 30 1630
+release 24 1660
+release 41 1900
+end
+scenario twin-jis-minus-p46-p30-shift-none-release-ab
+press 41 100
+press 42 130
+press 21 400
+release 21 420
+release 41 500
+release 42 520
+trace 900
+press 41 1000
+press 46 1300
+press 30 1330
+release 46 1600
+release 30 1630
+release 41 1900
+end
+scenario twin-jis-minus-p46-p30-shift-none-release-ba
+press 41 100
+press 42 130
+press 21 400
+release 21 420
+release 41 500
+release 42 520
+trace 900
+press 41 1000
+press 46 1300
+press 30 1330
+release 30 1600
+release 46 1630
+release 41 1900
+end
+scenario twin-jis-minus-p46-p30-shift-before-release-ab
+press 41 100
+press 42 130
+press 21 400
+release 21 420
+release 41 500
+release 42 520
+trace 900
+press 41 1000
+press 24 1300
+press 46 1330
+press 30 1360
+release 46 1600
+release 30 1630
+release 24 1660
+release 41 1900
+end
+scenario twin-jis-minus-p46-p30-shift-before-release-ba
+press 41 100
+press 42 130
+press 21 400
+release 21 420
+release 41 500
+release 42 520
+trace 900
+press 41 1000
+press 24 1300
+press 46 1330
+press 30 1360
+release 30 1600
+release 46 1630
+release 24 1660
+release 41 1900
+end
+scenario twin-jis-minus-p46-p30-shift-between-release-ab
+press 41 100
+press 42 130
+press 21 400
+release 21 420
+release 41 500
+release 42 520
+trace 900
+press 41 1000
+press 46 1300
+press 24 1330
+press 30 1360
+release 46 1600
+release 30 1630
+release 24 1660
+release 41 1900
+end
+scenario twin-jis-minus-p46-p30-shift-between-release-ba
+press 41 100
+press 42 130
+press 21 400
+release 21 420
+release 41 500
+release 42 520
+trace 900
+press 41 1000
+press 46 1300
+press 24 1330
+press 30 1360
+release 30 1600
+release 46 1630
+release 24 1660
+release 41 1900
+end
+scenario twin-jis-grave-p0-p38-shift-none-release-ab
+press 41 100
+press 42 130
+press 21 400
+release 21 420
+release 41 500
+release 42 520
+trace 900
+press 41 1000
+press 0 1300
+press 38 1330
+release 0 1600
+release 38 1630
+release 41 1900
+end
+scenario twin-jis-grave-p0-p38-shift-none-release-ba
+press 41 100
+press 42 130
+press 21 400
+release 21 420
+release 41 500
+release 42 520
+trace 900
+press 41 1000
+press 0 1300
+press 38 1330
+release 38 1600
+release 0 1630
+release 41 1900
+end
+scenario twin-jis-grave-p0-p38-shift-before-release-ab
+press 41 100
+press 42 130
+press 21 400
+release 21 420
+release 41 500
+release 42 520
+trace 900
+press 41 1000
+press 24 1300
+press 0 1330
+press 38 1360
+release 0 1600
+release 38 1630
+release 24 1660
+release 41 1900
+end
+scenario twin-jis-grave-p0-p38-shift-before-release-ba
+press 41 100
+press 42 130
+press 21 400
+release 21 420
+release 41 500
+release 42 520
+trace 900
+press 41 1000
+press 24 1300
+press 0 1330
+press 38 1360
+release 38 1600
+release 0 1630
+release 24 1660
+release 41 1900
+end
+scenario twin-jis-grave-p0-p38-shift-between-release-ab
+press 41 100
+press 42 130
+press 21 400
+release 21 420
+release 41 500
+release 42 520
+trace 900
+press 41 1000
+press 0 1300
+press 24 1330
+press 38 1360
+release 0 1600
+release 38 1630
+release 24 1660
+release 41 1900
+end
+scenario twin-jis-grave-p0-p38-shift-between-release-ba
+press 41 100
+press 42 130
+press 21 400
+release 21 420
+release 41 500
+release 42 520
+trace 900
+press 41 1000
+press 0 1300
+press 24 1330
+press 38 1360
+release 38 1600
+release 0 1630
+release 24 1660
+release 41 1900
+end
+scenario twin-jis-grave-p38-p0-shift-none-release-ab
+press 41 100
+press 42 130
+press 21 400
+release 21 420
+release 41 500
+release 42 520
+trace 900
+press 41 1000
+press 38 1300
+press 0 1330
+release 38 1600
+release 0 1630
+release 41 1900
+end
+scenario twin-jis-grave-p38-p0-shift-none-release-ba
+press 41 100
+press 42 130
+press 21 400
+release 21 420
+release 41 500
+release 42 520
+trace 900
+press 41 1000
+press 38 1300
+press 0 1330
+release 0 1600
+release 38 1630
+release 41 1900
+end
+scenario twin-jis-grave-p38-p0-shift-before-release-ab
+press 41 100
+press 42 130
+press 21 400
+release 21 420
+release 41 500
+release 42 520
+trace 900
+press 41 1000
+press 24 1300
+press 38 1330
+press 0 1360
+release 38 1600
+release 0 1630
+release 24 1660
+release 41 1900
+end
+scenario twin-jis-grave-p38-p0-shift-before-release-ba
+press 41 100
+press 42 130
+press 21 400
+release 21 420
+release 41 500
+release 42 520
+trace 900
+press 41 1000
+press 24 1300
+press 38 1330
+press 0 1360
+release 0 1600
+release 38 1630
+release 24 1660
+release 41 1900
+end
+scenario twin-jis-grave-p38-p0-shift-between-release-ab
+press 41 100
+press 42 130
+press 21 400
+release 21 420
+release 41 500
+release 42 520
+trace 900
+press 41 1000
+press 38 1300
+press 24 1330
+press 0 1360
+release 38 1600
+release 0 1630
+release 24 1660
+release 41 1900
+end
+scenario twin-jis-grave-p38-p0-shift-between-release-ba
+press 41 100
+press 42 130
+press 21 400
+release 21 420
+release 41 500
+release 42 520
+trace 900
+press 41 1000
+press 38 1300
+press 24 1330
+press 0 1360
+release 0 1600
+release 38 1630
+release 24 1660
+release 41 1900
+end
 scenario key-us-base-plain-p0
 trace 900
 press 0 1350

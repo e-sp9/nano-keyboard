@@ -24,6 +24,7 @@
  *   <ms> layer <n> on|off [locking]    keymap.c changed the layer state
  *   <ms> report 07 mods=<m> <6 keys>   a keyboard report to the host
  *   <ms> report 0c <6 usages>          a consumer report to the host
+ *   <ms> error <text>                  a LOG_ERR of ZMK; the scenario fails
  *   <ms> state layers=<l> locks=<k> mods=<m> explicit=<e> keys=<6 keys>
  */
 
@@ -227,9 +228,10 @@ void keysim_log(char level, const char *fmt, ...) {
         int locked = va_arg(ap, int);
         out("layer %d %s%s\n", layer, state ? "on" : "off", locked ? " locking" : "");
     } else if (level == 'E') {
-        fprintf(stderr, "ZMK error at %lld ms: ", (long long)now);
-        vfprintf(stderr, fmt, ap);
-        fprintf(stderr, "\n");
+        char text[256];
+        vsnprintf(text, sizeof(text), fmt, ap);
+        fprintf(stderr, "ZMK error at %lld ms: %s\n", (long long)now, text);
+        out("error %s\n", text);
         errors++;
     }
     va_end(ap);

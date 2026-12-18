@@ -7,10 +7,13 @@ import re
 import tomllib
 
 import check_images as ci
+import gen_keymap as g
 import pytest
 import uicr
+from keynames import compiled
 from netlist import load
-from record import ROOT
+from record import ROOT, dts
+from zmk_model import Keymap
 
 FW = ROOT / "firmware"
 DIST = FW / "dist"
@@ -40,6 +43,22 @@ def test_hashes_match_the_files_and_the_readme():
     built = ROOT / ".scratch" / "out" / "SHA256SUMS"
     if built.exists():  # a local build must reproduce the record
         assert sums(built) == recorded
+
+
+def test_readme_states_the_macro_slots_of_the_images():
+    """The corner keys the README states under the hashes are those of the
+    left images (record/*.dts, built with the images of SHA256SUMS) and of the
+    MACROS table. As shipped, both are &none; an owner who changes MACROS
+    rebuilds, records and updates this line with the hashes (マクロ枠)."""
+    m = re.search(r"マクロ枠を MACRO1 `([^`]+)`、MACRO2 `([^`]+)` とした表から", README)
+    stated = {"MACRO1": m[1], "MACRO2": m[2]}
+    assert stated == {token: g.MACROS[token]["binding"] for token in stated}
+    for image in ("nano_left", "nano_left-logging", "settings_reset"):
+        base = Keymap(dts(image)).layers[0]
+        for token, pos in (("MACRO1", 36), ("MACRO2", 47)):
+            assert (base[pos].behavior, base[pos].params) == compiled(stated[token])
+    flashing = (FW / "FLASHING.md").read_text()
+    assert "両端のマクロ枠は、出荷時の `&none` では何も出ない" in flashing
 
 
 def test_bootloader_source_and_toolchain_are_pinned():

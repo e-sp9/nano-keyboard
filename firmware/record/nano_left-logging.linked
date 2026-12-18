@@ -3,13 +3,13 @@
 # symbol | name | address
 # project | file | bytes
 symbol | usb_enable | 0x00031604
-symbol | zmk_event_sub_behavior_hold_tapzmk_keycode_state_changed | 0x0006C4B4
-symbol | zmk_event_sub_behavior_hold_tapzmk_position_state_changed | 0x0006C4BC
-symbol | zmk_event_sub_combozmk_keycode_state_changed | 0x0006C4C4
-symbol | zmk_event_sub_combozmk_position_state_changed | 0x0006C4CC
-symbol | zmk_event_sub_conditional_layerzmk_layer_state_changed | 0x0006C4D4
-symbol | zmk_event_sub_hid_listenerzmk_keycode_state_changed | 0x0006C4EC
-symbol | zmk_event_sub_keymapzmk_position_state_changed | 0x0006C4F4
+symbol | zmk_event_sub_behavior_hold_tapzmk_keycode_state_changed | 0x0006C584
+symbol | zmk_event_sub_behavior_hold_tapzmk_position_state_changed | 0x0006C58C
+symbol | zmk_event_sub_combozmk_keycode_state_changed | 0x0006C594
+symbol | zmk_event_sub_combozmk_position_state_changed | 0x0006C59C
+symbol | zmk_event_sub_conditional_layerzmk_layer_state_changed | 0x0006C5A4
+symbol | zmk_event_sub_hid_listenerzmk_keycode_state_changed | 0x0006C5BC
+symbol | zmk_event_sub_keymapzmk_position_state_changed | 0x0006C5C4
 hal_nordic | nrfx/drivers/src/nrfx_clock.c | 561
 hal_nordic | nrfx/drivers/src/nrfx_gpiote.c | 2422
 hal_nordic | nrfx/drivers/src/nrfx_nvmc.c | 144
@@ -230,7 +230,7 @@ zmk | src/behaviors/behavior_bt.c | 219
 zmk | src/behaviors/behavior_ext_power.c | 417
 zmk | src/behaviors/behavior_hold_tap.c | 6596
 zmk | src/behaviors/behavior_key_press.c | 430
-zmk | src/behaviors/behavior_mod_morph.c | 1262
+zmk | src/behaviors/behavior_mod_morph.c | 1480
 zmk | src/behaviors/behavior_momentary_layer.c | 345
 zmk | src/behaviors/behavior_none.c | 87
 zmk | src/behaviors/behavior_outputs.c | 177

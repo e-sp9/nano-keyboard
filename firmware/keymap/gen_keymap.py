@@ -57,12 +57,14 @@ MACROS = {
 #                    0.2 s, and the layer is on from then
 #   quick-tap-ms     150: Space pressed again less than 0.15 s after the press
 #                    of its own tap, with no other key between, stays Space, so
-#                    holding it repeats Space
+#                    holding it repeats Space, past 0.2 s too
 # retro-tap is not set. With it, a hold decided by the timer leaves the layer
 # off until another key comes and types Space on its own release; when both
 # Spaces were held and let go without another key, the Space pressed second
 # typed a Space if it was released first (two of the four orders). Without it,
-# a hold past 0.2 s types nothing, whichever Space is released first.
+# a hold past 0.2 s types nothing, whichever Space is released first, unless
+# quick-tap made it Space. Released at exactly 0.2 s, a Space is a tap or a
+# hold depending on whether the release or the timer is handled first.
 # require-prior-idle-ms is not set: it would turn Space pressed soon after a
 # letter into a tap, so Lower and Raise could not be held right after typing.
 SPACE_HOLD_TAP = {
@@ -339,11 +341,20 @@ def jis_key(char):
     raise KeyError(char)
 
 
-def morph_name(code):
-    return f"jis_{code.lower()}"
+# One mod-morph per layer and key. behavior_mod_morph.c keeps one pressed
+# binding in each instance: while one key holds it, a second key on the same
+# instance is refused (-ENOTSUP, "Can't press the same mod-morph twice") and
+# types nothing, and the first release ends both. JIS_LOWER's ` and - (0 and
+# 30) are also on JIS_BASE (38 and 46), which shows through JIS_LOWER's bottom
+# row, so each layer has mod-morphs of its own.
+MORPH_PREFIX = {"JIS_BASE": "jis_", "JIS_LOWER": "jis_lower_"}
 
 
-def jis_binding(token):
+def morph_name(code, layer="JIS_BASE"):
+    return MORPH_PREFIX[layer] + code.lower()
+
+
+def jis_binding(token, layer="JIS_BASE"):
     """The JIS_BASE or JIS_LOWER binding for a key of US_BASE or US_LOWER, and the
     mod-morph it needs: (binding, None), or (binding, (name, normal, shifted)).
     None for a key the JIS host types the same way as the US host."""
@@ -360,7 +371,7 @@ def jis_binding(token):
         same = (k0, s0) == ((SHIFTED[code], True) if code in SHIFTED else (code, False))
         return None if same else (kp(k0, s0), None)
     # Shift changes the key, or must be taken away: mod-morph on Shift
-    name = morph_name(code)
+    name = morph_name(code, layer)
     return f"&{name}", (name, kp(k0, s0), shifted_binding(k1, s1))
 
 
@@ -377,26 +388,40 @@ def layers():
 
 
 def bindings():
-    """Layer -> 48 bindings, and the mod-morphs the JIS layers use."""
+    """Layer -> 48 bindings, and the mod-morphs the JIS layers use. Each
+    mod-morph is on one key only (MORPH_PREFIX); a key code that comes twice
+    in one layer gets a mod-morph per position."""
     rows = layers()
     morphs = {}
+    where = {}  # mod-morph -> its position
     out = {}
     for name in LAYERS:
         if name.startswith("JIS_"):
             layer = []
-            for token in flat(rows[name.replace("JIS_", "US_")]):
-                jis = jis_binding(token)
+            for i, token in enumerate(flat(rows[name.replace("JIS_", "US_")])):
+                jis = jis_binding(token, name)
                 if token == "LSPC":
                     layer.append("&lt_spc JIS_LOWER SPACE")
                 elif jis is None:
                     layer.append("&trans" if name == "JIS_BASE" else KEYS[token][0])
-                else:
+                elif jis[1] is None:
                     layer.append(jis[0])
-                    if jis[1]:
-                        morphs[jis[1][0]] = jis[1][1:]
+                else:
+                    morph, normal, shifted = jis[1]
+                    if where.setdefault(morph, i) != i:
+                        morph = f"{morph}_p{i}"
+                        where[morph] = i
+                    morphs[morph] = (normal, shifted)
+                    layer.append(f"&{morph}")
             out[name] = layer
         else:
             out[name] = [KEYS[t][0] for t in flat(rows[name])]
+    used = {}
+    for layer in out.values():
+        for i, binding in enumerate(layer):
+            if binding[1:] in morphs:
+                used.setdefault(binding[1:], set()).add(i)
+    assert all(len(p) == 1 for p in used.values()), used
     return out, morphs
 
 
@@ -798,7 +823,7 @@ def keymap_html():
     lower = flat(rows["US_LOWER"])
     combo_keys = {position(k) for _, keys, _ in COMBOS for k in keys}
     jis_base = {i for i, t in enumerate(base) if t != "LSPC" and jis_binding(t)}
-    jis_lower = {i for i, t in enumerate(lower) if jis_binding(t)}
+    jis_lower = {i for i, t in enumerate(lower) if jis_binding(t, "JIS_LOWER")}
     kinds = (
         ("mod", "修飾キー"),
         ("layer", "Space（長押しでレイヤー）"),
@@ -822,8 +847,18 @@ def keymap_html():
             ("右の Space を長押し", "Raise"),
             ("左右の Space を両方とも長押し", "Adjust（US モードでも JIS モードでも）"),
             (
-                "Space を 0.2 秒以上押し、ほかのキーを押さずに離す（片方でも両方でも）",
-                "何も入力しない。離す順にもよらない",
+                "Space を長押しして、ほかのキーを押さずに離す（片方でも両方でも）",
+                (
+                    "同じ Space の前の押下から 150 ms 以上たってから押し、0.2 秒を超えて押し続けたときは、"
+                    "何も入力しない。離す順にもよらない"
+                ),
+            ),
+            (
+                "Space を短く押して離し、すぐ同じ Space を押し直す",
+                (
+                    "前の押下から 150 ms 未満に押し直したときは Space。"
+                    "0.2 秒を超えて押し続けても空白が入力され、レイヤーにならない"
+                ),
             ),
         ),
     )
@@ -843,7 +878,9 @@ def keymap_html():
                 str(ht["tapping-term-ms"]),
                 (
                     "Space だけを押し続けると、0.2 秒でレイヤーになる。"
-                    "両方の Space を押して Adjust に入るときも、それぞれの Space がこの時間でレイヤーになる"
+                    "両方の Space を押して Adjust に入るときも、それぞれの Space がこの時間でレイヤーになる。"
+                    "ちょうど 0.2 秒で離したときは、タイマーと離した知らせのどちらが先に処理されるかで、"
+                    "空白にもレイヤーにもなり得る"
                 ),
             ),
             (
@@ -851,14 +888,16 @@ def keymap_html():
                 str(ht["quick-tap-ms"]),
                 (
                     "Space を短く押して離し、ほかのキーを打たずに同じ Space をもう一度押したとき、"
-                    "前に押した時刻から 0.15 秒未満（150 ms 未満）なら Space に決まる。押し続ければ Space がくり返される"
+                    "前に押した時刻から 0.15 秒未満（150 ms 未満）なら Space に決まる。"
+                    "0.2 秒を超えて押し続けてもレイヤーにならず、押し続ければ Space がくり返される"
                 ),
             ),
             (
                 code("retro-tap"),
                 "使う" if ht.get("retro-tap") else "使わない",
                 (
-                    "0.2 秒を超えて押した Space は、ほかのキーを押さずに離しても何も入力しない。"
+                    "同じ Space の前の押下から 150 ms 以上たってから押し、0.2 秒を超えて押し続けた Space は、"
+                    "ほかのキーを押さずに離しても何も入力しない。"
                     "使うと、両方の Space を長押ししてやめたとき、離す順によって空白が 1 つ入る"
                 ),
             ),
@@ -1001,8 +1040,9 @@ def keymap_html():
         "<h2>英数とかな（コンボ）</h2>",
         combos,
         para(
-            f"1 つ目のキーを押してから {COMBO_TIMEOUT_MS} ms 未満に 2 つ目を押すと働きます。",
-            f"{COMBO_TIMEOUT_MS} ms ちょうどか、それより遅く押したときは、それぞれのキーの文字になります。",
+            f"1 つ目を離す前に、1 つ目のキーを押してから {COMBO_TIMEOUT_MS} ms 未満に 2 つ目を押すと働きます。",
+            f"{COMBO_TIMEOUT_MS} ms ちょうどか、それより遅く押したときと、2 つ目を押す前に 1 つ目を離したときは、"
+            "それぞれのキーの文字になります。",
             "働くのは Base（US と JIS）だけで、Lower、Raise、Adjust では D、F、J、K がその層のキーのままです。",
             f"速く打つと、pdf の d と f のように {COMBO_TIMEOUT_MS} ms 未満で続けて押した 2 文字が英数になることがあります。",
         ),

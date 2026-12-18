@@ -323,6 +323,55 @@ def modifiers():
     return out
 
 
+# Two keys that type the same symbol on Lower, both held: ` and - are on Lower
+# (0 and 30) and on the base layer's bottom row (38 and 46), which shows
+# through Lower. In c5fa79e the JIS keys shared one mod-morph, and the second
+# press typed nothing.
+TWINS = (("minus", "-"), ("grave", "`"))
+TWIN_SHIFTS = ("none", "before", "between")
+
+
+def twins():
+    """Each pair, pressed either way round, with Shift not held, held before
+    the first key, or pressed between the two; released either way round."""
+    out = []
+    for mode in ("us", "jis"):
+        for name, char in TWINS:
+            pair = (lower(char), base(char))
+            for first in pair:
+                a, b = first, pair[1] if first == pair[0] else pair[0]
+                for shift in TWIN_SHIFTS:
+                    keys = (
+                        (LSHIFT, a, b)
+                        if shift == "before"
+                        else (a, LSHIFT, b)
+                        if shift == "between"
+                        else (a, b)
+                    )
+                    for order in ("ab", "ba"):
+                        x, y = (a, b) if order == "ab" else (b, a)
+                        steps = [("press", LSPC, 1000)]
+                        steps += [
+                            ("press", k, 1300 + 30 * i) for i, k in enumerate(keys)
+                        ]
+                        steps += [("release", x, 1600), ("release", y, 1630)]
+                        if shift != "none":
+                            steps.append(("release", LSHIFT, 1660))
+                        steps.append(("release", LSPC, 1900))
+                        out.append(
+                            scenario(
+                                f"twin-{mode}-{name}-p{a}-p{b}-shift-{shift}-release-{order}",
+                                mode,
+                                steps,
+                                group="twin",
+                                symbol=char,
+                                keys=(a, b),
+                                shift=shift,
+                            )
+                        )
+    return out
+
+
 CONTEXTS = {
     "base": (),
     "lower": (LSPC,),
@@ -371,6 +420,7 @@ def scenarios():
         *combos(),
         *overlaps(),
         *modifiers(),
+        *twins(),
         *every_key(),
     ]
 

@@ -1524,7 +1524,7 @@ scenario overlap-jis-lshift-lower-p2-p32-release-ab
 1300 invoke key_press 0x700e1 0x0 down
 1300 report 07 mods=02 00.00.00.00.00.00
 1350 press 2
-1350 invoke jis_n2 0x0 0x0 down
+1350 invoke jis_lower_n2 0x0 0x0 down
 1350 invoke unshifted_tap 0x7002f 0x0 down
 1350 report 07 mods=00 2f.00.00.00.00.00
 1350 report 07 mods=00 00.00.00.00.00.00
@@ -1533,7 +1533,7 @@ scenario overlap-jis-lshift-lower-p2-p32-release-ab
 1400 invoke key_press 0x70030 0x0 down
 1400 report 07 mods=02 30.00.00.00.00.00
 1450 release 2
-1450 invoke jis_n2 0x0 0x0 up
+1450 invoke jis_lower_n2 0x0 0x0 up
 1450 invoke unshifted_tap 0x7002f 0x0 up
 1500 release 32
 1500 invoke key_press 0x70030 0x0 up
@@ -1561,7 +1561,7 @@ scenario overlap-jis-lshift-lower-p2-p32-release-ba
 1300 invoke key_press 0x700e1 0x0 down
 1300 report 07 mods=02 00.00.00.00.00.00
 1350 press 2
-1350 invoke jis_n2 0x0 0x0 down
+1350 invoke jis_lower_n2 0x0 0x0 down
 1350 invoke unshifted_tap 0x7002f 0x0 down
 1350 report 07 mods=00 2f.00.00.00.00.00
 1350 report 07 mods=00 00.00.00.00.00.00
@@ -1573,7 +1573,7 @@ scenario overlap-jis-lshift-lower-p2-p32-release-ba
 1450 invoke key_press 0x70030 0x0 up
 1450 report 07 mods=02 00.00.00.00.00.00
 1500 release 2
-1500 invoke jis_n2 0x0 0x0 up
+1500 invoke jis_lower_n2 0x0 0x0 up
 1500 invoke unshifted_tap 0x7002f 0x0 up
 1550 release 24
 1550 invoke transparent 0x0 0x0 up
@@ -1598,7 +1598,7 @@ scenario overlap-jis-lshift-lower-p6-p33-release-ab
 1300 invoke key_press 0x700e1 0x0 down
 1300 report 07 mods=02 00.00.00.00.00.00
 1350 press 6
-1350 invoke jis_n6 0x0 0x0 down
+1350 invoke jis_lower_n6 0x0 0x0 down
 1350 invoke unshifted_tap 0x7002e 0x0 down
 1350 report 07 mods=00 2e.00.00.00.00.00
 1350 report 07 mods=00 00.00.00.00.00.00
@@ -1607,7 +1607,7 @@ scenario overlap-jis-lshift-lower-p6-p33-release-ab
 1400 invoke key_press 0x70032 0x0 down
 1400 report 07 mods=02 32.00.00.00.00.00
 1450 release 6
-1450 invoke jis_n6 0x0 0x0 up
+1450 invoke jis_lower_n6 0x0 0x0 up
 1450 invoke unshifted_tap 0x7002e 0x0 up
 1500 release 33
 1500 invoke key_press 0x70032 0x0 up
@@ -1635,7 +1635,7 @@ scenario overlap-jis-lshift-lower-p6-p33-release-ba
 1300 invoke key_press 0x700e1 0x0 down
 1300 report 07 mods=02 00.00.00.00.00.00
 1350 press 6
-1350 invoke jis_n6 0x0 0x0 down
+1350 invoke jis_lower_n6 0x0 0x0 down
 1350 invoke unshifted_tap 0x7002e 0x0 down
 1350 report 07 mods=00 2e.00.00.00.00.00
 1350 report 07 mods=00 00.00.00.00.00.00
@@ -1647,7 +1647,7 @@ scenario overlap-jis-lshift-lower-p6-p33-release-ba
 1450 invoke key_press 0x70032 0x0 up
 1450 report 07 mods=02 00.00.00.00.00.00
 1500 release 6
-1500 invoke jis_n6 0x0 0x0 up
+1500 invoke jis_lower_n6 0x0 0x0 up
 1500 invoke unshifted_tap 0x7002e 0x0 up
 1550 release 24
 1550 invoke transparent 0x0 0x0 up
@@ -1672,7 +1672,7 @@ scenario overlap-jis-lshift-lower-p2-p34-release-ab
 1300 invoke key_press 0x700e1 0x0 down
 1300 report 07 mods=02 00.00.00.00.00.00
 1350 press 2
-1350 invoke jis_n2 0x0 0x0 down
+1350 invoke jis_lower_n2 0x0 0x0 down
 1350 invoke unshifted_tap 0x7002f 0x0 down
 1350 report 07 mods=00 2f.00.00.00.00.00
 1350 report 07 mods=00 00.00.00.00.00.00
@@ -1681,7 +1681,7 @@ scenario overlap-jis-lshift-lower-p2-p34-release-ab
 1400 invoke key_press 0x70089 0x0 down
 1400 report 07 mods=02 89.00.00.00.00.00
 1450 release 2
-1450 invoke jis_n2 0x0 0x0 up
+1450 invoke jis_lower_n2 0x0 0x0 up
 1450 invoke unshifted_tap 0x7002f 0x0 up
 1500 release 34
 1500 invoke key_press 0x70089 0x0 up
@@ -1709,7 +1709,7 @@ scenario overlap-jis-lshift-lower-p2-p34-release-ba
 1300 invoke key_press 0x700e1 0x0 down
 1300 report 07 mods=02 00.00.00.00.00.00
 1350 press 2
-1350 invoke jis_n2 0x0 0x0 down
+1350 invoke jis_lower_n2 0x0 0x0 down
 1350 invoke unshifted_tap 0x7002f 0x0 down
 1350 report 07 mods=00 2f.00.00.00.00.00
 1350 report 07 mods=00 00.00.00.00.00.00
@@ -1721,7 +1721,7 @@ scenario overlap-jis-lshift-lower-p2-p34-release-ba
 1450 invoke key_press 0x70089 0x0 up
 1450 report 07 mods=02 00.00.00.00.00.00
 1500 release 2
-1500 invoke jis_n2 0x0 0x0 up
+1500 invoke jis_lower_n2 0x0 0x0 up
 1500 invoke unshifted_tap 0x7002f 0x0 up
 1550 release 24
 1550 invoke transparent 0x0 0x0 up
@@ -1746,7 +1746,7 @@ scenario overlap-jis-lshift-lower-p14-p32-release-ab
 1300 invoke key_press 0x700e1 0x0 down
 1300 report 07 mods=02 00.00.00.00.00.00
 1350 press 14
-1350 invoke jis_at 0x0 0x0 down
+1350 invoke jis_lower_at 0x0 0x0 down
 1350 invoke unshifted_tap 0x7002f 0x0 down
 1350 report 07 mods=00 2f.00.00.00.00.00
 1350 report 07 mods=00 00.00.00.00.00.00
@@ -1755,7 +1755,7 @@ scenario overlap-jis-lshift-lower-p14-p32-release-ab
 1400 invoke key_press 0x70030 0x0 down
 1400 report 07 mods=02 30.00.00.00.00.00
 1450 release 14
-1450 invoke jis_at 0x0 0x0 up
+1450 invoke jis_lower_at 0x0 0x0 up
 1450 invoke unshifted_tap 0x7002f 0x0 up
 1500 release 32
 1500 invoke key_press 0x70030 0x0 up
@@ -1783,7 +1783,7 @@ scenario overlap-jis-lshift-lower-p14-p32-release-ba
 1300 invoke key_press 0x700e1 0x0 down
 1300 report 07 mods=02 00.00.00.00.00.00
 1350 press 14
-1350 invoke jis_at 0x0 0x0 down
+1350 invoke jis_lower_at 0x0 0x0 down
 1350 invoke unshifted_tap 0x7002f 0x0 down
 1350 report 07 mods=00 2f.00.00.00.00.00
 1350 report 07 mods=00 00.00.00.00.00.00
@@ -1795,7 +1795,7 @@ scenario overlap-jis-lshift-lower-p14-p32-release-ba
 1450 invoke key_press 0x70030 0x0 up
 1450 report 07 mods=02 00.00.00.00.00.00
 1500 release 14
-1500 invoke jis_at 0x0 0x0 up
+1500 invoke jis_lower_at 0x0 0x0 up
 1500 invoke unshifted_tap 0x7002f 0x0 up
 1550 release 24
 1550 invoke transparent 0x0 0x0 up
@@ -1820,7 +1820,7 @@ scenario overlap-jis-lshift-lower-p18-p33-release-ab
 1300 invoke key_press 0x700e1 0x0 down
 1300 report 07 mods=02 00.00.00.00.00.00
 1350 press 18
-1350 invoke jis_caret 0x0 0x0 down
+1350 invoke jis_lower_caret 0x0 0x0 down
 1350 invoke unshifted_tap 0x7002e 0x0 down
 1350 report 07 mods=00 2e.00.00.00.00.00
 1350 report 07 mods=00 00.00.00.00.00.00
@@ -1829,7 +1829,7 @@ scenario overlap-jis-lshift-lower-p18-p33-release-ab
 1400 invoke key_press 0x70032 0x0 down
 1400 report 07 mods=02 32.00.00.00.00.00
 1450 release 18
-1450 invoke jis_caret 0x0 0x0 up
+1450 invoke jis_lower_caret 0x0 0x0 up
 1450 invoke unshifted_tap 0x7002e 0x0 up
 1500 release 33
 1500 invoke key_press 0x70032 0x0 up
@@ -1857,7 +1857,7 @@ scenario overlap-jis-lshift-lower-p18-p33-release-ba
 1300 invoke key_press 0x700e1 0x0 down
 1300 report 07 mods=02 00.00.00.00.00.00
 1350 press 18
-1350 invoke jis_caret 0x0 0x0 down
+1350 invoke jis_lower_caret 0x0 0x0 down
 1350 invoke unshifted_tap 0x7002e 0x0 down
 1350 report 07 mods=00 2e.00.00.00.00.00
 1350 report 07 mods=00 00.00.00.00.00.00
@@ -1869,7 +1869,7 @@ scenario overlap-jis-lshift-lower-p18-p33-release-ba
 1450 invoke key_press 0x70032 0x0 up
 1450 report 07 mods=02 00.00.00.00.00.00
 1500 release 18
-1500 invoke jis_caret 0x0 0x0 up
+1500 invoke jis_lower_caret 0x0 0x0 up
 1500 invoke unshifted_tap 0x7002e 0x0 up
 1550 release 24
 1550 invoke transparent 0x0 0x0 up
@@ -1950,7 +1950,7 @@ scenario overlap-jis-rshift-lower-p2-p32-release-ab
 1300 invoke key_press 0x700e5 0x0 down
 1300 report 07 mods=20 00.00.00.00.00.00
 1350 press 2
-1350 invoke jis_n2 0x0 0x0 down
+1350 invoke jis_lower_n2 0x0 0x0 down
 1350 invoke unshifted_tap 0x7002f 0x0 down
 1350 report 07 mods=00 2f.00.00.00.00.00
 1350 report 07 mods=00 00.00.00.00.00.00
@@ -1959,7 +1959,7 @@ scenario overlap-jis-rshift-lower-p2-p32-release-ab
 1400 invoke key_press 0x70030 0x0 down
 1400 report 07 mods=20 30.00.00.00.00.00
 1450 release 2
-1450 invoke jis_n2 0x0 0x0 up
+1450 invoke jis_lower_n2 0x0 0x0 up
 1450 invoke unshifted_tap 0x7002f 0x0 up
 1500 release 32
 1500 invoke key_press 0x70030 0x0 up
@@ -1987,7 +1987,7 @@ scenario overlap-jis-rshift-lower-p2-p32-release-ba
 1300 invoke key_press 0x700e5 0x0 down
 1300 report 07 mods=20 00.00.00.00.00.00
 1350 press 2
-1350 invoke jis_n2 0x0 0x0 down
+1350 invoke jis_lower_n2 0x0 0x0 down
 1350 invoke unshifted_tap 0x7002f 0x0 down
 1350 report 07 mods=00 2f.00.00.00.00.00
 1350 report 07 mods=00 00.00.00.00.00.00
@@ -1999,7 +1999,7 @@ scenario overlap-jis-rshift-lower-p2-p32-release-ba
 1450 invoke key_press 0x70030 0x0 up
 1450 report 07 mods=20 00.00.00.00.00.00
 1500 release 2
-1500 invoke jis_n2 0x0 0x0 up
+1500 invoke jis_lower_n2 0x0 0x0 up
 1500 invoke unshifted_tap 0x7002f 0x0 up
 1550 release 35
 1550 invoke transparent 0x0 0x0 up
@@ -2024,7 +2024,7 @@ scenario overlap-jis-rshift-lower-p6-p33-release-ab
 1300 invoke key_press 0x700e5 0x0 down
 1300 report 07 mods=20 00.00.00.00.00.00
 1350 press 6
-1350 invoke jis_n6 0x0 0x0 down
+1350 invoke jis_lower_n6 0x0 0x0 down
 1350 invoke unshifted_tap 0x7002e 0x0 down
 1350 report 07 mods=00 2e.00.00.00.00.00
 1350 report 07 mods=00 00.00.00.00.00.00
@@ -2033,7 +2033,7 @@ scenario overlap-jis-rshift-lower-p6-p33-release-ab
 1400 invoke key_press 0x70032 0x0 down
 1400 report 07 mods=20 32.00.00.00.00.00
 1450 release 6
-1450 invoke jis_n6 0x0 0x0 up
+1450 invoke jis_lower_n6 0x0 0x0 up
 1450 invoke unshifted_tap 0x7002e 0x0 up
 1500 release 33
 1500 invoke key_press 0x70032 0x0 up
@@ -2061,7 +2061,7 @@ scenario overlap-jis-rshift-lower-p6-p33-release-ba
 1300 invoke key_press 0x700e5 0x0 down
 1300 report 07 mods=20 00.00.00.00.00.00
 1350 press 6
-1350 invoke jis_n6 0x0 0x0 down
+1350 invoke jis_lower_n6 0x0 0x0 down
 1350 invoke unshifted_tap 0x7002e 0x0 down
 1350 report 07 mods=00 2e.00.00.00.00.00
 1350 report 07 mods=00 00.00.00.00.00.00
@@ -2073,7 +2073,7 @@ scenario overlap-jis-rshift-lower-p6-p33-release-ba
 1450 invoke key_press 0x70032 0x0 up
 1450 report 07 mods=20 00.00.00.00.00.00
 1500 release 6
-1500 invoke jis_n6 0x0 0x0 up
+1500 invoke jis_lower_n6 0x0 0x0 up
 1500 invoke unshifted_tap 0x7002e 0x0 up
 1550 release 35
 1550 invoke transparent 0x0 0x0 up
@@ -2098,7 +2098,7 @@ scenario overlap-jis-rshift-lower-p2-p34-release-ab
 1300 invoke key_press 0x700e5 0x0 down
 1300 report 07 mods=20 00.00.00.00.00.00
 1350 press 2
-1350 invoke jis_n2 0x0 0x0 down
+1350 invoke jis_lower_n2 0x0 0x0 down
 1350 invoke unshifted_tap 0x7002f 0x0 down
 1350 report 07 mods=00 2f.00.00.00.00.00
 1350 report 07 mods=00 00.00.00.00.00.00
@@ -2107,7 +2107,7 @@ scenario overlap-jis-rshift-lower-p2-p34-release-ab
 1400 invoke key_press 0x70089 0x0 down
 1400 report 07 mods=20 89.00.00.00.00.00
 1450 release 2
-1450 invoke jis_n2 0x0 0x0 up
+1450 invoke jis_lower_n2 0x0 0x0 up
 1450 invoke unshifted_tap 0x7002f 0x0 up
 1500 release 34
 1500 invoke key_press 0x70089 0x0 up
@@ -2135,7 +2135,7 @@ scenario overlap-jis-rshift-lower-p2-p34-release-ba
 1300 invoke key_press 0x700e5 0x0 down
 1300 report 07 mods=20 00.00.00.00.00.00
 1350 press 2
-1350 invoke jis_n2 0x0 0x0 down
+1350 invoke jis_lower_n2 0x0 0x0 down
 1350 invoke unshifted_tap 0x7002f 0x0 down
 1350 report 07 mods=00 2f.00.00.00.00.00
 1350 report 07 mods=00 00.00.00.00.00.00
@@ -2147,7 +2147,7 @@ scenario overlap-jis-rshift-lower-p2-p34-release-ba
 1450 invoke key_press 0x70089 0x0 up
 1450 report 07 mods=20 00.00.00.00.00.00
 1500 release 2
-1500 invoke jis_n2 0x0 0x0 up
+1500 invoke jis_lower_n2 0x0 0x0 up
 1500 invoke unshifted_tap 0x7002f 0x0 up
 1550 release 35
 1550 invoke transparent 0x0 0x0 up
@@ -2172,7 +2172,7 @@ scenario overlap-jis-rshift-lower-p14-p32-release-ab
 1300 invoke key_press 0x700e5 0x0 down
 1300 report 07 mods=20 00.00.00.00.00.00
 1350 press 14
-1350 invoke jis_at 0x0 0x0 down
+1350 invoke jis_lower_at 0x0 0x0 down
 1350 invoke unshifted_tap 0x7002f 0x0 down
 1350 report 07 mods=00 2f.00.00.00.00.00
 1350 report 07 mods=00 00.00.00.00.00.00
@@ -2181,7 +2181,7 @@ scenario overlap-jis-rshift-lower-p14-p32-release-ab
 1400 invoke key_press 0x70030 0x0 down
 1400 report 07 mods=20 30.00.00.00.00.00
 1450 release 14
-1450 invoke jis_at 0x0 0x0 up
+1450 invoke jis_lower_at 0x0 0x0 up
 1450 invoke unshifted_tap 0x7002f 0x0 up
 1500 release 32
 1500 invoke key_press 0x70030 0x0 up
@@ -2209,7 +2209,7 @@ scenario overlap-jis-rshift-lower-p14-p32-release-ba
 1300 invoke key_press 0x700e5 0x0 down
 1300 report 07 mods=20 00.00.00.00.00.00
 1350 press 14
-1350 invoke jis_at 0x0 0x0 down
+1350 invoke jis_lower_at 0x0 0x0 down
 1350 invoke unshifted_tap 0x7002f 0x0 down
 1350 report 07 mods=00 2f.00.00.00.00.00
 1350 report 07 mods=00 00.00.00.00.00.00
@@ -2221,7 +2221,7 @@ scenario overlap-jis-rshift-lower-p14-p32-release-ba
 1450 invoke key_press 0x70030 0x0 up
 1450 report 07 mods=20 00.00.00.00.00.00
 1500 release 14
-1500 invoke jis_at 0x0 0x0 up
+1500 invoke jis_lower_at 0x0 0x0 up
 1500 invoke unshifted_tap 0x7002f 0x0 up
 1550 release 35
 1550 invoke transparent 0x0 0x0 up
@@ -2246,7 +2246,7 @@ scenario overlap-jis-rshift-lower-p18-p33-release-ab
 1300 invoke key_press 0x700e5 0x0 down
 1300 report 07 mods=20 00.00.00.00.00.00
 1350 press 18
-1350 invoke jis_caret 0x0 0x0 down
+1350 invoke jis_lower_caret 0x0 0x0 down
 1350 invoke unshifted_tap 0x7002e 0x0 down
 1350 report 07 mods=00 2e.00.00.00.00.00
 1350 report 07 mods=00 00.00.00.00.00.00
@@ -2255,7 +2255,7 @@ scenario overlap-jis-rshift-lower-p18-p33-release-ab
 1400 invoke key_press 0x70032 0x0 down
 1400 report 07 mods=20 32.00.00.00.00.00
 1450 release 18
-1450 invoke jis_caret 0x0 0x0 up
+1450 invoke jis_lower_caret 0x0 0x0 up
 1450 invoke unshifted_tap 0x7002e 0x0 up
 1500 release 33
 1500 invoke key_press 0x70032 0x0 up
@@ -2283,7 +2283,7 @@ scenario overlap-jis-rshift-lower-p18-p33-release-ba
 1300 invoke key_press 0x700e5 0x0 down
 1300 report 07 mods=20 00.00.00.00.00.00
 1350 press 18
-1350 invoke jis_caret 0x0 0x0 down
+1350 invoke jis_lower_caret 0x0 0x0 down
 1350 invoke unshifted_tap 0x7002e 0x0 down
 1350 report 07 mods=00 2e.00.00.00.00.00
 1350 report 07 mods=00 00.00.00.00.00.00
@@ -2295,7 +2295,7 @@ scenario overlap-jis-rshift-lower-p18-p33-release-ba
 1450 invoke key_press 0x70032 0x0 up
 1450 report 07 mods=20 00.00.00.00.00.00
 1500 release 18
-1500 invoke jis_caret 0x0 0x0 up
+1500 invoke jis_lower_caret 0x0 0x0 up
 1500 invoke unshifted_tap 0x7002e 0x0 up
 1550 release 35
 1550 invoke transparent 0x0 0x0 up
@@ -2873,13 +2873,13 @@ scenario mod-jis-ctrl-shift-lower-p2
 1320 invoke key_press 0x700e1 0x0 down
 1320 report 07 mods=03 00.00.00.00.00.00
 1350 press 2
-1350 invoke jis_n2 0x0 0x0 down
+1350 invoke jis_lower_n2 0x0 0x0 down
 1350 invoke unshifted_tap 0x7002f 0x0 down
 1350 report 07 mods=01 2f.00.00.00.00.00
 1350 report 07 mods=01 00.00.00.00.00.00
 1350 report 07 mods=03 00.00.00.00.00.00
 1400 release 2
-1400 invoke jis_n2 0x0 0x0 up
+1400 invoke jis_lower_n2 0x0 0x0 up
 1400 invoke unshifted_tap 0x7002f 0x0 up
 1450 release 24
 1450 invoke transparent 0x0 0x0 up
@@ -2914,13 +2914,13 @@ scenario mod-jis-ctrl-shift-lower-p6
 1320 invoke key_press 0x700e1 0x0 down
 1320 report 07 mods=03 00.00.00.00.00.00
 1350 press 6
-1350 invoke jis_n6 0x0 0x0 down
+1350 invoke jis_lower_n6 0x0 0x0 down
 1350 invoke unshifted_tap 0x7002e 0x0 down
 1350 report 07 mods=01 2e.00.00.00.00.00
 1350 report 07 mods=01 00.00.00.00.00.00
 1350 report 07 mods=03 00.00.00.00.00.00
 1400 release 6
-1400 invoke jis_n6 0x0 0x0 up
+1400 invoke jis_lower_n6 0x0 0x0 up
 1400 invoke unshifted_tap 0x7002e 0x0 up
 1450 release 24
 1450 invoke transparent 0x0 0x0 up
@@ -2955,11 +2955,11 @@ scenario mod-jis-ctrl-shift-lower-p7
 1320 invoke key_press 0x700e1 0x0 down
 1320 report 07 mods=03 00.00.00.00.00.00
 1350 press 7
-1350 invoke jis_n7 0x0 0x0 down
+1350 invoke jis_lower_n7 0x0 0x0 down
 1350 invoke key_press 0x70023 0x0 down
 1350 report 07 mods=03 23.00.00.00.00.00
 1400 release 7
-1400 invoke jis_n7 0x0 0x0 up
+1400 invoke jis_lower_n7 0x0 0x0 up
 1400 invoke key_press 0x70023 0x0 up
 1400 report 07 mods=03 00.00.00.00.00.00
 1450 release 24
@@ -2995,13 +2995,13 @@ scenario mod-jis-opt-shift-lower-p2
 1320 invoke key_press 0x700e1 0x0 down
 1320 report 07 mods=06 00.00.00.00.00.00
 1350 press 2
-1350 invoke jis_n2 0x0 0x0 down
+1350 invoke jis_lower_n2 0x0 0x0 down
 1350 invoke unshifted_tap 0x7002f 0x0 down
 1350 report 07 mods=04 2f.00.00.00.00.00
 1350 report 07 mods=04 00.00.00.00.00.00
 1350 report 07 mods=06 00.00.00.00.00.00
 1400 release 2
-1400 invoke jis_n2 0x0 0x0 up
+1400 invoke jis_lower_n2 0x0 0x0 up
 1400 invoke unshifted_tap 0x7002f 0x0 up
 1450 release 24
 1450 invoke transparent 0x0 0x0 up
@@ -3036,13 +3036,13 @@ scenario mod-jis-opt-shift-lower-p6
 1320 invoke key_press 0x700e1 0x0 down
 1320 report 07 mods=06 00.00.00.00.00.00
 1350 press 6
-1350 invoke jis_n6 0x0 0x0 down
+1350 invoke jis_lower_n6 0x0 0x0 down
 1350 invoke unshifted_tap 0x7002e 0x0 down
 1350 report 07 mods=04 2e.00.00.00.00.00
 1350 report 07 mods=04 00.00.00.00.00.00
 1350 report 07 mods=06 00.00.00.00.00.00
 1400 release 6
-1400 invoke jis_n6 0x0 0x0 up
+1400 invoke jis_lower_n6 0x0 0x0 up
 1400 invoke unshifted_tap 0x7002e 0x0 up
 1450 release 24
 1450 invoke transparent 0x0 0x0 up
@@ -3077,11 +3077,11 @@ scenario mod-jis-opt-shift-lower-p7
 1320 invoke key_press 0x700e1 0x0 down
 1320 report 07 mods=06 00.00.00.00.00.00
 1350 press 7
-1350 invoke jis_n7 0x0 0x0 down
+1350 invoke jis_lower_n7 0x0 0x0 down
 1350 invoke key_press 0x70023 0x0 down
 1350 report 07 mods=06 23.00.00.00.00.00
 1400 release 7
-1400 invoke jis_n7 0x0 0x0 up
+1400 invoke jis_lower_n7 0x0 0x0 up
 1400 invoke key_press 0x70023 0x0 up
 1400 report 07 mods=06 00.00.00.00.00.00
 1450 release 24
@@ -3117,13 +3117,13 @@ scenario mod-jis-cmd-shift-lower-p2
 1320 invoke key_press 0x700e1 0x0 down
 1320 report 07 mods=0a 00.00.00.00.00.00
 1350 press 2
-1350 invoke jis_n2 0x0 0x0 down
+1350 invoke jis_lower_n2 0x0 0x0 down
 1350 invoke unshifted_tap 0x7002f 0x0 down
 1350 report 07 mods=08 2f.00.00.00.00.00
 1350 report 07 mods=08 00.00.00.00.00.00
 1350 report 07 mods=0a 00.00.00.00.00.00
 1400 release 2
-1400 invoke jis_n2 0x0 0x0 up
+1400 invoke jis_lower_n2 0x0 0x0 up
 1400 invoke unshifted_tap 0x7002f 0x0 up
 1450 release 24
 1450 invoke transparent 0x0 0x0 up
@@ -3158,13 +3158,13 @@ scenario mod-jis-cmd-shift-lower-p6
 1320 invoke key_press 0x700e1 0x0 down
 1320 report 07 mods=0a 00.00.00.00.00.00
 1350 press 6
-1350 invoke jis_n6 0x0 0x0 down
+1350 invoke jis_lower_n6 0x0 0x0 down
 1350 invoke unshifted_tap 0x7002e 0x0 down
 1350 report 07 mods=08 2e.00.00.00.00.00
 1350 report 07 mods=08 00.00.00.00.00.00
 1350 report 07 mods=0a 00.00.00.00.00.00
 1400 release 6
-1400 invoke jis_n6 0x0 0x0 up
+1400 invoke jis_lower_n6 0x0 0x0 up
 1400 invoke unshifted_tap 0x7002e 0x0 up
 1450 release 24
 1450 invoke transparent 0x0 0x0 up
@@ -3199,11 +3199,11 @@ scenario mod-jis-cmd-shift-lower-p7
 1320 invoke key_press 0x700e1 0x0 down
 1320 report 07 mods=0a 00.00.00.00.00.00
 1350 press 7
-1350 invoke jis_n7 0x0 0x0 down
+1350 invoke jis_lower_n7 0x0 0x0 down
 1350 invoke key_press 0x70023 0x0 down
 1350 report 07 mods=0a 23.00.00.00.00.00
 1400 release 7
-1400 invoke jis_n7 0x0 0x0 up
+1400 invoke jis_lower_n7 0x0 0x0 up
 1400 invoke key_press 0x70023 0x0 up
 1400 report 07 mods=0a 00.00.00.00.00.00
 1450 release 24
@@ -3343,20 +3343,20 @@ scenario implicit-jis-lower-p31-p30-release-ab
 1200 invoke momentary_layer 0x3 0x0 down
 1200 layer 3 on
 1350 press 31
-1350 invoke jis_equal 0x0 0x0 down
+1350 invoke jis_lower_equal 0x0 0x0 down
 1350 invoke key_press 0x207002d 0x0 down
 1350 report 07 mods=02 2d.00.00.00.00.00
 1400 press 30
-1400 invoke jis_minus 0x0 0x0 down
+1400 invoke jis_lower_minus 0x0 0x0 down
 1400 invoke key_press 0x7002d 0x0 down
 1400 report 07 mods=02 00.00.00.00.00.00
 1400 report 07 mods=00 2d.00.00.00.00.00
 1450 release 31
-1450 invoke jis_equal 0x0 0x0 up
+1450 invoke jis_lower_equal 0x0 0x0 up
 1450 invoke key_press 0x207002d 0x0 up
 1450 report 07 mods=00 00.00.00.00.00.00
 1500 release 30
-1500 invoke jis_minus 0x0 0x0 up
+1500 invoke jis_lower_minus 0x0 0x0 up
 1500 invoke key_press 0x7002d 0x0 up
 1500 report 07 mods=00 00.00.00.00.00.00
 1600 release 41
@@ -3372,20 +3372,20 @@ scenario implicit-jis-lower-p31-p30-release-ba
 1200 invoke momentary_layer 0x3 0x0 down
 1200 layer 3 on
 1350 press 31
-1350 invoke jis_equal 0x0 0x0 down
+1350 invoke jis_lower_equal 0x0 0x0 down
 1350 invoke key_press 0x207002d 0x0 down
 1350 report 07 mods=02 2d.00.00.00.00.00
 1400 press 30
-1400 invoke jis_minus 0x0 0x0 down
+1400 invoke jis_lower_minus 0x0 0x0 down
 1400 invoke key_press 0x7002d 0x0 down
 1400 report 07 mods=02 00.00.00.00.00.00
 1400 report 07 mods=00 2d.00.00.00.00.00
 1450 release 30
-1450 invoke jis_minus 0x0 0x0 up
+1450 invoke jis_lower_minus 0x0 0x0 up
 1450 invoke key_press 0x7002d 0x0 up
 1450 report 07 mods=00 00.00.00.00.00.00
 1500 release 31
-1500 invoke jis_equal 0x0 0x0 up
+1500 invoke jis_lower_equal 0x0 0x0 up
 1500 invoke key_press 0x207002d 0x0 up
 1500 report 07 mods=00 00.00.00.00.00.00
 1600 release 41
@@ -3401,20 +3401,20 @@ scenario implicit-jis-lower-p30-p31-release-ab
 1200 invoke momentary_layer 0x3 0x0 down
 1200 layer 3 on
 1350 press 30
-1350 invoke jis_minus 0x0 0x0 down
+1350 invoke jis_lower_minus 0x0 0x0 down
 1350 invoke key_press 0x7002d 0x0 down
 1350 report 07 mods=00 2d.00.00.00.00.00
 1400 press 31
-1400 invoke jis_equal 0x0 0x0 down
+1400 invoke jis_lower_equal 0x0 0x0 down
 1400 invoke key_press 0x207002d 0x0 down
 1400 report 07 mods=00 00.00.00.00.00.00
 1400 report 07 mods=02 2d.00.00.00.00.00
 1450 release 30
-1450 invoke jis_minus 0x0 0x0 up
+1450 invoke jis_lower_minus 0x0 0x0 up
 1450 invoke key_press 0x7002d 0x0 up
 1450 report 07 mods=00 00.00.00.00.00.00
 1500 release 31
-1500 invoke jis_equal 0x0 0x0 up
+1500 invoke jis_lower_equal 0x0 0x0 up
 1500 invoke key_press 0x207002d 0x0 up
 1500 report 07 mods=00 00.00.00.00.00.00
 1600 release 41
@@ -3430,20 +3430,20 @@ scenario implicit-jis-lower-p30-p31-release-ba
 1200 invoke momentary_layer 0x3 0x0 down
 1200 layer 3 on
 1350 press 30
-1350 invoke jis_minus 0x0 0x0 down
+1350 invoke jis_lower_minus 0x0 0x0 down
 1350 invoke key_press 0x7002d 0x0 down
 1350 report 07 mods=00 2d.00.00.00.00.00
 1400 press 31
-1400 invoke jis_equal 0x0 0x0 down
+1400 invoke jis_lower_equal 0x0 0x0 down
 1400 invoke key_press 0x207002d 0x0 down
 1400 report 07 mods=00 00.00.00.00.00.00
 1400 report 07 mods=02 2d.00.00.00.00.00
 1450 release 31
-1450 invoke jis_equal 0x0 0x0 up
+1450 invoke jis_lower_equal 0x0 0x0 up
 1450 invoke key_press 0x207002d 0x0 up
 1450 report 07 mods=00 00.00.00.00.00.00
 1500 release 30
-1500 invoke jis_minus 0x0 0x0 up
+1500 invoke jis_lower_minus 0x0 0x0 up
 1500 invoke key_press 0x7002d 0x0 up
 1500 report 07 mods=00 00.00.00.00.00.00
 1600 release 41
@@ -3451,6 +3451,1678 @@ scenario implicit-jis-lower-p30-p31-release-ba
 1600 invoke momentary_layer 0x3 0x0 up
 1600 layer 3 off
 1600 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-us-minus-p30-p46-shift-none-release-ab
+900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x2 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x2 0x0 down
+1200 layer 2 on
+1300 press 30
+1300 invoke key_press 0x7002d 0x0 down
+1300 report 07 mods=00 2d.00.00.00.00.00
+1330 press 46
+1330 invoke transparent 0x0 0x0 down
+1330 invoke key_press 0x7002d 0x0 down
+1330 report 07 mods=00 00.00.00.00.00.00
+1330 report 07 mods=00 2d.00.00.00.00.00
+1600 release 30
+1600 invoke key_press 0x7002d 0x0 up
+1600 report 07 mods=00 00.00.00.00.00.00
+1630 release 46
+1630 invoke transparent 0x0 0x0 up
+1630 invoke key_press 0x7002d 0x0 up
+1630 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x2 0x7002c up
+1900 invoke momentary_layer 0x2 0x0 up
+1900 layer 2 off
+1900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-us-minus-p30-p46-shift-none-release-ba
+900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x2 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x2 0x0 down
+1200 layer 2 on
+1300 press 30
+1300 invoke key_press 0x7002d 0x0 down
+1300 report 07 mods=00 2d.00.00.00.00.00
+1330 press 46
+1330 invoke transparent 0x0 0x0 down
+1330 invoke key_press 0x7002d 0x0 down
+1330 report 07 mods=00 00.00.00.00.00.00
+1330 report 07 mods=00 2d.00.00.00.00.00
+1600 release 46
+1600 invoke transparent 0x0 0x0 up
+1600 invoke key_press 0x7002d 0x0 up
+1600 report 07 mods=00 00.00.00.00.00.00
+1630 release 30
+1630 invoke key_press 0x7002d 0x0 up
+1630 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x2 0x7002c up
+1900 invoke momentary_layer 0x2 0x0 up
+1900 layer 2 off
+1900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-us-minus-p30-p46-shift-before-release-ab
+900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x2 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x2 0x0 down
+1200 layer 2 on
+1300 press 24
+1300 invoke transparent 0x0 0x0 down
+1300 invoke key_press 0x700e1 0x0 down
+1300 report 07 mods=02 00.00.00.00.00.00
+1330 press 30
+1330 invoke key_press 0x7002d 0x0 down
+1330 report 07 mods=02 2d.00.00.00.00.00
+1360 press 46
+1360 invoke transparent 0x0 0x0 down
+1360 invoke key_press 0x7002d 0x0 down
+1360 report 07 mods=02 00.00.00.00.00.00
+1360 report 07 mods=02 2d.00.00.00.00.00
+1600 release 30
+1600 invoke key_press 0x7002d 0x0 up
+1600 report 07 mods=02 00.00.00.00.00.00
+1630 release 46
+1630 invoke transparent 0x0 0x0 up
+1630 invoke key_press 0x7002d 0x0 up
+1630 report 07 mods=02 00.00.00.00.00.00
+1660 release 24
+1660 invoke transparent 0x0 0x0 up
+1660 invoke key_press 0x700e1 0x0 up
+1660 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x2 0x7002c up
+1900 invoke momentary_layer 0x2 0x0 up
+1900 layer 2 off
+1900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-us-minus-p30-p46-shift-before-release-ba
+900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x2 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x2 0x0 down
+1200 layer 2 on
+1300 press 24
+1300 invoke transparent 0x0 0x0 down
+1300 invoke key_press 0x700e1 0x0 down
+1300 report 07 mods=02 00.00.00.00.00.00
+1330 press 30
+1330 invoke key_press 0x7002d 0x0 down
+1330 report 07 mods=02 2d.00.00.00.00.00
+1360 press 46
+1360 invoke transparent 0x0 0x0 down
+1360 invoke key_press 0x7002d 0x0 down
+1360 report 07 mods=02 00.00.00.00.00.00
+1360 report 07 mods=02 2d.00.00.00.00.00
+1600 release 46
+1600 invoke transparent 0x0 0x0 up
+1600 invoke key_press 0x7002d 0x0 up
+1600 report 07 mods=02 00.00.00.00.00.00
+1630 release 30
+1630 invoke key_press 0x7002d 0x0 up
+1630 report 07 mods=02 00.00.00.00.00.00
+1660 release 24
+1660 invoke transparent 0x0 0x0 up
+1660 invoke key_press 0x700e1 0x0 up
+1660 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x2 0x7002c up
+1900 invoke momentary_layer 0x2 0x0 up
+1900 layer 2 off
+1900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-us-minus-p30-p46-shift-between-release-ab
+900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x2 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x2 0x0 down
+1200 layer 2 on
+1300 press 30
+1300 invoke key_press 0x7002d 0x0 down
+1300 report 07 mods=00 2d.00.00.00.00.00
+1330 press 24
+1330 invoke transparent 0x0 0x0 down
+1330 invoke key_press 0x700e1 0x0 down
+1330 report 07 mods=02 2d.00.00.00.00.00
+1360 press 46
+1360 invoke transparent 0x0 0x0 down
+1360 invoke key_press 0x7002d 0x0 down
+1360 report 07 mods=02 00.00.00.00.00.00
+1360 report 07 mods=02 2d.00.00.00.00.00
+1600 release 30
+1600 invoke key_press 0x7002d 0x0 up
+1600 report 07 mods=02 00.00.00.00.00.00
+1630 release 46
+1630 invoke transparent 0x0 0x0 up
+1630 invoke key_press 0x7002d 0x0 up
+1630 report 07 mods=02 00.00.00.00.00.00
+1660 release 24
+1660 invoke transparent 0x0 0x0 up
+1660 invoke key_press 0x700e1 0x0 up
+1660 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x2 0x7002c up
+1900 invoke momentary_layer 0x2 0x0 up
+1900 layer 2 off
+1900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-us-minus-p30-p46-shift-between-release-ba
+900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x2 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x2 0x0 down
+1200 layer 2 on
+1300 press 30
+1300 invoke key_press 0x7002d 0x0 down
+1300 report 07 mods=00 2d.00.00.00.00.00
+1330 press 24
+1330 invoke transparent 0x0 0x0 down
+1330 invoke key_press 0x700e1 0x0 down
+1330 report 07 mods=02 2d.00.00.00.00.00
+1360 press 46
+1360 invoke transparent 0x0 0x0 down
+1360 invoke key_press 0x7002d 0x0 down
+1360 report 07 mods=02 00.00.00.00.00.00
+1360 report 07 mods=02 2d.00.00.00.00.00
+1600 release 46
+1600 invoke transparent 0x0 0x0 up
+1600 invoke key_press 0x7002d 0x0 up
+1600 report 07 mods=02 00.00.00.00.00.00
+1630 release 30
+1630 invoke key_press 0x7002d 0x0 up
+1630 report 07 mods=02 00.00.00.00.00.00
+1660 release 24
+1660 invoke transparent 0x0 0x0 up
+1660 invoke key_press 0x700e1 0x0 up
+1660 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x2 0x7002c up
+1900 invoke momentary_layer 0x2 0x0 up
+1900 layer 2 off
+1900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-us-minus-p46-p30-shift-none-release-ab
+900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x2 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x2 0x0 down
+1200 layer 2 on
+1300 press 46
+1300 invoke transparent 0x0 0x0 down
+1300 invoke key_press 0x7002d 0x0 down
+1300 report 07 mods=00 2d.00.00.00.00.00
+1330 press 30
+1330 invoke key_press 0x7002d 0x0 down
+1330 report 07 mods=00 00.00.00.00.00.00
+1330 report 07 mods=00 2d.00.00.00.00.00
+1600 release 46
+1600 invoke transparent 0x0 0x0 up
+1600 invoke key_press 0x7002d 0x0 up
+1600 report 07 mods=00 00.00.00.00.00.00
+1630 release 30
+1630 invoke key_press 0x7002d 0x0 up
+1630 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x2 0x7002c up
+1900 invoke momentary_layer 0x2 0x0 up
+1900 layer 2 off
+1900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-us-minus-p46-p30-shift-none-release-ba
+900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x2 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x2 0x0 down
+1200 layer 2 on
+1300 press 46
+1300 invoke transparent 0x0 0x0 down
+1300 invoke key_press 0x7002d 0x0 down
+1300 report 07 mods=00 2d.00.00.00.00.00
+1330 press 30
+1330 invoke key_press 0x7002d 0x0 down
+1330 report 07 mods=00 00.00.00.00.00.00
+1330 report 07 mods=00 2d.00.00.00.00.00
+1600 release 30
+1600 invoke key_press 0x7002d 0x0 up
+1600 report 07 mods=00 00.00.00.00.00.00
+1630 release 46
+1630 invoke transparent 0x0 0x0 up
+1630 invoke key_press 0x7002d 0x0 up
+1630 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x2 0x7002c up
+1900 invoke momentary_layer 0x2 0x0 up
+1900 layer 2 off
+1900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-us-minus-p46-p30-shift-before-release-ab
+900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x2 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x2 0x0 down
+1200 layer 2 on
+1300 press 24
+1300 invoke transparent 0x0 0x0 down
+1300 invoke key_press 0x700e1 0x0 down
+1300 report 07 mods=02 00.00.00.00.00.00
+1330 press 46
+1330 invoke transparent 0x0 0x0 down
+1330 invoke key_press 0x7002d 0x0 down
+1330 report 07 mods=02 2d.00.00.00.00.00
+1360 press 30
+1360 invoke key_press 0x7002d 0x0 down
+1360 report 07 mods=02 00.00.00.00.00.00
+1360 report 07 mods=02 2d.00.00.00.00.00
+1600 release 46
+1600 invoke transparent 0x0 0x0 up
+1600 invoke key_press 0x7002d 0x0 up
+1600 report 07 mods=02 00.00.00.00.00.00
+1630 release 30
+1630 invoke key_press 0x7002d 0x0 up
+1630 report 07 mods=02 00.00.00.00.00.00
+1660 release 24
+1660 invoke transparent 0x0 0x0 up
+1660 invoke key_press 0x700e1 0x0 up
+1660 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x2 0x7002c up
+1900 invoke momentary_layer 0x2 0x0 up
+1900 layer 2 off
+1900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-us-minus-p46-p30-shift-before-release-ba
+900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x2 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x2 0x0 down
+1200 layer 2 on
+1300 press 24
+1300 invoke transparent 0x0 0x0 down
+1300 invoke key_press 0x700e1 0x0 down
+1300 report 07 mods=02 00.00.00.00.00.00
+1330 press 46
+1330 invoke transparent 0x0 0x0 down
+1330 invoke key_press 0x7002d 0x0 down
+1330 report 07 mods=02 2d.00.00.00.00.00
+1360 press 30
+1360 invoke key_press 0x7002d 0x0 down
+1360 report 07 mods=02 00.00.00.00.00.00
+1360 report 07 mods=02 2d.00.00.00.00.00
+1600 release 30
+1600 invoke key_press 0x7002d 0x0 up
+1600 report 07 mods=02 00.00.00.00.00.00
+1630 release 46
+1630 invoke transparent 0x0 0x0 up
+1630 invoke key_press 0x7002d 0x0 up
+1630 report 07 mods=02 00.00.00.00.00.00
+1660 release 24
+1660 invoke transparent 0x0 0x0 up
+1660 invoke key_press 0x700e1 0x0 up
+1660 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x2 0x7002c up
+1900 invoke momentary_layer 0x2 0x0 up
+1900 layer 2 off
+1900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-us-minus-p46-p30-shift-between-release-ab
+900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x2 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x2 0x0 down
+1200 layer 2 on
+1300 press 46
+1300 invoke transparent 0x0 0x0 down
+1300 invoke key_press 0x7002d 0x0 down
+1300 report 07 mods=00 2d.00.00.00.00.00
+1330 press 24
+1330 invoke transparent 0x0 0x0 down
+1330 invoke key_press 0x700e1 0x0 down
+1330 report 07 mods=02 2d.00.00.00.00.00
+1360 press 30
+1360 invoke key_press 0x7002d 0x0 down
+1360 report 07 mods=02 00.00.00.00.00.00
+1360 report 07 mods=02 2d.00.00.00.00.00
+1600 release 46
+1600 invoke transparent 0x0 0x0 up
+1600 invoke key_press 0x7002d 0x0 up
+1600 report 07 mods=02 00.00.00.00.00.00
+1630 release 30
+1630 invoke key_press 0x7002d 0x0 up
+1630 report 07 mods=02 00.00.00.00.00.00
+1660 release 24
+1660 invoke transparent 0x0 0x0 up
+1660 invoke key_press 0x700e1 0x0 up
+1660 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x2 0x7002c up
+1900 invoke momentary_layer 0x2 0x0 up
+1900 layer 2 off
+1900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-us-minus-p46-p30-shift-between-release-ba
+900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x2 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x2 0x0 down
+1200 layer 2 on
+1300 press 46
+1300 invoke transparent 0x0 0x0 down
+1300 invoke key_press 0x7002d 0x0 down
+1300 report 07 mods=00 2d.00.00.00.00.00
+1330 press 24
+1330 invoke transparent 0x0 0x0 down
+1330 invoke key_press 0x700e1 0x0 down
+1330 report 07 mods=02 2d.00.00.00.00.00
+1360 press 30
+1360 invoke key_press 0x7002d 0x0 down
+1360 report 07 mods=02 00.00.00.00.00.00
+1360 report 07 mods=02 2d.00.00.00.00.00
+1600 release 30
+1600 invoke key_press 0x7002d 0x0 up
+1600 report 07 mods=02 00.00.00.00.00.00
+1630 release 46
+1630 invoke transparent 0x0 0x0 up
+1630 invoke key_press 0x7002d 0x0 up
+1630 report 07 mods=02 00.00.00.00.00.00
+1660 release 24
+1660 invoke transparent 0x0 0x0 up
+1660 invoke key_press 0x700e1 0x0 up
+1660 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x2 0x7002c up
+1900 invoke momentary_layer 0x2 0x0 up
+1900 layer 2 off
+1900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-us-grave-p0-p38-shift-none-release-ab
+900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x2 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x2 0x0 down
+1200 layer 2 on
+1300 press 0
+1300 invoke key_press 0x70035 0x0 down
+1300 report 07 mods=00 35.00.00.00.00.00
+1330 press 38
+1330 invoke transparent 0x0 0x0 down
+1330 invoke key_press 0x70035 0x0 down
+1330 report 07 mods=00 00.00.00.00.00.00
+1330 report 07 mods=00 35.00.00.00.00.00
+1600 release 0
+1600 invoke key_press 0x70035 0x0 up
+1600 report 07 mods=00 00.00.00.00.00.00
+1630 release 38
+1630 invoke transparent 0x0 0x0 up
+1630 invoke key_press 0x70035 0x0 up
+1630 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x2 0x7002c up
+1900 invoke momentary_layer 0x2 0x0 up
+1900 layer 2 off
+1900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-us-grave-p0-p38-shift-none-release-ba
+900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x2 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x2 0x0 down
+1200 layer 2 on
+1300 press 0
+1300 invoke key_press 0x70035 0x0 down
+1300 report 07 mods=00 35.00.00.00.00.00
+1330 press 38
+1330 invoke transparent 0x0 0x0 down
+1330 invoke key_press 0x70035 0x0 down
+1330 report 07 mods=00 00.00.00.00.00.00
+1330 report 07 mods=00 35.00.00.00.00.00
+1600 release 38
+1600 invoke transparent 0x0 0x0 up
+1600 invoke key_press 0x70035 0x0 up
+1600 report 07 mods=00 00.00.00.00.00.00
+1630 release 0
+1630 invoke key_press 0x70035 0x0 up
+1630 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x2 0x7002c up
+1900 invoke momentary_layer 0x2 0x0 up
+1900 layer 2 off
+1900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-us-grave-p0-p38-shift-before-release-ab
+900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x2 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x2 0x0 down
+1200 layer 2 on
+1300 press 24
+1300 invoke transparent 0x0 0x0 down
+1300 invoke key_press 0x700e1 0x0 down
+1300 report 07 mods=02 00.00.00.00.00.00
+1330 press 0
+1330 invoke key_press 0x70035 0x0 down
+1330 report 07 mods=02 35.00.00.00.00.00
+1360 press 38
+1360 invoke transparent 0x0 0x0 down
+1360 invoke key_press 0x70035 0x0 down
+1360 report 07 mods=02 00.00.00.00.00.00
+1360 report 07 mods=02 35.00.00.00.00.00
+1600 release 0
+1600 invoke key_press 0x70035 0x0 up
+1600 report 07 mods=02 00.00.00.00.00.00
+1630 release 38
+1630 invoke transparent 0x0 0x0 up
+1630 invoke key_press 0x70035 0x0 up
+1630 report 07 mods=02 00.00.00.00.00.00
+1660 release 24
+1660 invoke transparent 0x0 0x0 up
+1660 invoke key_press 0x700e1 0x0 up
+1660 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x2 0x7002c up
+1900 invoke momentary_layer 0x2 0x0 up
+1900 layer 2 off
+1900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-us-grave-p0-p38-shift-before-release-ba
+900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x2 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x2 0x0 down
+1200 layer 2 on
+1300 press 24
+1300 invoke transparent 0x0 0x0 down
+1300 invoke key_press 0x700e1 0x0 down
+1300 report 07 mods=02 00.00.00.00.00.00
+1330 press 0
+1330 invoke key_press 0x70035 0x0 down
+1330 report 07 mods=02 35.00.00.00.00.00
+1360 press 38
+1360 invoke transparent 0x0 0x0 down
+1360 invoke key_press 0x70035 0x0 down
+1360 report 07 mods=02 00.00.00.00.00.00
+1360 report 07 mods=02 35.00.00.00.00.00
+1600 release 38
+1600 invoke transparent 0x0 0x0 up
+1600 invoke key_press 0x70035 0x0 up
+1600 report 07 mods=02 00.00.00.00.00.00
+1630 release 0
+1630 invoke key_press 0x70035 0x0 up
+1630 report 07 mods=02 00.00.00.00.00.00
+1660 release 24
+1660 invoke transparent 0x0 0x0 up
+1660 invoke key_press 0x700e1 0x0 up
+1660 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x2 0x7002c up
+1900 invoke momentary_layer 0x2 0x0 up
+1900 layer 2 off
+1900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-us-grave-p0-p38-shift-between-release-ab
+900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x2 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x2 0x0 down
+1200 layer 2 on
+1300 press 0
+1300 invoke key_press 0x70035 0x0 down
+1300 report 07 mods=00 35.00.00.00.00.00
+1330 press 24
+1330 invoke transparent 0x0 0x0 down
+1330 invoke key_press 0x700e1 0x0 down
+1330 report 07 mods=02 35.00.00.00.00.00
+1360 press 38
+1360 invoke transparent 0x0 0x0 down
+1360 invoke key_press 0x70035 0x0 down
+1360 report 07 mods=02 00.00.00.00.00.00
+1360 report 07 mods=02 35.00.00.00.00.00
+1600 release 0
+1600 invoke key_press 0x70035 0x0 up
+1600 report 07 mods=02 00.00.00.00.00.00
+1630 release 38
+1630 invoke transparent 0x0 0x0 up
+1630 invoke key_press 0x70035 0x0 up
+1630 report 07 mods=02 00.00.00.00.00.00
+1660 release 24
+1660 invoke transparent 0x0 0x0 up
+1660 invoke key_press 0x700e1 0x0 up
+1660 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x2 0x7002c up
+1900 invoke momentary_layer 0x2 0x0 up
+1900 layer 2 off
+1900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-us-grave-p0-p38-shift-between-release-ba
+900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x2 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x2 0x0 down
+1200 layer 2 on
+1300 press 0
+1300 invoke key_press 0x70035 0x0 down
+1300 report 07 mods=00 35.00.00.00.00.00
+1330 press 24
+1330 invoke transparent 0x0 0x0 down
+1330 invoke key_press 0x700e1 0x0 down
+1330 report 07 mods=02 35.00.00.00.00.00
+1360 press 38
+1360 invoke transparent 0x0 0x0 down
+1360 invoke key_press 0x70035 0x0 down
+1360 report 07 mods=02 00.00.00.00.00.00
+1360 report 07 mods=02 35.00.00.00.00.00
+1600 release 38
+1600 invoke transparent 0x0 0x0 up
+1600 invoke key_press 0x70035 0x0 up
+1600 report 07 mods=02 00.00.00.00.00.00
+1630 release 0
+1630 invoke key_press 0x70035 0x0 up
+1630 report 07 mods=02 00.00.00.00.00.00
+1660 release 24
+1660 invoke transparent 0x0 0x0 up
+1660 invoke key_press 0x700e1 0x0 up
+1660 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x2 0x7002c up
+1900 invoke momentary_layer 0x2 0x0 up
+1900 layer 2 off
+1900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-us-grave-p38-p0-shift-none-release-ab
+900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x2 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x2 0x0 down
+1200 layer 2 on
+1300 press 38
+1300 invoke transparent 0x0 0x0 down
+1300 invoke key_press 0x70035 0x0 down
+1300 report 07 mods=00 35.00.00.00.00.00
+1330 press 0
+1330 invoke key_press 0x70035 0x0 down
+1330 report 07 mods=00 00.00.00.00.00.00
+1330 report 07 mods=00 35.00.00.00.00.00
+1600 release 38
+1600 invoke transparent 0x0 0x0 up
+1600 invoke key_press 0x70035 0x0 up
+1600 report 07 mods=00 00.00.00.00.00.00
+1630 release 0
+1630 invoke key_press 0x70035 0x0 up
+1630 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x2 0x7002c up
+1900 invoke momentary_layer 0x2 0x0 up
+1900 layer 2 off
+1900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-us-grave-p38-p0-shift-none-release-ba
+900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x2 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x2 0x0 down
+1200 layer 2 on
+1300 press 38
+1300 invoke transparent 0x0 0x0 down
+1300 invoke key_press 0x70035 0x0 down
+1300 report 07 mods=00 35.00.00.00.00.00
+1330 press 0
+1330 invoke key_press 0x70035 0x0 down
+1330 report 07 mods=00 00.00.00.00.00.00
+1330 report 07 mods=00 35.00.00.00.00.00
+1600 release 0
+1600 invoke key_press 0x70035 0x0 up
+1600 report 07 mods=00 00.00.00.00.00.00
+1630 release 38
+1630 invoke transparent 0x0 0x0 up
+1630 invoke key_press 0x70035 0x0 up
+1630 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x2 0x7002c up
+1900 invoke momentary_layer 0x2 0x0 up
+1900 layer 2 off
+1900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-us-grave-p38-p0-shift-before-release-ab
+900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x2 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x2 0x0 down
+1200 layer 2 on
+1300 press 24
+1300 invoke transparent 0x0 0x0 down
+1300 invoke key_press 0x700e1 0x0 down
+1300 report 07 mods=02 00.00.00.00.00.00
+1330 press 38
+1330 invoke transparent 0x0 0x0 down
+1330 invoke key_press 0x70035 0x0 down
+1330 report 07 mods=02 35.00.00.00.00.00
+1360 press 0
+1360 invoke key_press 0x70035 0x0 down
+1360 report 07 mods=02 00.00.00.00.00.00
+1360 report 07 mods=02 35.00.00.00.00.00
+1600 release 38
+1600 invoke transparent 0x0 0x0 up
+1600 invoke key_press 0x70035 0x0 up
+1600 report 07 mods=02 00.00.00.00.00.00
+1630 release 0
+1630 invoke key_press 0x70035 0x0 up
+1630 report 07 mods=02 00.00.00.00.00.00
+1660 release 24
+1660 invoke transparent 0x0 0x0 up
+1660 invoke key_press 0x700e1 0x0 up
+1660 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x2 0x7002c up
+1900 invoke momentary_layer 0x2 0x0 up
+1900 layer 2 off
+1900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-us-grave-p38-p0-shift-before-release-ba
+900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x2 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x2 0x0 down
+1200 layer 2 on
+1300 press 24
+1300 invoke transparent 0x0 0x0 down
+1300 invoke key_press 0x700e1 0x0 down
+1300 report 07 mods=02 00.00.00.00.00.00
+1330 press 38
+1330 invoke transparent 0x0 0x0 down
+1330 invoke key_press 0x70035 0x0 down
+1330 report 07 mods=02 35.00.00.00.00.00
+1360 press 0
+1360 invoke key_press 0x70035 0x0 down
+1360 report 07 mods=02 00.00.00.00.00.00
+1360 report 07 mods=02 35.00.00.00.00.00
+1600 release 0
+1600 invoke key_press 0x70035 0x0 up
+1600 report 07 mods=02 00.00.00.00.00.00
+1630 release 38
+1630 invoke transparent 0x0 0x0 up
+1630 invoke key_press 0x70035 0x0 up
+1630 report 07 mods=02 00.00.00.00.00.00
+1660 release 24
+1660 invoke transparent 0x0 0x0 up
+1660 invoke key_press 0x700e1 0x0 up
+1660 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x2 0x7002c up
+1900 invoke momentary_layer 0x2 0x0 up
+1900 layer 2 off
+1900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-us-grave-p38-p0-shift-between-release-ab
+900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x2 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x2 0x0 down
+1200 layer 2 on
+1300 press 38
+1300 invoke transparent 0x0 0x0 down
+1300 invoke key_press 0x70035 0x0 down
+1300 report 07 mods=00 35.00.00.00.00.00
+1330 press 24
+1330 invoke transparent 0x0 0x0 down
+1330 invoke key_press 0x700e1 0x0 down
+1330 report 07 mods=02 35.00.00.00.00.00
+1360 press 0
+1360 invoke key_press 0x70035 0x0 down
+1360 report 07 mods=02 00.00.00.00.00.00
+1360 report 07 mods=02 35.00.00.00.00.00
+1600 release 38
+1600 invoke transparent 0x0 0x0 up
+1600 invoke key_press 0x70035 0x0 up
+1600 report 07 mods=02 00.00.00.00.00.00
+1630 release 0
+1630 invoke key_press 0x70035 0x0 up
+1630 report 07 mods=02 00.00.00.00.00.00
+1660 release 24
+1660 invoke transparent 0x0 0x0 up
+1660 invoke key_press 0x700e1 0x0 up
+1660 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x2 0x7002c up
+1900 invoke momentary_layer 0x2 0x0 up
+1900 layer 2 off
+1900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-us-grave-p38-p0-shift-between-release-ba
+900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x2 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x2 0x0 down
+1200 layer 2 on
+1300 press 38
+1300 invoke transparent 0x0 0x0 down
+1300 invoke key_press 0x70035 0x0 down
+1300 report 07 mods=00 35.00.00.00.00.00
+1330 press 24
+1330 invoke transparent 0x0 0x0 down
+1330 invoke key_press 0x700e1 0x0 down
+1330 report 07 mods=02 35.00.00.00.00.00
+1360 press 0
+1360 invoke key_press 0x70035 0x0 down
+1360 report 07 mods=02 00.00.00.00.00.00
+1360 report 07 mods=02 35.00.00.00.00.00
+1600 release 0
+1600 invoke key_press 0x70035 0x0 up
+1600 report 07 mods=02 00.00.00.00.00.00
+1630 release 38
+1630 invoke transparent 0x0 0x0 up
+1630 invoke key_press 0x70035 0x0 up
+1630 report 07 mods=02 00.00.00.00.00.00
+1660 release 24
+1660 invoke transparent 0x0 0x0 up
+1660 invoke key_press 0x700e1 0x0 up
+1660 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x2 0x7002c up
+1900 invoke momentary_layer 0x2 0x0 up
+1900 layer 2 off
+1900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-jis-minus-p30-p46-shift-none-release-ab
+900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x3 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x3 0x0 down
+1200 layer 3 on
+1300 press 30
+1300 invoke jis_lower_minus 0x0 0x0 down
+1300 invoke key_press 0x7002d 0x0 down
+1300 report 07 mods=00 2d.00.00.00.00.00
+1330 press 46
+1330 invoke transparent 0x0 0x0 down
+1330 invoke jis_minus 0x0 0x0 down
+1330 invoke key_press 0x7002d 0x0 down
+1330 report 07 mods=00 00.00.00.00.00.00
+1330 report 07 mods=00 2d.00.00.00.00.00
+1600 release 30
+1600 invoke jis_lower_minus 0x0 0x0 up
+1600 invoke key_press 0x7002d 0x0 up
+1600 report 07 mods=00 00.00.00.00.00.00
+1630 release 46
+1630 invoke transparent 0x0 0x0 up
+1630 invoke jis_minus 0x0 0x0 up
+1630 invoke key_press 0x7002d 0x0 up
+1630 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x3 0x7002c up
+1900 invoke momentary_layer 0x3 0x0 up
+1900 layer 3 off
+1900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-jis-minus-p30-p46-shift-none-release-ba
+900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x3 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x3 0x0 down
+1200 layer 3 on
+1300 press 30
+1300 invoke jis_lower_minus 0x0 0x0 down
+1300 invoke key_press 0x7002d 0x0 down
+1300 report 07 mods=00 2d.00.00.00.00.00
+1330 press 46
+1330 invoke transparent 0x0 0x0 down
+1330 invoke jis_minus 0x0 0x0 down
+1330 invoke key_press 0x7002d 0x0 down
+1330 report 07 mods=00 00.00.00.00.00.00
+1330 report 07 mods=00 2d.00.00.00.00.00
+1600 release 46
+1600 invoke transparent 0x0 0x0 up
+1600 invoke jis_minus 0x0 0x0 up
+1600 invoke key_press 0x7002d 0x0 up
+1600 report 07 mods=00 00.00.00.00.00.00
+1630 release 30
+1630 invoke jis_lower_minus 0x0 0x0 up
+1630 invoke key_press 0x7002d 0x0 up
+1630 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x3 0x7002c up
+1900 invoke momentary_layer 0x3 0x0 up
+1900 layer 3 off
+1900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-jis-minus-p30-p46-shift-before-release-ab
+900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x3 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x3 0x0 down
+1200 layer 3 on
+1300 press 24
+1300 invoke transparent 0x0 0x0 down
+1300 invoke transparent 0x0 0x0 down
+1300 invoke key_press 0x700e1 0x0 down
+1300 report 07 mods=02 00.00.00.00.00.00
+1330 press 30
+1330 invoke jis_lower_minus 0x0 0x0 down
+1330 invoke key_press 0x70087 0x0 down
+1330 report 07 mods=02 87.00.00.00.00.00
+1360 press 46
+1360 invoke transparent 0x0 0x0 down
+1360 invoke jis_minus 0x0 0x0 down
+1360 invoke key_press 0x70087 0x0 down
+1360 report 07 mods=02 00.00.00.00.00.00
+1360 report 07 mods=02 87.00.00.00.00.00
+1600 release 30
+1600 invoke jis_lower_minus 0x0 0x0 up
+1600 invoke key_press 0x70087 0x0 up
+1600 report 07 mods=02 00.00.00.00.00.00
+1630 release 46
+1630 invoke transparent 0x0 0x0 up
+1630 invoke jis_minus 0x0 0x0 up
+1630 invoke key_press 0x70087 0x0 up
+1630 report 07 mods=02 00.00.00.00.00.00
+1660 release 24
+1660 invoke transparent 0x0 0x0 up
+1660 invoke transparent 0x0 0x0 up
+1660 invoke key_press 0x700e1 0x0 up
+1660 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x3 0x7002c up
+1900 invoke momentary_layer 0x3 0x0 up
+1900 layer 3 off
+1900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-jis-minus-p30-p46-shift-before-release-ba
+900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x3 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x3 0x0 down
+1200 layer 3 on
+1300 press 24
+1300 invoke transparent 0x0 0x0 down
+1300 invoke transparent 0x0 0x0 down
+1300 invoke key_press 0x700e1 0x0 down
+1300 report 07 mods=02 00.00.00.00.00.00
+1330 press 30
+1330 invoke jis_lower_minus 0x0 0x0 down
+1330 invoke key_press 0x70087 0x0 down
+1330 report 07 mods=02 87.00.00.00.00.00
+1360 press 46
+1360 invoke transparent 0x0 0x0 down
+1360 invoke jis_minus 0x0 0x0 down
+1360 invoke key_press 0x70087 0x0 down
+1360 report 07 mods=02 00.00.00.00.00.00
+1360 report 07 mods=02 87.00.00.00.00.00
+1600 release 46
+1600 invoke transparent 0x0 0x0 up
+1600 invoke jis_minus 0x0 0x0 up
+1600 invoke key_press 0x70087 0x0 up
+1600 report 07 mods=02 00.00.00.00.00.00
+1630 release 30
+1630 invoke jis_lower_minus 0x0 0x0 up
+1630 invoke key_press 0x70087 0x0 up
+1630 report 07 mods=02 00.00.00.00.00.00
+1660 release 24
+1660 invoke transparent 0x0 0x0 up
+1660 invoke transparent 0x0 0x0 up
+1660 invoke key_press 0x700e1 0x0 up
+1660 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x3 0x7002c up
+1900 invoke momentary_layer 0x3 0x0 up
+1900 layer 3 off
+1900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-jis-minus-p30-p46-shift-between-release-ab
+900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x3 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x3 0x0 down
+1200 layer 3 on
+1300 press 30
+1300 invoke jis_lower_minus 0x0 0x0 down
+1300 invoke key_press 0x7002d 0x0 down
+1300 report 07 mods=00 2d.00.00.00.00.00
+1330 press 24
+1330 invoke transparent 0x0 0x0 down
+1330 invoke transparent 0x0 0x0 down
+1330 invoke key_press 0x700e1 0x0 down
+1330 report 07 mods=02 2d.00.00.00.00.00
+1360 press 46
+1360 invoke transparent 0x0 0x0 down
+1360 invoke jis_minus 0x0 0x0 down
+1360 invoke key_press 0x70087 0x0 down
+1360 report 07 mods=02 2d.87.00.00.00.00
+1600 release 30
+1600 invoke jis_lower_minus 0x0 0x0 up
+1600 invoke key_press 0x7002d 0x0 up
+1600 report 07 mods=02 00.87.00.00.00.00
+1630 release 46
+1630 invoke transparent 0x0 0x0 up
+1630 invoke jis_minus 0x0 0x0 up
+1630 invoke key_press 0x70087 0x0 up
+1630 report 07 mods=02 00.00.00.00.00.00
+1660 release 24
+1660 invoke transparent 0x0 0x0 up
+1660 invoke transparent 0x0 0x0 up
+1660 invoke key_press 0x700e1 0x0 up
+1660 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x3 0x7002c up
+1900 invoke momentary_layer 0x3 0x0 up
+1900 layer 3 off
+1900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-jis-minus-p30-p46-shift-between-release-ba
+900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x3 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x3 0x0 down
+1200 layer 3 on
+1300 press 30
+1300 invoke jis_lower_minus 0x0 0x0 down
+1300 invoke key_press 0x7002d 0x0 down
+1300 report 07 mods=00 2d.00.00.00.00.00
+1330 press 24
+1330 invoke transparent 0x0 0x0 down
+1330 invoke transparent 0x0 0x0 down
+1330 invoke key_press 0x700e1 0x0 down
+1330 report 07 mods=02 2d.00.00.00.00.00
+1360 press 46
+1360 invoke transparent 0x0 0x0 down
+1360 invoke jis_minus 0x0 0x0 down
+1360 invoke key_press 0x70087 0x0 down
+1360 report 07 mods=02 2d.87.00.00.00.00
+1600 release 46
+1600 invoke transparent 0x0 0x0 up
+1600 invoke jis_minus 0x0 0x0 up
+1600 invoke key_press 0x70087 0x0 up
+1600 report 07 mods=02 2d.00.00.00.00.00
+1630 release 30
+1630 invoke jis_lower_minus 0x0 0x0 up
+1630 invoke key_press 0x7002d 0x0 up
+1630 report 07 mods=02 00.00.00.00.00.00
+1660 release 24
+1660 invoke transparent 0x0 0x0 up
+1660 invoke transparent 0x0 0x0 up
+1660 invoke key_press 0x700e1 0x0 up
+1660 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x3 0x7002c up
+1900 invoke momentary_layer 0x3 0x0 up
+1900 layer 3 off
+1900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-jis-minus-p46-p30-shift-none-release-ab
+900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x3 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x3 0x0 down
+1200 layer 3 on
+1300 press 46
+1300 invoke transparent 0x0 0x0 down
+1300 invoke jis_minus 0x0 0x0 down
+1300 invoke key_press 0x7002d 0x0 down
+1300 report 07 mods=00 2d.00.00.00.00.00
+1330 press 30
+1330 invoke jis_lower_minus 0x0 0x0 down
+1330 invoke key_press 0x7002d 0x0 down
+1330 report 07 mods=00 00.00.00.00.00.00
+1330 report 07 mods=00 2d.00.00.00.00.00
+1600 release 46
+1600 invoke transparent 0x0 0x0 up
+1600 invoke jis_minus 0x0 0x0 up
+1600 invoke key_press 0x7002d 0x0 up
+1600 report 07 mods=00 00.00.00.00.00.00
+1630 release 30
+1630 invoke jis_lower_minus 0x0 0x0 up
+1630 invoke key_press 0x7002d 0x0 up
+1630 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x3 0x7002c up
+1900 invoke momentary_layer 0x3 0x0 up
+1900 layer 3 off
+1900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-jis-minus-p46-p30-shift-none-release-ba
+900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x3 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x3 0x0 down
+1200 layer 3 on
+1300 press 46
+1300 invoke transparent 0x0 0x0 down
+1300 invoke jis_minus 0x0 0x0 down
+1300 invoke key_press 0x7002d 0x0 down
+1300 report 07 mods=00 2d.00.00.00.00.00
+1330 press 30
+1330 invoke jis_lower_minus 0x0 0x0 down
+1330 invoke key_press 0x7002d 0x0 down
+1330 report 07 mods=00 00.00.00.00.00.00
+1330 report 07 mods=00 2d.00.00.00.00.00
+1600 release 30
+1600 invoke jis_lower_minus 0x0 0x0 up
+1600 invoke key_press 0x7002d 0x0 up
+1600 report 07 mods=00 00.00.00.00.00.00
+1630 release 46
+1630 invoke transparent 0x0 0x0 up
+1630 invoke jis_minus 0x0 0x0 up
+1630 invoke key_press 0x7002d 0x0 up
+1630 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x3 0x7002c up
+1900 invoke momentary_layer 0x3 0x0 up
+1900 layer 3 off
+1900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-jis-minus-p46-p30-shift-before-release-ab
+900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x3 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x3 0x0 down
+1200 layer 3 on
+1300 press 24
+1300 invoke transparent 0x0 0x0 down
+1300 invoke transparent 0x0 0x0 down
+1300 invoke key_press 0x700e1 0x0 down
+1300 report 07 mods=02 00.00.00.00.00.00
+1330 press 46
+1330 invoke transparent 0x0 0x0 down
+1330 invoke jis_minus 0x0 0x0 down
+1330 invoke key_press 0x70087 0x0 down
+1330 report 07 mods=02 87.00.00.00.00.00
+1360 press 30
+1360 invoke jis_lower_minus 0x0 0x0 down
+1360 invoke key_press 0x70087 0x0 down
+1360 report 07 mods=02 00.00.00.00.00.00
+1360 report 07 mods=02 87.00.00.00.00.00
+1600 release 46
+1600 invoke transparent 0x0 0x0 up
+1600 invoke jis_minus 0x0 0x0 up
+1600 invoke key_press 0x70087 0x0 up
+1600 report 07 mods=02 00.00.00.00.00.00
+1630 release 30
+1630 invoke jis_lower_minus 0x0 0x0 up
+1630 invoke key_press 0x70087 0x0 up
+1630 report 07 mods=02 00.00.00.00.00.00
+1660 release 24
+1660 invoke transparent 0x0 0x0 up
+1660 invoke transparent 0x0 0x0 up
+1660 invoke key_press 0x700e1 0x0 up
+1660 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x3 0x7002c up
+1900 invoke momentary_layer 0x3 0x0 up
+1900 layer 3 off
+1900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-jis-minus-p46-p30-shift-before-release-ba
+900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x3 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x3 0x0 down
+1200 layer 3 on
+1300 press 24
+1300 invoke transparent 0x0 0x0 down
+1300 invoke transparent 0x0 0x0 down
+1300 invoke key_press 0x700e1 0x0 down
+1300 report 07 mods=02 00.00.00.00.00.00
+1330 press 46
+1330 invoke transparent 0x0 0x0 down
+1330 invoke jis_minus 0x0 0x0 down
+1330 invoke key_press 0x70087 0x0 down
+1330 report 07 mods=02 87.00.00.00.00.00
+1360 press 30
+1360 invoke jis_lower_minus 0x0 0x0 down
+1360 invoke key_press 0x70087 0x0 down
+1360 report 07 mods=02 00.00.00.00.00.00
+1360 report 07 mods=02 87.00.00.00.00.00
+1600 release 30
+1600 invoke jis_lower_minus 0x0 0x0 up
+1600 invoke key_press 0x70087 0x0 up
+1600 report 07 mods=02 00.00.00.00.00.00
+1630 release 46
+1630 invoke transparent 0x0 0x0 up
+1630 invoke jis_minus 0x0 0x0 up
+1630 invoke key_press 0x70087 0x0 up
+1630 report 07 mods=02 00.00.00.00.00.00
+1660 release 24
+1660 invoke transparent 0x0 0x0 up
+1660 invoke transparent 0x0 0x0 up
+1660 invoke key_press 0x700e1 0x0 up
+1660 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x3 0x7002c up
+1900 invoke momentary_layer 0x3 0x0 up
+1900 layer 3 off
+1900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-jis-minus-p46-p30-shift-between-release-ab
+900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x3 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x3 0x0 down
+1200 layer 3 on
+1300 press 46
+1300 invoke transparent 0x0 0x0 down
+1300 invoke jis_minus 0x0 0x0 down
+1300 invoke key_press 0x7002d 0x0 down
+1300 report 07 mods=00 2d.00.00.00.00.00
+1330 press 24
+1330 invoke transparent 0x0 0x0 down
+1330 invoke transparent 0x0 0x0 down
+1330 invoke key_press 0x700e1 0x0 down
+1330 report 07 mods=02 2d.00.00.00.00.00
+1360 press 30
+1360 invoke jis_lower_minus 0x0 0x0 down
+1360 invoke key_press 0x70087 0x0 down
+1360 report 07 mods=02 2d.87.00.00.00.00
+1600 release 46
+1600 invoke transparent 0x0 0x0 up
+1600 invoke jis_minus 0x0 0x0 up
+1600 invoke key_press 0x7002d 0x0 up
+1600 report 07 mods=02 00.87.00.00.00.00
+1630 release 30
+1630 invoke jis_lower_minus 0x0 0x0 up
+1630 invoke key_press 0x70087 0x0 up
+1630 report 07 mods=02 00.00.00.00.00.00
+1660 release 24
+1660 invoke transparent 0x0 0x0 up
+1660 invoke transparent 0x0 0x0 up
+1660 invoke key_press 0x700e1 0x0 up
+1660 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x3 0x7002c up
+1900 invoke momentary_layer 0x3 0x0 up
+1900 layer 3 off
+1900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-jis-minus-p46-p30-shift-between-release-ba
+900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x3 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x3 0x0 down
+1200 layer 3 on
+1300 press 46
+1300 invoke transparent 0x0 0x0 down
+1300 invoke jis_minus 0x0 0x0 down
+1300 invoke key_press 0x7002d 0x0 down
+1300 report 07 mods=00 2d.00.00.00.00.00
+1330 press 24
+1330 invoke transparent 0x0 0x0 down
+1330 invoke transparent 0x0 0x0 down
+1330 invoke key_press 0x700e1 0x0 down
+1330 report 07 mods=02 2d.00.00.00.00.00
+1360 press 30
+1360 invoke jis_lower_minus 0x0 0x0 down
+1360 invoke key_press 0x70087 0x0 down
+1360 report 07 mods=02 2d.87.00.00.00.00
+1600 release 30
+1600 invoke jis_lower_minus 0x0 0x0 up
+1600 invoke key_press 0x70087 0x0 up
+1600 report 07 mods=02 2d.00.00.00.00.00
+1630 release 46
+1630 invoke transparent 0x0 0x0 up
+1630 invoke jis_minus 0x0 0x0 up
+1630 invoke key_press 0x7002d 0x0 up
+1630 report 07 mods=02 00.00.00.00.00.00
+1660 release 24
+1660 invoke transparent 0x0 0x0 up
+1660 invoke transparent 0x0 0x0 up
+1660 invoke key_press 0x700e1 0x0 up
+1660 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x3 0x7002c up
+1900 invoke momentary_layer 0x3 0x0 up
+1900 layer 3 off
+1900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-jis-grave-p0-p38-shift-none-release-ab
+900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x3 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x3 0x0 down
+1200 layer 3 on
+1300 press 0
+1300 invoke jis_lower_grave 0x0 0x0 down
+1300 invoke key_press 0x207002f 0x0 down
+1300 report 07 mods=02 2f.00.00.00.00.00
+1330 press 38
+1330 invoke transparent 0x0 0x0 down
+1330 invoke jis_grave 0x0 0x0 down
+1330 invoke key_press 0x207002f 0x0 down
+1330 report 07 mods=02 00.00.00.00.00.00
+1330 report 07 mods=02 2f.00.00.00.00.00
+1600 release 0
+1600 invoke jis_lower_grave 0x0 0x0 up
+1600 invoke key_press 0x207002f 0x0 up
+1600 report 07 mods=00 00.00.00.00.00.00
+1630 release 38
+1630 invoke transparent 0x0 0x0 up
+1630 invoke jis_grave 0x0 0x0 up
+1630 invoke key_press 0x207002f 0x0 up
+1630 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x3 0x7002c up
+1900 invoke momentary_layer 0x3 0x0 up
+1900 layer 3 off
+1900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-jis-grave-p0-p38-shift-none-release-ba
+900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x3 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x3 0x0 down
+1200 layer 3 on
+1300 press 0
+1300 invoke jis_lower_grave 0x0 0x0 down
+1300 invoke key_press 0x207002f 0x0 down
+1300 report 07 mods=02 2f.00.00.00.00.00
+1330 press 38
+1330 invoke transparent 0x0 0x0 down
+1330 invoke jis_grave 0x0 0x0 down
+1330 invoke key_press 0x207002f 0x0 down
+1330 report 07 mods=02 00.00.00.00.00.00
+1330 report 07 mods=02 2f.00.00.00.00.00
+1600 release 38
+1600 invoke transparent 0x0 0x0 up
+1600 invoke jis_grave 0x0 0x0 up
+1600 invoke key_press 0x207002f 0x0 up
+1600 report 07 mods=00 00.00.00.00.00.00
+1630 release 0
+1630 invoke jis_lower_grave 0x0 0x0 up
+1630 invoke key_press 0x207002f 0x0 up
+1630 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x3 0x7002c up
+1900 invoke momentary_layer 0x3 0x0 up
+1900 layer 3 off
+1900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-jis-grave-p0-p38-shift-before-release-ab
+900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x3 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x3 0x0 down
+1200 layer 3 on
+1300 press 24
+1300 invoke transparent 0x0 0x0 down
+1300 invoke transparent 0x0 0x0 down
+1300 invoke key_press 0x700e1 0x0 down
+1300 report 07 mods=02 00.00.00.00.00.00
+1330 press 0
+1330 invoke jis_lower_grave 0x0 0x0 down
+1330 invoke key_press 0x7002e 0x0 down
+1330 report 07 mods=02 2e.00.00.00.00.00
+1360 press 38
+1360 invoke transparent 0x0 0x0 down
+1360 invoke jis_grave 0x0 0x0 down
+1360 invoke key_press 0x7002e 0x0 down
+1360 report 07 mods=02 00.00.00.00.00.00
+1360 report 07 mods=02 2e.00.00.00.00.00
+1600 release 0
+1600 invoke jis_lower_grave 0x0 0x0 up
+1600 invoke key_press 0x7002e 0x0 up
+1600 report 07 mods=02 00.00.00.00.00.00
+1630 release 38
+1630 invoke transparent 0x0 0x0 up
+1630 invoke jis_grave 0x0 0x0 up
+1630 invoke key_press 0x7002e 0x0 up
+1630 report 07 mods=02 00.00.00.00.00.00
+1660 release 24
+1660 invoke transparent 0x0 0x0 up
+1660 invoke transparent 0x0 0x0 up
+1660 invoke key_press 0x700e1 0x0 up
+1660 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x3 0x7002c up
+1900 invoke momentary_layer 0x3 0x0 up
+1900 layer 3 off
+1900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-jis-grave-p0-p38-shift-before-release-ba
+900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x3 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x3 0x0 down
+1200 layer 3 on
+1300 press 24
+1300 invoke transparent 0x0 0x0 down
+1300 invoke transparent 0x0 0x0 down
+1300 invoke key_press 0x700e1 0x0 down
+1300 report 07 mods=02 00.00.00.00.00.00
+1330 press 0
+1330 invoke jis_lower_grave 0x0 0x0 down
+1330 invoke key_press 0x7002e 0x0 down
+1330 report 07 mods=02 2e.00.00.00.00.00
+1360 press 38
+1360 invoke transparent 0x0 0x0 down
+1360 invoke jis_grave 0x0 0x0 down
+1360 invoke key_press 0x7002e 0x0 down
+1360 report 07 mods=02 00.00.00.00.00.00
+1360 report 07 mods=02 2e.00.00.00.00.00
+1600 release 38
+1600 invoke transparent 0x0 0x0 up
+1600 invoke jis_grave 0x0 0x0 up
+1600 invoke key_press 0x7002e 0x0 up
+1600 report 07 mods=02 00.00.00.00.00.00
+1630 release 0
+1630 invoke jis_lower_grave 0x0 0x0 up
+1630 invoke key_press 0x7002e 0x0 up
+1630 report 07 mods=02 00.00.00.00.00.00
+1660 release 24
+1660 invoke transparent 0x0 0x0 up
+1660 invoke transparent 0x0 0x0 up
+1660 invoke key_press 0x700e1 0x0 up
+1660 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x3 0x7002c up
+1900 invoke momentary_layer 0x3 0x0 up
+1900 layer 3 off
+1900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-jis-grave-p0-p38-shift-between-release-ab
+900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x3 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x3 0x0 down
+1200 layer 3 on
+1300 press 0
+1300 invoke jis_lower_grave 0x0 0x0 down
+1300 invoke key_press 0x207002f 0x0 down
+1300 report 07 mods=02 2f.00.00.00.00.00
+1330 press 24
+1330 invoke transparent 0x0 0x0 down
+1330 invoke transparent 0x0 0x0 down
+1330 invoke key_press 0x700e1 0x0 down
+1330 report 07 mods=02 2f.00.00.00.00.00
+1360 press 38
+1360 invoke transparent 0x0 0x0 down
+1360 invoke jis_grave 0x0 0x0 down
+1360 invoke key_press 0x7002e 0x0 down
+1360 report 07 mods=02 2f.2e.00.00.00.00
+1600 release 0
+1600 invoke jis_lower_grave 0x0 0x0 up
+1600 invoke key_press 0x207002f 0x0 up
+1600 report 07 mods=02 00.2e.00.00.00.00
+1630 release 38
+1630 invoke transparent 0x0 0x0 up
+1630 invoke jis_grave 0x0 0x0 up
+1630 invoke key_press 0x7002e 0x0 up
+1630 report 07 mods=02 00.00.00.00.00.00
+1660 release 24
+1660 invoke transparent 0x0 0x0 up
+1660 invoke transparent 0x0 0x0 up
+1660 invoke key_press 0x700e1 0x0 up
+1660 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x3 0x7002c up
+1900 invoke momentary_layer 0x3 0x0 up
+1900 layer 3 off
+1900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-jis-grave-p0-p38-shift-between-release-ba
+900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x3 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x3 0x0 down
+1200 layer 3 on
+1300 press 0
+1300 invoke jis_lower_grave 0x0 0x0 down
+1300 invoke key_press 0x207002f 0x0 down
+1300 report 07 mods=02 2f.00.00.00.00.00
+1330 press 24
+1330 invoke transparent 0x0 0x0 down
+1330 invoke transparent 0x0 0x0 down
+1330 invoke key_press 0x700e1 0x0 down
+1330 report 07 mods=02 2f.00.00.00.00.00
+1360 press 38
+1360 invoke transparent 0x0 0x0 down
+1360 invoke jis_grave 0x0 0x0 down
+1360 invoke key_press 0x7002e 0x0 down
+1360 report 07 mods=02 2f.2e.00.00.00.00
+1600 release 38
+1600 invoke transparent 0x0 0x0 up
+1600 invoke jis_grave 0x0 0x0 up
+1600 invoke key_press 0x7002e 0x0 up
+1600 report 07 mods=02 2f.00.00.00.00.00
+1630 release 0
+1630 invoke jis_lower_grave 0x0 0x0 up
+1630 invoke key_press 0x207002f 0x0 up
+1630 report 07 mods=02 00.00.00.00.00.00
+1660 release 24
+1660 invoke transparent 0x0 0x0 up
+1660 invoke transparent 0x0 0x0 up
+1660 invoke key_press 0x700e1 0x0 up
+1660 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x3 0x7002c up
+1900 invoke momentary_layer 0x3 0x0 up
+1900 layer 3 off
+1900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-jis-grave-p38-p0-shift-none-release-ab
+900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x3 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x3 0x0 down
+1200 layer 3 on
+1300 press 38
+1300 invoke transparent 0x0 0x0 down
+1300 invoke jis_grave 0x0 0x0 down
+1300 invoke key_press 0x207002f 0x0 down
+1300 report 07 mods=02 2f.00.00.00.00.00
+1330 press 0
+1330 invoke jis_lower_grave 0x0 0x0 down
+1330 invoke key_press 0x207002f 0x0 down
+1330 report 07 mods=02 00.00.00.00.00.00
+1330 report 07 mods=02 2f.00.00.00.00.00
+1600 release 38
+1600 invoke transparent 0x0 0x0 up
+1600 invoke jis_grave 0x0 0x0 up
+1600 invoke key_press 0x207002f 0x0 up
+1600 report 07 mods=00 00.00.00.00.00.00
+1630 release 0
+1630 invoke jis_lower_grave 0x0 0x0 up
+1630 invoke key_press 0x207002f 0x0 up
+1630 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x3 0x7002c up
+1900 invoke momentary_layer 0x3 0x0 up
+1900 layer 3 off
+1900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-jis-grave-p38-p0-shift-none-release-ba
+900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x3 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x3 0x0 down
+1200 layer 3 on
+1300 press 38
+1300 invoke transparent 0x0 0x0 down
+1300 invoke jis_grave 0x0 0x0 down
+1300 invoke key_press 0x207002f 0x0 down
+1300 report 07 mods=02 2f.00.00.00.00.00
+1330 press 0
+1330 invoke jis_lower_grave 0x0 0x0 down
+1330 invoke key_press 0x207002f 0x0 down
+1330 report 07 mods=02 00.00.00.00.00.00
+1330 report 07 mods=02 2f.00.00.00.00.00
+1600 release 0
+1600 invoke jis_lower_grave 0x0 0x0 up
+1600 invoke key_press 0x207002f 0x0 up
+1600 report 07 mods=00 00.00.00.00.00.00
+1630 release 38
+1630 invoke transparent 0x0 0x0 up
+1630 invoke jis_grave 0x0 0x0 up
+1630 invoke key_press 0x207002f 0x0 up
+1630 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x3 0x7002c up
+1900 invoke momentary_layer 0x3 0x0 up
+1900 layer 3 off
+1900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-jis-grave-p38-p0-shift-before-release-ab
+900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x3 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x3 0x0 down
+1200 layer 3 on
+1300 press 24
+1300 invoke transparent 0x0 0x0 down
+1300 invoke transparent 0x0 0x0 down
+1300 invoke key_press 0x700e1 0x0 down
+1300 report 07 mods=02 00.00.00.00.00.00
+1330 press 38
+1330 invoke transparent 0x0 0x0 down
+1330 invoke jis_grave 0x0 0x0 down
+1330 invoke key_press 0x7002e 0x0 down
+1330 report 07 mods=02 2e.00.00.00.00.00
+1360 press 0
+1360 invoke jis_lower_grave 0x0 0x0 down
+1360 invoke key_press 0x7002e 0x0 down
+1360 report 07 mods=02 00.00.00.00.00.00
+1360 report 07 mods=02 2e.00.00.00.00.00
+1600 release 38
+1600 invoke transparent 0x0 0x0 up
+1600 invoke jis_grave 0x0 0x0 up
+1600 invoke key_press 0x7002e 0x0 up
+1600 report 07 mods=02 00.00.00.00.00.00
+1630 release 0
+1630 invoke jis_lower_grave 0x0 0x0 up
+1630 invoke key_press 0x7002e 0x0 up
+1630 report 07 mods=02 00.00.00.00.00.00
+1660 release 24
+1660 invoke transparent 0x0 0x0 up
+1660 invoke transparent 0x0 0x0 up
+1660 invoke key_press 0x700e1 0x0 up
+1660 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x3 0x7002c up
+1900 invoke momentary_layer 0x3 0x0 up
+1900 layer 3 off
+1900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-jis-grave-p38-p0-shift-before-release-ba
+900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x3 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x3 0x0 down
+1200 layer 3 on
+1300 press 24
+1300 invoke transparent 0x0 0x0 down
+1300 invoke transparent 0x0 0x0 down
+1300 invoke key_press 0x700e1 0x0 down
+1300 report 07 mods=02 00.00.00.00.00.00
+1330 press 38
+1330 invoke transparent 0x0 0x0 down
+1330 invoke jis_grave 0x0 0x0 down
+1330 invoke key_press 0x7002e 0x0 down
+1330 report 07 mods=02 2e.00.00.00.00.00
+1360 press 0
+1360 invoke jis_lower_grave 0x0 0x0 down
+1360 invoke key_press 0x7002e 0x0 down
+1360 report 07 mods=02 00.00.00.00.00.00
+1360 report 07 mods=02 2e.00.00.00.00.00
+1600 release 0
+1600 invoke jis_lower_grave 0x0 0x0 up
+1600 invoke key_press 0x7002e 0x0 up
+1600 report 07 mods=02 00.00.00.00.00.00
+1630 release 38
+1630 invoke transparent 0x0 0x0 up
+1630 invoke jis_grave 0x0 0x0 up
+1630 invoke key_press 0x7002e 0x0 up
+1630 report 07 mods=02 00.00.00.00.00.00
+1660 release 24
+1660 invoke transparent 0x0 0x0 up
+1660 invoke transparent 0x0 0x0 up
+1660 invoke key_press 0x700e1 0x0 up
+1660 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x3 0x7002c up
+1900 invoke momentary_layer 0x3 0x0 up
+1900 layer 3 off
+1900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-jis-grave-p38-p0-shift-between-release-ab
+900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x3 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x3 0x0 down
+1200 layer 3 on
+1300 press 38
+1300 invoke transparent 0x0 0x0 down
+1300 invoke jis_grave 0x0 0x0 down
+1300 invoke key_press 0x207002f 0x0 down
+1300 report 07 mods=02 2f.00.00.00.00.00
+1330 press 24
+1330 invoke transparent 0x0 0x0 down
+1330 invoke transparent 0x0 0x0 down
+1330 invoke key_press 0x700e1 0x0 down
+1330 report 07 mods=02 2f.00.00.00.00.00
+1360 press 0
+1360 invoke jis_lower_grave 0x0 0x0 down
+1360 invoke key_press 0x7002e 0x0 down
+1360 report 07 mods=02 2f.2e.00.00.00.00
+1600 release 38
+1600 invoke transparent 0x0 0x0 up
+1600 invoke jis_grave 0x0 0x0 up
+1600 invoke key_press 0x207002f 0x0 up
+1600 report 07 mods=02 00.2e.00.00.00.00
+1630 release 0
+1630 invoke jis_lower_grave 0x0 0x0 up
+1630 invoke key_press 0x7002e 0x0 up
+1630 report 07 mods=02 00.00.00.00.00.00
+1660 release 24
+1660 invoke transparent 0x0 0x0 up
+1660 invoke transparent 0x0 0x0 up
+1660 invoke key_press 0x700e1 0x0 up
+1660 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x3 0x7002c up
+1900 invoke momentary_layer 0x3 0x0 up
+1900 layer 3 off
+1900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+scenario twin-jis-grave-p38-p0-shift-between-release-ba
+900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
+1000 press 41
+1000 invoke lt_spc 0x3 0x7002c down
+1200 decide 41 hold-timer
+1200 invoke momentary_layer 0x3 0x0 down
+1200 layer 3 on
+1300 press 38
+1300 invoke transparent 0x0 0x0 down
+1300 invoke jis_grave 0x0 0x0 down
+1300 invoke key_press 0x207002f 0x0 down
+1300 report 07 mods=02 2f.00.00.00.00.00
+1330 press 24
+1330 invoke transparent 0x0 0x0 down
+1330 invoke transparent 0x0 0x0 down
+1330 invoke key_press 0x700e1 0x0 down
+1330 report 07 mods=02 2f.00.00.00.00.00
+1360 press 0
+1360 invoke jis_lower_grave 0x0 0x0 down
+1360 invoke key_press 0x7002e 0x0 down
+1360 report 07 mods=02 2f.2e.00.00.00.00
+1600 release 0
+1600 invoke jis_lower_grave 0x0 0x0 up
+1600 invoke key_press 0x7002e 0x0 up
+1600 report 07 mods=02 2f.00.00.00.00.00
+1630 release 38
+1630 invoke transparent 0x0 0x0 up
+1630 invoke jis_grave 0x0 0x0 up
+1630 invoke key_press 0x207002f 0x0 up
+1630 report 07 mods=02 00.00.00.00.00.00
+1660 release 24
+1660 invoke transparent 0x0 0x0 up
+1660 invoke transparent 0x0 0x0 up
+1660 invoke key_press 0x700e1 0x0 up
+1660 report 07 mods=00 00.00.00.00.00.00
+1900 release 41
+1900 invoke lt_spc 0x3 0x7002c up
+1900 invoke momentary_layer 0x3 0x0 up
+1900 layer 3 off
+1900 state layers=2 locks=2 mods=00 explicit=00 keys=00.00.00.00.00.00
 scenario key-us-base-plain-p0
 900 state layers=0 locks=0 mods=00 explicit=00 keys=00.00.00.00.00.00
 1350 press 0
@@ -13775,11 +15447,11 @@ scenario key-jis-lower-plain-p0
 1200 invoke momentary_layer 0x3 0x0 down
 1200 layer 3 on
 1350 press 0
-1350 invoke jis_grave 0x0 0x0 down
+1350 invoke jis_lower_grave 0x0 0x0 down
 1350 invoke key_press 0x207002f 0x0 down
 1350 report 07 mods=02 2f.00.00.00.00.00
 1400 release 0
-1400 invoke jis_grave 0x0 0x0 up
+1400 invoke jis_lower_grave 0x0 0x0 up
 1400 invoke key_press 0x207002f 0x0 up
 1400 report 07 mods=00 00.00.00.00.00.00
 1500 release 41
@@ -13813,11 +15485,11 @@ scenario key-jis-lower-plain-p2
 1200 invoke momentary_layer 0x3 0x0 down
 1200 layer 3 on
 1350 press 2
-1350 invoke jis_n2 0x0 0x0 down
+1350 invoke jis_lower_n2 0x0 0x0 down
 1350 invoke key_press 0x7001f 0x0 down
 1350 report 07 mods=00 1f.00.00.00.00.00
 1400 release 2
-1400 invoke jis_n2 0x0 0x0 up
+1400 invoke jis_lower_n2 0x0 0x0 up
 1400 invoke key_press 0x7001f 0x0 up
 1400 report 07 mods=00 00.00.00.00.00.00
 1500 release 41
@@ -13887,11 +15559,11 @@ scenario key-jis-lower-plain-p6
 1200 invoke momentary_layer 0x3 0x0 down
 1200 layer 3 on
 1350 press 6
-1350 invoke jis_n6 0x0 0x0 down
+1350 invoke jis_lower_n6 0x0 0x0 down
 1350 invoke key_press 0x70023 0x0 down
 1350 report 07 mods=00 23.00.00.00.00.00
 1400 release 6
-1400 invoke jis_n6 0x0 0x0 up
+1400 invoke jis_lower_n6 0x0 0x0 up
 1400 invoke key_press 0x70023 0x0 up
 1400 report 07 mods=00 00.00.00.00.00.00
 1500 release 41
@@ -13907,11 +15579,11 @@ scenario key-jis-lower-plain-p7
 1200 invoke momentary_layer 0x3 0x0 down
 1200 layer 3 on
 1350 press 7
-1350 invoke jis_n7 0x0 0x0 down
+1350 invoke jis_lower_n7 0x0 0x0 down
 1350 invoke key_press 0x70024 0x0 down
 1350 report 07 mods=00 24.00.00.00.00.00
 1400 release 7
-1400 invoke jis_n7 0x0 0x0 up
+1400 invoke jis_lower_n7 0x0 0x0 up
 1400 invoke key_press 0x70024 0x0 up
 1400 report 07 mods=00 00.00.00.00.00.00
 1500 release 41
@@ -13927,11 +15599,11 @@ scenario key-jis-lower-plain-p8
 1200 invoke momentary_layer 0x3 0x0 down
 1200 layer 3 on
 1350 press 8
-1350 invoke jis_n8 0x0 0x0 down
+1350 invoke jis_lower_n8 0x0 0x0 down
 1350 invoke key_press 0x70025 0x0 down
 1350 report 07 mods=00 25.00.00.00.00.00
 1400 release 8
-1400 invoke jis_n8 0x0 0x0 up
+1400 invoke jis_lower_n8 0x0 0x0 up
 1400 invoke key_press 0x70025 0x0 up
 1400 report 07 mods=00 00.00.00.00.00.00
 1500 release 41
@@ -13947,11 +15619,11 @@ scenario key-jis-lower-plain-p9
 1200 invoke momentary_layer 0x3 0x0 down
 1200 layer 3 on
 1350 press 9
-1350 invoke jis_n9 0x0 0x0 down
+1350 invoke jis_lower_n9 0x0 0x0 down
 1350 invoke key_press 0x70026 0x0 down
 1350 report 07 mods=00 26.00.00.00.00.00
 1400 release 9
-1400 invoke jis_n9 0x0 0x0 up
+1400 invoke jis_lower_n9 0x0 0x0 up
 1400 invoke key_press 0x70026 0x0 up
 1400 report 07 mods=00 00.00.00.00.00.00
 1500 release 41
@@ -13967,11 +15639,11 @@ scenario key-jis-lower-plain-p10
 1200 invoke momentary_layer 0x3 0x0 down
 1200 layer 3 on
 1350 press 10
-1350 invoke jis_n0 0x0 0x0 down
+1350 invoke jis_lower_n0 0x0 0x0 down
 1350 invoke key_press 0x70027 0x0 down
 1350 report 07 mods=00 27.00.00.00.00.00
 1400 release 10
-1400 invoke jis_n0 0x0 0x0 up
+1400 invoke jis_lower_n0 0x0 0x0 up
 1400 invoke key_press 0x70027 0x0 up
 1400 report 07 mods=00 00.00.00.00.00.00
 1500 release 41
@@ -14045,11 +15717,11 @@ scenario key-jis-lower-plain-p14
 1200 invoke momentary_layer 0x3 0x0 down
 1200 layer 3 on
 1350 press 14
-1350 invoke jis_at 0x0 0x0 down
+1350 invoke jis_lower_at 0x0 0x0 down
 1350 invoke key_press 0x7002f 0x0 down
 1350 report 07 mods=00 2f.00.00.00.00.00
 1400 release 14
-1400 invoke jis_at 0x0 0x0 up
+1400 invoke jis_lower_at 0x0 0x0 up
 1400 invoke key_press 0x7002f 0x0 up
 1400 report 07 mods=00 00.00.00.00.00.00
 1500 release 41
@@ -14119,11 +15791,11 @@ scenario key-jis-lower-plain-p18
 1200 invoke momentary_layer 0x3 0x0 down
 1200 layer 3 on
 1350 press 18
-1350 invoke jis_caret 0x0 0x0 down
+1350 invoke jis_lower_caret 0x0 0x0 down
 1350 invoke key_press 0x7002e 0x0 down
 1350 report 07 mods=00 2e.00.00.00.00.00
 1400 release 18
-1400 invoke jis_caret 0x0 0x0 up
+1400 invoke jis_lower_caret 0x0 0x0 up
 1400 invoke key_press 0x7002e 0x0 up
 1400 report 07 mods=00 00.00.00.00.00.00
 1500 release 41
@@ -14345,11 +16017,11 @@ scenario key-jis-lower-plain-p30
 1200 invoke momentary_layer 0x3 0x0 down
 1200 layer 3 on
 1350 press 30
-1350 invoke jis_minus 0x0 0x0 down
+1350 invoke jis_lower_minus 0x0 0x0 down
 1350 invoke key_press 0x7002d 0x0 down
 1350 report 07 mods=00 2d.00.00.00.00.00
 1400 release 30
-1400 invoke jis_minus 0x0 0x0 up
+1400 invoke jis_lower_minus 0x0 0x0 up
 1400 invoke key_press 0x7002d 0x0 up
 1400 report 07 mods=00 00.00.00.00.00.00
 1500 release 41
@@ -14365,11 +16037,11 @@ scenario key-jis-lower-plain-p31
 1200 invoke momentary_layer 0x3 0x0 down
 1200 layer 3 on
 1350 press 31
-1350 invoke jis_equal 0x0 0x0 down
+1350 invoke jis_lower_equal 0x0 0x0 down
 1350 invoke key_press 0x207002d 0x0 down
 1350 report 07 mods=02 2d.00.00.00.00.00
 1400 release 31
-1400 invoke jis_equal 0x0 0x0 up
+1400 invoke jis_lower_equal 0x0 0x0 up
 1400 invoke key_press 0x207002d 0x0 up
 1400 report 07 mods=00 00.00.00.00.00.00
 1500 release 41
@@ -14707,11 +16379,11 @@ scenario key-jis-lower-shift-p0
 1300 invoke key_press 0x700e1 0x0 down
 1300 report 07 mods=02 00.00.00.00.00.00
 1350 press 0
-1350 invoke jis_grave 0x0 0x0 down
+1350 invoke jis_lower_grave 0x0 0x0 down
 1350 invoke key_press 0x7002e 0x0 down
 1350 report 07 mods=02 2e.00.00.00.00.00
 1400 release 0
-1400 invoke jis_grave 0x0 0x0 up
+1400 invoke jis_lower_grave 0x0 0x0 up
 1400 invoke key_press 0x7002e 0x0 up
 1400 report 07 mods=02 00.00.00.00.00.00
 1450 release 24
@@ -14765,13 +16437,13 @@ scenario key-jis-lower-shift-p2
 1300 invoke key_press 0x700e1 0x0 down
 1300 report 07 mods=02 00.00.00.00.00.00
 1350 press 2
-1350 invoke jis_n2 0x0 0x0 down
+1350 invoke jis_lower_n2 0x0 0x0 down
 1350 invoke unshifted_tap 0x7002f 0x0 down
 1350 report 07 mods=00 2f.00.00.00.00.00
 1350 report 07 mods=00 00.00.00.00.00.00
 1350 report 07 mods=02 00.00.00.00.00.00
 1400 release 2
-1400 invoke jis_n2 0x0 0x0 up
+1400 invoke jis_lower_n2 0x0 0x0 up
 1400 invoke unshifted_tap 0x7002f 0x0 up
 1450 release 24
 1450 invoke transparent 0x0 0x0 up
@@ -14880,13 +16552,13 @@ scenario key-jis-lower-shift-p6
 1300 invoke key_press 0x700e1 0x0 down
 1300 report 07 mods=02 00.00.00.00.00.00
 1350 press 6
-1350 invoke jis_n6 0x0 0x0 down
+1350 invoke jis_lower_n6 0x0 0x0 down
 1350 invoke unshifted_tap 0x7002e 0x0 down
 1350 report 07 mods=00 2e.00.00.00.00.00
 1350 report 07 mods=00 00.00.00.00.00.00
 1350 report 07 mods=02 00.00.00.00.00.00
 1400 release 6
-1400 invoke jis_n6 0x0 0x0 up
+1400 invoke jis_lower_n6 0x0 0x0 up
 1400 invoke unshifted_tap 0x7002e 0x0 up
 1450 release 24
 1450 invoke transparent 0x0 0x0 up
@@ -14911,11 +16583,11 @@ scenario key-jis-lower-shift-p7
 1300 invoke key_press 0x700e1 0x0 down
 1300 report 07 mods=02 00.00.00.00.00.00
 1350 press 7
-1350 invoke jis_n7 0x0 0x0 down
+1350 invoke jis_lower_n7 0x0 0x0 down
 1350 invoke key_press 0x70023 0x0 down
 1350 report 07 mods=02 23.00.00.00.00.00
 1400 release 7
-1400 invoke jis_n7 0x0 0x0 up
+1400 invoke jis_lower_n7 0x0 0x0 up
 1400 invoke key_press 0x70023 0x0 up
 1400 report 07 mods=02 00.00.00.00.00.00
 1450 release 24
@@ -14941,11 +16613,11 @@ scenario key-jis-lower-shift-p8
 1300 invoke key_press 0x700e1 0x0 down
 1300 report 07 mods=02 00.00.00.00.00.00
 1350 press 8
-1350 invoke jis_n8 0x0 0x0 down
+1350 invoke jis_lower_n8 0x0 0x0 down
 1350 invoke key_press 0x70034 0x0 down
 1350 report 07 mods=02 34.00.00.00.00.00
 1400 release 8
-1400 invoke jis_n8 0x0 0x0 up
+1400 invoke jis_lower_n8 0x0 0x0 up
 1400 invoke key_press 0x70034 0x0 up
 1400 report 07 mods=02 00.00.00.00.00.00
 1450 release 24
@@ -14971,11 +16643,11 @@ scenario key-jis-lower-shift-p9
 1300 invoke key_press 0x700e1 0x0 down
 1300 report 07 mods=02 00.00.00.00.00.00
 1350 press 9
-1350 invoke jis_n9 0x0 0x0 down
+1350 invoke jis_lower_n9 0x0 0x0 down
 1350 invoke key_press 0x70025 0x0 down
 1350 report 07 mods=02 25.00.00.00.00.00
 1400 release 9
-1400 invoke jis_n9 0x0 0x0 up
+1400 invoke jis_lower_n9 0x0 0x0 up
 1400 invoke key_press 0x70025 0x0 up
 1400 report 07 mods=02 00.00.00.00.00.00
 1450 release 24
@@ -15001,11 +16673,11 @@ scenario key-jis-lower-shift-p10
 1300 invoke key_press 0x700e1 0x0 down
 1300 report 07 mods=02 00.00.00.00.00.00
 1350 press 10
-1350 invoke jis_n0 0x0 0x0 down
+1350 invoke jis_lower_n0 0x0 0x0 down
 1350 invoke key_press 0x70026 0x0 down
 1350 report 07 mods=02 26.00.00.00.00.00
 1400 release 10
-1400 invoke jis_n0 0x0 0x0 up
+1400 invoke jis_lower_n0 0x0 0x0 up
 1400 invoke key_press 0x70026 0x0 up
 1400 report 07 mods=02 00.00.00.00.00.00
 1450 release 24
@@ -15119,13 +16791,13 @@ scenario key-jis-lower-shift-p14
 1300 invoke key_press 0x700e1 0x0 down
 1300 report 07 mods=02 00.00.00.00.00.00
 1350 press 14
-1350 invoke jis_at 0x0 0x0 down
+1350 invoke jis_lower_at 0x0 0x0 down
 1350 invoke unshifted_tap 0x7002f 0x0 down
 1350 report 07 mods=00 2f.00.00.00.00.00
 1350 report 07 mods=00 00.00.00.00.00.00
 1350 report 07 mods=02 00.00.00.00.00.00
 1400 release 14
-1400 invoke jis_at 0x0 0x0 up
+1400 invoke jis_lower_at 0x0 0x0 up
 1400 invoke unshifted_tap 0x7002f 0x0 up
 1450 release 24
 1450 invoke transparent 0x0 0x0 up
@@ -15234,13 +16906,13 @@ scenario key-jis-lower-shift-p18
 1300 invoke key_press 0x700e1 0x0 down
 1300 report 07 mods=02 00.00.00.00.00.00
 1350 press 18
-1350 invoke jis_caret 0x0 0x0 down
+1350 invoke jis_lower_caret 0x0 0x0 down
 1350 invoke unshifted_tap 0x7002e 0x0 down
 1350 report 07 mods=00 2e.00.00.00.00.00
 1350 report 07 mods=00 00.00.00.00.00.00
 1350 report 07 mods=02 00.00.00.00.00.00
 1400 release 18
-1400 invoke jis_caret 0x0 0x0 up
+1400 invoke jis_lower_caret 0x0 0x0 up
 1400 invoke unshifted_tap 0x7002e 0x0 up
 1450 release 24
 1450 invoke transparent 0x0 0x0 up
@@ -15549,11 +17221,11 @@ scenario key-jis-lower-shift-p30
 1300 invoke key_press 0x700e1 0x0 down
 1300 report 07 mods=02 00.00.00.00.00.00
 1350 press 30
-1350 invoke jis_minus 0x0 0x0 down
+1350 invoke jis_lower_minus 0x0 0x0 down
 1350 invoke key_press 0x70087 0x0 down
 1350 report 07 mods=02 87.00.00.00.00.00
 1400 release 30
-1400 invoke jis_minus 0x0 0x0 up
+1400 invoke jis_lower_minus 0x0 0x0 up
 1400 invoke key_press 0x70087 0x0 up
 1400 report 07 mods=02 00.00.00.00.00.00
 1450 release 24
@@ -15579,11 +17251,11 @@ scenario key-jis-lower-shift-p31
 1300 invoke key_press 0x700e1 0x0 down
 1300 report 07 mods=02 00.00.00.00.00.00
 1350 press 31
-1350 invoke jis_equal 0x0 0x0 down
+1350 invoke jis_lower_equal 0x0 0x0 down
 1350 invoke key_press 0x70033 0x0 down
 1350 report 07 mods=02 33.00.00.00.00.00
 1400 release 31
-1400 invoke jis_equal 0x0 0x0 up
+1400 invoke jis_lower_equal 0x0 0x0 up
 1400 invoke key_press 0x70033 0x0 up
 1400 report 07 mods=02 00.00.00.00.00.00
 1450 release 24

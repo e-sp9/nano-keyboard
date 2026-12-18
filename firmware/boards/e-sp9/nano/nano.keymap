@@ -35,30 +35,6 @@
             #binding-cells = <1>;
         };
 
-        jis_at: jis_at {
-            compatible = "zmk,behavior-mod-morph";
-            #binding-cells = <0>;
-            bindings = <&kp LBKT>, <&unshifted_tap LBKT>;
-            mods = <(MOD_LSFT|MOD_RSFT)>;
-            keep-mods = <(MOD_LSFT|MOD_RSFT)>;
-        };
-
-        jis_caret: jis_caret {
-            compatible = "zmk,behavior-mod-morph";
-            #binding-cells = <0>;
-            bindings = <&kp EQUAL>, <&unshifted_tap EQUAL>;
-            mods = <(MOD_LSFT|MOD_RSFT)>;
-            keep-mods = <(MOD_LSFT|MOD_RSFT)>;
-        };
-
-        jis_equal: jis_equal {
-            compatible = "zmk,behavior-mod-morph";
-            #binding-cells = <0>;
-            bindings = <&kp LS(MINUS)>, <&kp SEMI>;
-            mods = <(MOD_LSFT|MOD_RSFT)>;
-            keep-mods = <(MOD_LSFT|MOD_RSFT)>;
-        };
-
         jis_grave: jis_grave {
             compatible = "zmk,behavior-mod-morph";
             #binding-cells = <0>;
@@ -67,7 +43,39 @@
             keep-mods = <(MOD_LSFT|MOD_RSFT)>;
         };
 
-        jis_minus: jis_minus {
+        jis_lower_at: jis_lower_at {
+            compatible = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings = <&kp LBKT>, <&unshifted_tap LBKT>;
+            mods = <(MOD_LSFT|MOD_RSFT)>;
+            keep-mods = <(MOD_LSFT|MOD_RSFT)>;
+        };
+
+        jis_lower_caret: jis_lower_caret {
+            compatible = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings = <&kp EQUAL>, <&unshifted_tap EQUAL>;
+            mods = <(MOD_LSFT|MOD_RSFT)>;
+            keep-mods = <(MOD_LSFT|MOD_RSFT)>;
+        };
+
+        jis_lower_equal: jis_lower_equal {
+            compatible = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings = <&kp LS(MINUS)>, <&kp SEMI>;
+            mods = <(MOD_LSFT|MOD_RSFT)>;
+            keep-mods = <(MOD_LSFT|MOD_RSFT)>;
+        };
+
+        jis_lower_grave: jis_lower_grave {
+            compatible = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings = <&kp LS(LBKT)>, <&kp EQUAL>;
+            mods = <(MOD_LSFT|MOD_RSFT)>;
+            keep-mods = <(MOD_LSFT|MOD_RSFT)>;
+        };
+
+        jis_lower_minus: jis_lower_minus {
             compatible = "zmk,behavior-mod-morph";
             #binding-cells = <0>;
             bindings = <&kp MINUS>, <&kp INT1>;
@@ -75,7 +83,7 @@
             keep-mods = <(MOD_LSFT|MOD_RSFT)>;
         };
 
-        jis_n0: jis_n0 {
+        jis_lower_n0: jis_lower_n0 {
             compatible = "zmk,behavior-mod-morph";
             #binding-cells = <0>;
             bindings = <&kp N0>, <&kp N9>;
@@ -83,7 +91,7 @@
             keep-mods = <(MOD_LSFT|MOD_RSFT)>;
         };
 
-        jis_n2: jis_n2 {
+        jis_lower_n2: jis_lower_n2 {
             compatible = "zmk,behavior-mod-morph";
             #binding-cells = <0>;
             bindings = <&kp N2>, <&unshifted_tap LBKT>;
@@ -91,7 +99,7 @@
             keep-mods = <(MOD_LSFT|MOD_RSFT)>;
         };
 
-        jis_n6: jis_n6 {
+        jis_lower_n6: jis_lower_n6 {
             compatible = "zmk,behavior-mod-morph";
             #binding-cells = <0>;
             bindings = <&kp N6>, <&unshifted_tap EQUAL>;
@@ -99,7 +107,7 @@
             keep-mods = <(MOD_LSFT|MOD_RSFT)>;
         };
 
-        jis_n7: jis_n7 {
+        jis_lower_n7: jis_lower_n7 {
             compatible = "zmk,behavior-mod-morph";
             #binding-cells = <0>;
             bindings = <&kp N7>, <&kp N6>;
@@ -107,7 +115,7 @@
             keep-mods = <(MOD_LSFT|MOD_RSFT)>;
         };
 
-        jis_n8: jis_n8 {
+        jis_lower_n8: jis_lower_n8 {
             compatible = "zmk,behavior-mod-morph";
             #binding-cells = <0>;
             bindings = <&kp N8>, <&kp SQT>;
@@ -115,10 +123,18 @@
             keep-mods = <(MOD_LSFT|MOD_RSFT)>;
         };
 
-        jis_n9: jis_n9 {
+        jis_lower_n9: jis_lower_n9 {
             compatible = "zmk,behavior-mod-morph";
             #binding-cells = <0>;
             bindings = <&kp N9>, <&kp N8>;
+            mods = <(MOD_LSFT|MOD_RSFT)>;
+            keep-mods = <(MOD_LSFT|MOD_RSFT)>;
+        };
+
+        jis_minus: jis_minus {
+            compatible = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings = <&kp MINUS>, <&kp INT1>;
             mods = <(MOD_LSFT|MOD_RSFT)>;
             keep-mods = <(MOD_LSFT|MOD_RSFT)>;
         };
@@ -208,10 +224,10 @@
         jis_lower {
             display-name = "JIS_LOWER";
             bindings = <
-                &jis_grave &kp N1       &jis_n2      &kp N3       &kp N4              &kp N5         &jis_n6    &jis_n7    &jis_n8     &jis_n9         &jis_n0    &kp DEL
-                &trans     &kp EXCL     &jis_at      &kp HASH     &kp DOLLAR          &kp PRCNT      &jis_caret &kp LS(N6) &kp LS(SQT) &kp LS(N8)      &kp LS(N9) &trans
-                &trans     &kp LS(INT1) &kp LS(SEMI) &kp LS(RBKT) &kp LS(NON_US_HASH) &kp LS(INT3)   &jis_minus &jis_equal &kp RBKT    &kp NON_US_HASH &kp INT3   &trans
-                &trans     &trans       &trans       &trans       &trans              &trans         &trans     &trans     &trans      &trans          &trans     &trans
+                &jis_lower_grave &kp N1       &jis_lower_n2 &kp N3       &kp N4              &kp N5         &jis_lower_n6    &jis_lower_n7    &jis_lower_n8 &jis_lower_n9   &jis_lower_n0 &kp DEL
+                &trans           &kp EXCL     &jis_lower_at &kp HASH     &kp DOLLAR          &kp PRCNT      &jis_lower_caret &kp LS(N6)       &kp LS(SQT)   &kp LS(N8)      &kp LS(N9)    &trans
+                &trans           &kp LS(INT1) &kp LS(SEMI)  &kp LS(RBKT) &kp LS(NON_US_HASH) &kp LS(INT3)   &jis_lower_minus &jis_lower_equal &kp RBKT      &kp NON_US_HASH &kp INT3      &trans
+                &trans           &trans       &trans        &trans       &trans              &trans         &trans           &trans           &trans        &trans          &trans        &trans
             >;
         };
 

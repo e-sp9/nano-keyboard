@@ -10,4 +10,4 @@ nano | 1974 | 3 | 3 | MIT | LICENSE | no
 zephyr | 271443 | 183 | 646 | Apache-2.0 BSD-3-Clause CC0-1.0 | LICENSE HEADERS.txt | no
 zephyr-sdk-gcc | 724 | 1 | 5 | - | COPYING COPYING.LIB COPYING.RUNTIME COPYING3 COPYING3.LIB HEADERS.txt | no
 zephyr-sdk-picolibc | 8105 | 1 | 41 | BSD-2-Clause-FreeBSD BSD-3-Clause | COPYING.GPL2 COPYING.NEWLIB COPYING.picolibc HEADERS.txt | no
-zmk | 54564 | 46 | 100 | MIT | LICENSE HEADERS.txt | no
+zmk | 54782 | 46 | 100 | MIT | LICENSE HEADERS.txt | no

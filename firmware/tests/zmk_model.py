@@ -21,7 +21,9 @@ parts the keymap uses on the left half (the central):
   conditional_layer.c    then-layer is on while all if-layers are on
   behavior_toggle_layer.c, behavior_momentary_layer.c, behavior_key_press.c
   behavior_mod_morph.c   with a mods bit held, the second binding, and the
-                         mods less keep-mods masked until the release
+                         mods less keep-mods masked until the release; one
+                         pressed binding per instance, so a second press of
+                         the same instance is refused with an error
   hid.c, hid_listener.c  explicit modifier counts, the implicit modifiers of
                          the last key, the global mask, HKRO with 6 keys; a
                          report goes to the host exactly where hid_listener.c
@@ -351,6 +353,7 @@ class Board:
         self.last_tapped = (INT32_MIN, INT32_MIN)  # position, timestamp
         # behavior_mod_morph.c
         self.morph_pressed = {}
+        self.errors = []  # LOG_ERR, which keysim writes to the trace
         # combo.c
         self._combo_init()
 
@@ -429,6 +432,12 @@ class Board:
     def _cancel(self, name):
         self.timers.pop(name, None)
         return 0
+
+    def _log_err(self, text, err):
+        """LOG_ERR: keysim writes it to the trace, and the scenario fails."""
+        self.errors.append(text)
+        self.trace.append(f"{self.now} error {text}")
+        return err
 
     # --- event_manager.c -------------------------------------------------------
 
@@ -729,7 +738,7 @@ class Board:
         )
         if pressed:
             if label in self.morph_pressed:
-                return -95
+                return self._log_err("Can't press the same mod-morph twice", -95)
             if self.explicit & mods:
                 self.masked_set(masked)
                 self.morph_pressed[label] = morph
@@ -739,7 +748,7 @@ class Board:
                 self.morph_pressed[label], position, source, timestamp, True
             )
         if label not in self.morph_pressed:
-            return -95
+            return self._log_err("Mod-morph already released", -95)
         binding = self.morph_pressed.pop(label)
         err = self.invoke(binding, position, source, timestamp, False)
         self.masked_clear()

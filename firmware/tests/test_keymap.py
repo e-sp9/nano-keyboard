@@ -18,6 +18,12 @@ MODS = {
     "&kp LALT", "&kp RALT",
 }  # fmt: skip
 FLAT, MORPHS = g.bindings()
+# The table as shipped: both corner keys empty. This is the reference the
+# generator's MACROS table is compared with, so the checks hold for any table
+# the owner writes there (firmware/README.md, マクロ枠).
+EMPTY = {"binding": "&none", "label": "", "dts": ""}
+SHIPPED_MACROS = {"MACRO1": EMPTY, "MACRO2": EMPTY}
+SLOTS = {"MACRO1": 36, "MACRO2": 47}  # row 3, columns 0 and 11
 
 
 def effective(layer, flat=FLAT):
@@ -62,7 +68,8 @@ MY_MACRO = (
     "};"
 )
 TABLES = {
-    "shipped": None,
+    "current": None,
+    "shipped": lambda: SHIPPED_MACROS,
     "readme": readme_macros,
     "zmk-macro": lambda: {
         "MACRO1": readme_macros()["MACRO1"],
@@ -73,12 +80,19 @@ TABLES = {
 
 @pytest.fixture(scope="module", params=list(TABLES))
 def generated(request, tmp_path_factory):
-    """The generator with the shipped MACROS table, the README's example, and
-    a ZMK macro: every check below holds for any table."""
+    """The generator with its MACROS table as it is now, the shipped table,
+    the README's example, and a ZMK macro: every check below holds for any
+    table."""
     make = TABLES[request.param]
     if make is None:
         return g
     return load_with(make(), tmp_path_factory.mktemp(request.param))
+
+
+@pytest.fixture(scope="module")
+def shipped(tmp_path_factory):
+    """The generator with the shipped table, whatever MACROS says now."""
+    return load_with(SHIPPED_MACROS, tmp_path_factory.mktemp("shipped-reference"))
 
 
 def test_generated_files_are_current():
@@ -140,11 +154,18 @@ def test_base_keeps_independent_modifiers(generated, layer):
     assert [c[2] for c in generated.COMBOS] == ["&kp LANG2", "&kp LANG1"]
 
 
-def test_shipped_macro_slots_are_none():
-    """As shipped, both ends send nothing until the owner picks a shortcut."""
-    for token in ("MACRO1", "MACRO2"):
-        assert g.MACROS[token] == {"binding": "&none", "label": "", "dts": ""}
-    assert FLAT["US_BASE"][36] == FLAT["US_BASE"][47] == "&none"
+def test_macro_slots_hold_the_table(generated, shipped):
+    """The corner keys are what the table says, and the reference table is
+    empty at both ends. firmware/dist/SHA256SUMS and record/nano_left.dts
+    pin what this commit ships (tests/test_images.py)."""
+    assert shipped.MACROS == SHIPPED_MACROS
+    for token, pos in SLOTS.items():
+        assert generated.position(token) == pos
+        assert (
+            generated.bindings()[0]["US_BASE"][pos]
+            == generated.MACROS[token]["binding"]
+        )
+        assert shipped.bindings()[0]["US_BASE"][pos] == "&none"
 
 
 @pytest.mark.parametrize("mode", ("US", "JIS"))
@@ -196,26 +217,32 @@ def test_jis_layers_follow_the_us_layers(generated):
             elif b != a and b != "&trans":
                 # only character keys change, to a JIS key or a mod-morph
                 assert a.startswith("&kp ") and g.us_chars(a.split()[1]), (jis, i, a, b)
+    # one mod-morph per key: JIS_BASE's four, and JIS_LOWER's own, ` and - too
     assert set(morphs) == set(MORPHS) == {
-        f"jis_{c}" for c in ("semi", "sqt", "minus", "grave", "n2", "n6", "n7", "n8", "n9", "n0",
-                             "at", "caret", "equal")
+        *(f"jis_{c}" for c in ("semi", "sqt", "minus", "grave")),
+        *(f"jis_lower_{c}" for c in ("grave", "n2", "n6", "n7", "n8", "n9", "n0", "at", "caret",
+                                     "minus", "equal")),
     }  # fmt: skip
+    used = [b[1:] for name in generated.LAYERS for b in flat[name] if b[1:] in morphs]
+    assert sorted(used) == sorted(morphs)
 
 
-def test_macro_table_is_the_one_place_to_change(generated):
-    """A table changes the two ends of US_BASE and nothing else; a ZMK macro's
-    devicetree goes into the behaviors node; the figure shows the labels."""
+def test_macro_table_is_the_one_place_to_change(generated, shipped):
+    """Against the shipped table, a table changes the two ends of US_BASE where
+    its binding differs and nothing else; a ZMK macro's devicetree goes into
+    the behaviors node; the figure shows the labels."""
     flat, _ = generated.bindings()
+    reference, _ = shipped.bindings()
+    expected = [
+        pos
+        for token, pos in SLOTS.items()
+        if generated.MACROS[token]["binding"] != SHIPPED_MACROS[token]["binding"]
+    ]
     for layer in g.LAYERS:
         changed = [
             i
-            for i, (a, b) in enumerate(zip(FLAT[layer], flat[layer], strict=True))
+            for i, (a, b) in enumerate(zip(reference[layer], flat[layer], strict=True))
             if a != b
-        ]
-        expected = [
-            pos
-            for pos, token in ((36, "MACRO1"), (47, "MACRO2"))
-            if generated.MACROS[token]["binding"] != "&none"
         ]
         assert changed == (expected if layer == "US_BASE" else []), layer
     text = generated.keymap()
@@ -305,11 +332,25 @@ def test_documents_state_what_the_firmware_does():
     flashing = (ROOT / "firmware" / "FLASHING.md").read_text()
     for text in (figure.text, readme):
         assert f"{g.COMBO_TIMEOUT_MS} ms 未満" in text
+        assert "1 つ目を離す前に" in text
         assert "0.15 秒未満（150 ms 未満）" in text
         assert not re.search(r"\d+ ms 以内|0\.15 秒以内", text)
         assert "何も入力しない" in text
+    # a hold types nothing when the Space before it was pressed 150 ms or more
+    # earlier; pressed again sooner, quick-tap makes it Space however long it
+    # is held; released at exactly the term it can go either way
+    for text in (figure.text, readme, flashing):
+        assert "前の押下から 150 ms 以上" in text
+        assert "0.2 秒を超えて押し続けても" in text
+        assert not re.search(r"0\.2 秒以上押", text)
+    for text in (figure.text, readme):
+        assert "ちょうど 0.2 秒で離したときは" in text
+    assert "ちょうど 0.2 秒で離したときは" in flashing
     assert "| 長押しをやめる |" in flashing
-    assert "何も入力されない" in flashing.split("| 長押しをやめる |")[1].splitlines()[0]
+    row = flashing.split("| 長押しをやめる |")[1].splitlines()[0]
+    assert "150 ms 以上" in row and "何も入力されない" in row
+    row = flashing.split("| 押し直して長押し |")[1].splitlines()[0]
+    assert "150 ms 未満" in row and "空白が入力される" in row
     adjust = g.flat(g.layers()["ADJUST"])
     assert (adjust[13], adjust[10]) == ("RESET_L", "RESET_R")  # A and P
     assert (
