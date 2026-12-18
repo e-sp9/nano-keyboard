@@ -1,32 +1,88 @@
 # SPDX-License-Identifier: MIT
-"""Keymap options for the 4 x 12 nano, and the files generated from them.
+"""The nano keymap, and the files generated from it.
 
-The owner picks one option; until then option A is the default and every
-generated file says the layout is provisional. Writes:
+    firmware/boards/e-sp9/nano/nano.keymap   the keymap for ZMK
+    firmware/keymap/keymap.html              the keymap as a figure
 
-    firmware/boards/e-sp9/nano/nano.keymap   the default option for ZMK
-    firmware/keymap/options.html             all options side by side
+    python firmware/keymap/gen_keymap.py
 
-    python firmware/keymap/gen_keymap.py [A|B|C]
+The layers are written for a host set to the US (ANSI) layout. For a host set
+to the Japanese (JIS) layout, the Adjust layer toggles US-on-JIS mode: JIS_BASE
+and JIS_LOWER, generated from US_BASE and US_LOWER, send the JIS key for each
+US character (JIS_OF), so every key types what its US label says.
 
-Hosts are expected to use the US (ANSI) layout for this keyboard. 英数 and
-かな send HID LANG2 and LANG1: macOS and iPadOS read them as the JIS 英数
-and かな keys, and Android maps them to KEYCODE_EISU and KEYCODE_KANA
-(Linux KEY_HANJA / KEY_HANGEUL, frameworks/base/data/keyboards/Generic.kl).
+英数 and かな are the D+F and J+K combos. They send HID LANG2 and LANG1: macOS
+and iPadOS read them as the JIS 英数 and かな keys, and Android maps them to
+KEYCODE_EISU and KEYCODE_KANA (Linux KEY_HANJA / KEY_HANGEUL,
+frameworks/base/data/keyboards/Generic.kl).
 """
 
 import html
-import sys
 from pathlib import Path
+
+import host_layouts
+
+# ---------------------------------------------------------------------------
+# The macro keys at the two ends of the bottom row: MACRO1 is row 3, column 0
+# and MACRO2 row 3, column 11. Edit this table only, then run this script and
+# rebuild (firmware/README.md, キーマップ).
+#
+#   binding  any ZMK binding, for example "&kp LC(LA(SPACE))" (Ctrl+Opt+Space,
+#            a shortcut a dictation app can be set to listen for) or "&my_macro"
+#   label    the text on the figure
+#   dts      devicetree for a behavior the binding uses, placed in the keymap's
+#            behaviors node. A ZMK macro that sends Cmd+Space:
+#                my_macro: my_macro {
+#                    compatible = "zmk,behavior-macro";
+#                    #binding-cells = <0>;
+#                    bindings = <&kp LG(SPACE)>;
+#                };
+#
+# Both start as &none, so a corner key pressed by mistake does nothing. On a
+# JIS host the binding is sent as written; a macro that types symbols uses the
+# US key for them.
+MACROS = {
+    "MACRO1": {"binding": "&none", "label": "", "dts": ""},
+    "MACRO2": {"binding": "&none", "label": "", "dts": ""},
+}
+# ---------------------------------------------------------------------------
+
+# Both Space keys: tap for Space, hold for a layer (firmware/README.md, Space の
+# 長押し). ZMK app/src/behaviors/behavior_hold_tap.c:
+#   balanced         hold once another key is pressed and released inside the
+#                    hold, or at tapping-term-ms; a roll (Space released first)
+#                    stays Space
+#   tapping-term-ms  200: a hold of Space alone becomes the layer after 0.2 s
+#   quick-tap-ms     150: Space pressed again within 0.15 s of its tap stays
+#                    Space, so holding it repeats Space
+#   retro-tap        a hold past 0.2 s released without another key types Space
+# require-prior-idle-ms is not set: it would turn Space pressed soon after a
+# letter into a tap, so Lower and Raise could not be held right after typing.
+SPACE_HOLD_TAP = {
+    "flavor": "balanced",
+    "tapping-term-ms": 200,
+    "quick-tap-ms": 150,
+    "retro-tap": True,
+}
+
+# 英数 and かな, on the two base layers only (LalaPad Gen2, KobitoKey).
+COMBOS = (
+    ("eisu", ("D", "F"), "&kp LANG2"),
+    ("kana", ("J", "K"), "&kp LANG1"),
+)
+COMBO_TIMEOUT_MS = 50
 
 ROOT = Path(__file__).resolve().parents[2]
 KEYMAP = ROOT / "firmware" / "boards" / "e-sp9" / "nano" / "nano.keymap"
-HTML = ROOT / "firmware" / "keymap" / "options.html"
+HTML = ROOT / "firmware" / "keymap" / "keymap.html"
 ROWS, COLS = 4, 12
-DEFAULT = "A"
 
-# token: (ZMK binding, label, kind). kind drives the colour in the HTML and
-# the rule that modifier and layer keys stay transparent on upper layers.
+# Layer order is priority: JIS_BASE overlays US_BASE, and every upper layer
+# lies over both. ADJUST is on while Lower and Raise are both held.
+LAYERS = ("US_BASE", "JIS_BASE", "US_LOWER", "JIS_LOWER", "RAISE", "ADJUST")
+
+# token: (ZMK binding, label, kind). kind picks the colour in the figure, and
+# modifier and layer keys stay transparent on the upper layers.
 KEYS = {
     "_": ("&trans", "", "trans"),
     "TAB": ("&kp TAB", "Tab", "edit"),
@@ -34,21 +90,15 @@ KEYS = {
     "BSPC": ("&kp BSPC", "Bksp", "edit"),
     "DEL": ("&kp DEL", "Del", "edit"),
     "RET": ("&kp RET", "Enter", "edit"),
-    "SPC": ("&kp SPACE", "Space", "edit"),
     "CTRL": ("&kp LCTRL", "Ctrl", "mod"),
-    "RCTRL": ("&kp RCTRL", "Ctrl", "mod"),
     "OPT": ("&kp LALT", "Opt", "mod"),
     "ROPT": ("&kp RALT", "Opt", "mod"),
     "CMD": ("&kp LGUI", "Cmd", "mod"),
     "RCMD": ("&kp RGUI", "Cmd", "mod"),
     "SHIFT": ("&kp LSHFT", "Shift", "mod"),
     "RSHIFT": ("&kp RSHFT", "Shift", "mod"),
-    "EISU": ("&kp LANG2", "英数", "ime"),
-    "KANA": ("&kp LANG1", "かな", "ime"),
-    "LOWER": ("&mo 1", "Lower", "layer"),
-    "RAISE": ("&mo 2", "Raise", "layer"),
-    "EISU_LOWER": ("&lt 1 LANG2", "英数｜Lower", "layer"),
-    "KANA_RAISE": ("&lt 2 LANG1", "かな｜Raise", "layer"),
+    "LSPC": ("&lt_spc US_LOWER SPACE", "Space\n長押し Lower", "layer"),
+    "RSPC": ("&lt_spc RAISE SPACE", "Space\n長押し Raise", "layer"),
     "LEFT": ("&kp LEFT", "←", "nav"),
     "DOWN": ("&kp DOWN", "↓", "nav"),
     "UP": ("&kp UP", "↑", "nav"),
@@ -69,123 +119,154 @@ KEYS = {
     "OUT_USB": ("&out OUT_USB", "USB へ", "system"),
     "OUT_BLE": ("&out OUT_BLE", "BT へ", "system"),
     "OUT_TOG": ("&out OUT_TOG", "USB⇔BT", "system"),
+    "JIS_TOG": ("&tog JIS_BASE", "US⇔JIS\nホスト配列", "host"),
     "BOOT": ("&bootloader", "書き込み\nモード", "system"),
     "RESET": ("&sys_reset", "再起動", "system"),
 }
+for token, spec in MACROS.items():
+    KEYS[token] = (spec["binding"], spec["label"] or "マクロ\n（空き）", "macro")
 # Profiles 0-4 (CONFIG_BT_MAX_CONN gives ZMK five). Names are the owner's hosts.
 HOSTS = ("Mac", "iPad", "Z Fold", "スマホ", "予備")
 for i, name in enumerate(HOSTS):
     KEYS[f"BT{i}"] = (f"&bt BT_SEL {i}", f"BT {i}\n{name}", "system")
 
-PUNCT = {
-    ";": ("SEMI", ";"), "'": ("SQT", "'"), '"': ("DQT", '"'), ",": ("COMMA", ","),
-    ".": ("DOT", "."), "/": ("FSLH", "/"), "-": ("MINUS", "-"), "=": ("EQUAL", "="),
-    "[": ("LBKT", "["), "]": ("RBKT", "]"), "\\": ("BSLH", "\\"), "`": ("GRAVE", "`"),
-    "!": ("EXCL", "!"), "@": ("AT", "@"), "#": ("HASH", "#"), "$": ("DOLLAR", "$"),
-    "%": ("PRCNT", "%"), "^": ("CARET", "^"), "&": ("AMPS", "&"), "*": ("STAR", "*"),
-    "(": ("LPAR", "("), ")": ("RPAR", ")"), "UNDER": ("UNDER", "_"), "+": ("PLUS", "+"),
-    "|": ("PIPE", "|"), "~": ("TILDE", "~"),
+# Character keys: token -> ZMK key code. The US host types the label.
+CHARS = {
+    ";": "SEMI",
+    "'": "SQT",
+    ",": "COMMA",
+    ".": "DOT",
+    "/": "FSLH",
+    "-": "MINUS",
+    "=": "EQUAL",
+    "[": "LBKT",
+    "]": "RBKT",
+    "\\": "BSLH",
+    "`": "GRAVE",
+    "!": "EXCL",
+    "@": "AT",
+    "#": "HASH",
+    "$": "DOLLAR",
+    "%": "PRCNT",
+    "^": "CARET",
+    "&": "AMPS",
+    "*": "STAR",
+    "(": "LPAR",
+    ")": "RPAR",
+    "UNDER": "UNDER",
+    "+": "PLUS",
+    "{": "LBRC",
+    "}": "RBRC",
+    "|": "PIPE",
 }
-for token, (code, label) in PUNCT.items():
-    KEYS[token] = (f"&kp {code}", label, "char")
 for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ":
-    KEYS[c] = (f"&kp {c}", c, "char")
+    CHARS[c] = c
 for d in range(10):
-    KEYS[str(d)] = (f"&kp N{d}", str(d), "char")
+    CHARS[str(d)] = f"N{d}"
+for token, code in CHARS.items():
+    KEYS[token] = (f"&kp {code}", "_" if token == "UNDER" else token, "char")
 for f in range(1, 13):
     KEYS[f"F{f}"] = (f"&kp F{f}", f"F{f}", "nav")
 
-LETTERS = """
-    Q W E R T Y U I O P
-    A S D F G H J K L ;
-    Z X C V B N M , . /
+# What a ZMK key code types on a US host: (without Shift, with Shift). A code
+# that carries Shift itself (AT is LS(N2)) types the second either way.
+US_KEYS = {
+    "N1": "1!",
+    "N2": "2@",
+    "N3": "3#",
+    "N4": "4$",
+    "N5": "5%",
+    "N6": "6^",
+    "N7": "7&",
+    "N8": "8*",
+    "N9": "9(",
+    "N0": "0)",
+    "MINUS": "-_",
+    "EQUAL": "=+",
+    "LBKT": "[{",
+    "RBKT": "]}",
+    "BSLH": "\\|",
+    "SEMI": ";:",
+    "SQT": "'\"",
+    "GRAVE": "`~",
+    "COMMA": ",<",
+    "DOT": ".>",
+    "FSLH": "/?",
+}
+SHIFTED = {
+    "EXCL": "N1",
+    "AT": "N2",
+    "HASH": "N3",
+    "DOLLAR": "N4",
+    "PRCNT": "N5",
+    "CARET": "N6",
+    "AMPS": "N7",
+    "STAR": "N8",
+    "LPAR": "N9",
+    "RPAR": "N0",
+    "UNDER": "MINUS",
+    "PLUS": "EQUAL",
+    "LBRC": "LBKT",
+    "RBRC": "RBKT",
+    "PIPE": "BSLH",
+}
+
+# The 22 characters a JIS host types from a different key, or with a different
+# Shift, than a US host: (ZMK key code, Shift) that types each on a JIS host
+# (firmware/keymap/host_layouts.py has the sources). Every other character is
+# on the same key on both. ] and } use NON_US_HASH (0x32), the usage of the JIS
+# む key next to Enter; Windows and macOS read 0x31 as the same key. \ uses the
+# ¥ key (INT3): Windows types a backslash, macOS types ¥ unless the Japanese
+# input source is set to type a backslash with it.
+JIS_OF = {
+    "@": ("LBKT", False),
+    "^": ("EQUAL", False),
+    "&": ("N6", True),
+    "*": ("SQT", True),
+    "(": ("N8", True),
+    ")": ("N9", True),
+    "-": ("MINUS", False),
+    "_": ("INT1", True),
+    "=": ("MINUS", True),
+    "+": ("SEMI", True),
+    "[": ("RBKT", False),
+    "{": ("RBKT", True),
+    "]": ("NON_US_HASH", False),
+    "}": ("NON_US_HASH", True),
+    "\\": ("INT3", False),
+    "|": ("INT3", True),
+    ";": ("SEMI", False),
+    ":": ("SQT", False),
+    "'": ("N7", True),
+    '"': ("N2", True),
+    "`": ("LBKT", True),
+    "~": ("EQUAL", True),
+}
+
+BASE = """
+    TAB    Q   W E   R   T      Y    U    I    O    P    BSPC
+    CTRL   A   S D   F   G      H    J    K    L    ;    RET
+    SHIFT  Z   X C   V   B      N    M    ,    .    /    RSHIFT
+    MACRO1 ESC ` OPT CMD LSPC   RSPC RCMD ROPT '    -    MACRO2
 """
-
-OPTIONS = {
-    "A": {
-        "title": "案 A　MacBook の並びに近づける（推奨）",
-        "summary": (
-            "Ctrl、Shift、Cmd、Opt を MacBook と同じ側に置き、Space の両隣に"
-            "英数とかなを置きます。JIS 配列の Mac と同じ指の動きで入力を切り替え"
-            "られます。押す長さで動きの変わるキーがないので、速く打っても誤って"
-            "レイヤーに入りません。"
-        ),
-        "cost": "' は Lower に移ります。- は右下の角で、小指を下へ伸ばします。",
-        "base": """
-            TAB   Q   W   E    R     T   Y   U     I    O    P    BSPC
-            CTRL  A   S   D    F     G   H   J     K    L    ;    RET
-            SHIFT Z   X   C    V     B   N   M     ,    .    /    RSHIFT
-            ESC   OPT CMD EISU LOWER SPC SPC RAISE KANA RCMD ROPT -
-        """,
-    },
-    "B": {
-        "title": "案 B　Planck 型に近づける",
-        "summary": (
-            "4 行 12 列の定番の並びです。英数とかなは Lower と Raise に重ね、"
-            "短く押すと切り替え、長く押すとレイヤーに入ります。空いた位置に - と "
-            "' と Ctrl を左右両方に置けます。"
-        ),
-        "cost": (
-            "英数とかなが押す長さで変わります。長押しの判定は 0.2 秒で、ゆっくり"
-            "押すと切り替えでなくレイヤーに入ることがあります。"
-        ),
-        "base": """
-            ESC   Q   W   E   R          T   Y   U          I    O    P    BSPC
-            TAB   A   S   D   F          G   H   J          K    L    ;    '
-            SHIFT Z   X   C   V          B   N   M          ,    .    /    RET
-            CTRL  OPT CMD -   EISU_LOWER SPC SPC KANA_RAISE RCMD ROPT RCTRL RSHIFT
-        """,
-    },
-    "C": {
-        "title": "案 C　Shift を親指に置く",
-        "summary": (
-            "左右の Shift を親指で押します。大文字や記号で小指を下げずに済み、"
-            "Backspace も右の親指に来ます。英数とかなは独立したキーです。"
-        ),
-        "cost": (
-            "Shift と Opt の位置が一般のキーボードと大きく変わり、慣れるまで"
-            "時間がかかります。Space は左の親指だけです。"
-        ),
-        "base": """
-            TAB  Q   W    E     R     T   Y    U      I     O    P    -
-            CTRL A   S    D     F     G   H    J      K     L    ;    RET
-            OPT  Z   X    C     V     B   N    M      ,     .    /    '
-            ESC  CMD EISU LOWER SHIFT SPC BSPC RSHIFT RAISE KANA RCMD ROPT
-        """,
-    },
-}
-
-# Upper layers are shared. A position that is a modifier or layer key on the
-# base layer stays transparent, so Cmd, Ctrl, Shift and Opt keep working.
-LAYERS = {
-    "lower": {
-        "title": "Lower　数字と記号",
-        "grid": """
-            `  1 2 3 4 5 6     7 8 9 0 DEL
-            _  ! @ # $ % ^     & * ( ) _
-            _  ' " - = \\ UNDER + [ ] | _
-            _  _ _ _ _ _ _     _ _ _ _ _
-        """,
-    },
-    "raise": {
-        "title": "Raise　移動、F キー、音量",
-        "grid": """
-            _ F1    F2    F3   F4    F5    F6   F7   F8   F9    F10 _
-            _ F11   F12   PREV PLAY  NEXT  LEFT DOWN UP   RIGHT _   _
-            _ BRIDN BRIUP MUTE VOLDN VOLUP HOME PGDN PGUP END   _   _
-            _ _     _     _    _     _     _    _    _    _     _   _
-        """,
-    },
-    "adjust": {
-        "title": "Adjust（Lower と Raise を同時に押す）　接続先と書き込み",
-        "grid": """
-            BOOT BT0    BT1   BT2 BT3 BT4 _       _       _       _ RESET BOOT
-            _    RESET  _     _   _   _   OUT_USB OUT_BLE OUT_TOG _ _     _
-            _    BT_CLR _     _   _   _   _       _       _       _ _     _
-            _    _      _     _   _   _   _       _       _       _ _     _
-        """,
-    },
-}
+LOWER = """
+    `  1     2 3 4 5    6 7 8 9 0  DEL
+    _  !     @ # $ %    ^ & * ( )  _
+    _  UNDER + { } |    - = [ ] \\ _
+    _  _     _ _ _ _    _ _ _ _ _  _
+"""
+RAISE = """
+    _ F1    F2    F3   F4    F5       F6   F7   F8   F9    F10 _
+    _ F11   F12   PREV PLAY  NEXT     LEFT DOWN UP   RIGHT _   _
+    _ BRIDN BRIUP MUTE VOLDN VOLUP    HOME PGDN PGUP END   _   _
+    _ _     _     _    _     _        _    _    _    _     _   _
+"""
+ADJUST = """
+    BOOT BT0    BT1 BT2 BT3 BT4    _       _       _       _       RESET BOOT
+    _    RESET  _   _   _   _      OUT_USB OUT_BLE OUT_TOG JIS_TOG _     _
+    _    BT_CLR _   _   _   _      _       _       _       _       _     _
+    _    _      _   _   _   _      _       _       _       _       _     _
+"""
 KEEP_THROUGH = {"mod", "layer"}
 
 
@@ -198,46 +279,181 @@ def grid(text):
     return rows
 
 
-def letters_of(base):
-    return [row[1:11] for row in base[:3]]
+def position(token):
+    """Key position on the base layer (the index in the keymap and in the
+    matrix transform)."""
+    rows = grid(BASE)
+    found = [
+        r * COLS + c for r in range(ROWS) for c in range(COLS) if rows[r][c] == token
+    ]
+    assert len(found) == 1, (token, found)
+    return found[0]
 
 
-def layers(option):
-    base = grid(OPTIONS[option]["base"])
-    assert letters_of(base) == [line.split() for line in LETTERS.strip().splitlines()]
-    out = {"default": base}
-    for name, layer in LAYERS.items():
-        rows = grid(layer["grid"])
+def us_chars(code):
+    """Characters a US host types for a ZMK key code: (without Shift, with Shift)."""
+    if code in SHIFTED:
+        c = US_KEYS[SHIFTED[code]][1]
+        return c, c
+    if code in US_KEYS:
+        return tuple(US_KEYS[code])
+    return None
+
+
+def kp(code, shift):
+    return f"&kp LS({code})" if shift else f"&kp {code}"
+
+
+def jis_key(char):
+    if char in JIS_OF:
+        return JIS_OF[char]
+    for code, pair in US_KEYS.items():
+        if char in pair:
+            return code, pair.index(char) == 1
+    raise KeyError(char)
+
+
+def morph_name(code):
+    return f"jis_{code.lower()}"
+
+
+def jis_binding(token):
+    """The JIS_BASE or JIS_LOWER binding for a key of US_BASE or US_LOWER, and the
+    mod-morph it needs: (binding, None), or (binding, (name, normal, shifted)).
+    None for a key the JIS host types the same way as the US host."""
+    binding = KEYS[token][0]
+    if not binding.startswith("&kp "):
+        return None
+    code = binding.split()[1]
+    chars = us_chars(code)
+    if chars is None:
+        return None
+    (k0, s0), (k1, s1) = jis_key(chars[0]), jis_key(chars[1])
+    if k0 == k1 and s1:
+        # one JIS key, and Shift gives the second character as on the US host
+        same = (k0, s0) == ((SHIFTED[code], True) if code in SHIFTED else (code, False))
+        return None if same else (kp(k0, s0), None)
+    # Shift changes the key, or must be taken away: mod-morph on Shift
+    name = morph_name(code)
+    return f"&{name}", (name, kp(k0, s0), kp(k1, s1))
+
+
+def layers():
+    base, lower = grid(BASE), grid(LOWER)
+    out = {"US_BASE": base, "US_LOWER": lower}
+    out["RAISE"], out["ADJUST"] = grid(RAISE), grid(ADJUST)
+    for name in ("US_LOWER", "RAISE", "ADJUST"):
         for r in range(ROWS):
             for c in range(COLS):
                 if KEYS[base[r][c]][2] in KEEP_THROUGH:
-                    assert rows[r][c] == "_", (option, name, r, c, rows[r][c])
-        out[name] = rows
+                    assert out[name][r][c] == "_", (name, r, c, out[name][r][c])
     return out
 
 
-def keymap(option=DEFAULT):
-    blocks = []
-    for name, rows in layers(option).items():
-        width = [max(len(KEYS[rows[r][c]][0]) for r in range(ROWS)) for c in range(COLS)]
-        lines = []
-        for r in range(ROWS):
-            left = " ".join(KEYS[rows[r][c]][0].ljust(width[c]) for c in range(6))
-            right = " ".join(KEYS[rows[r][c]][0].ljust(width[c]) for c in range(6, COLS))
-            lines.append(f"                {left}   {right}".rstrip())
-        blocks.append(
-            f"        {name}_layer {{\n"
-            f"            bindings = <\n" + "\n".join(lines) + "\n            >;\n        };"
+def bindings():
+    """Layer -> 48 bindings, and the mod-morphs the JIS layers use."""
+    rows = layers()
+    morphs = {}
+    out = {}
+    for name in LAYERS:
+        if name.startswith("JIS_"):
+            layer = []
+            for token in flat(rows[name.replace("JIS_", "US_")]):
+                jis = jis_binding(token)
+                if token == "LSPC":
+                    layer.append("&lt_spc JIS_LOWER SPACE")
+                elif jis is None:
+                    layer.append("&trans" if name == "JIS_BASE" else KEYS[token][0])
+                else:
+                    layer.append(jis[0])
+                    if jis[1]:
+                        morphs[jis[1][0]] = jis[1][1:]
+            out[name] = layer
+        else:
+            out[name] = [KEYS[t][0] for t in flat(rows[name])]
+    return out, morphs
+
+
+def behaviors_dts(morphs):
+    ht = SPACE_HOLD_TAP
+    lines = [
+        "        lt_spc: lt_spc {",
+        '            compatible = "zmk,behavior-hold-tap";',
+        '            display-name = "Space Layer-Tap";',
+        "            #binding-cells = <2>;",
+        f'            flavor = "{ht["flavor"]}";',
+        f"            tapping-term-ms = <{ht['tapping-term-ms']}>;",
+        f"            quick-tap-ms = <{ht['quick-tap-ms']}>;",
+    ]
+    if ht.get("require-prior-idle-ms") is not None:
+        lines.append(
+            f"            require-prior-idle-ms = <{ht['require-prior-idle-ms']}>;"
         )
-    body = "\n\n".join(blocks)
+    if ht.get("retro-tap"):
+        lines.append("            retro-tap;")
+    lines += ["            bindings = <&mo>, <&kp>;", "        };"]
+    for name, (normal, shifted) in sorted(morphs.items()):
+        lines += [
+            "",
+            f"        {name}: {name} {{",
+            '            compatible = "zmk,behavior-mod-morph";',
+            "            #binding-cells = <0>;",
+            f"            bindings = <{normal}>, <{shifted}>;",
+            "            mods = <(MOD_LSFT|MOD_RSFT)>;",
+            "            keep-mods = <0>;",
+            "        };",
+        ]
+    for spec in MACROS.values():
+        if spec["dts"].strip():
+            lines.append("")
+            lines += [
+                "        " + line.strip() for line in spec["dts"].strip().splitlines()
+            ]
+    return "\n".join(lines)
+
+
+def combos_dts():
+    blocks = []
+    for name, keys, binding in COMBOS:
+        positions = " ".join(str(position(k)) for k in keys)
+        blocks.append(
+            f"        {name} {{\n"
+            f"            timeout-ms = <{COMBO_TIMEOUT_MS}>;\n"
+            f"            key-positions = <{positions}>;\n"
+            f"            bindings = <{binding}>;\n"
+            f"            layers = <US_BASE JIS_BASE>;\n"
+            f"        }};"
+        )
+    return "\n\n".join(blocks)
+
+
+def layer_dts(name, flat):
+    width = [max(len(flat[r * COLS + c]) for r in range(ROWS)) for c in range(COLS)]
+    lines = []
+    for r in range(ROWS):
+        cells = [flat[r * COLS + c].ljust(width[c]) for c in range(COLS)]
+        lines.append(
+            f"                {' '.join(cells[:6])}   {' '.join(cells[6:])}".rstrip()
+        )
+    return (
+        f"        {name.lower()} {{\n"
+        f'            display-name = "{name}";\n'
+        f"            bindings = <\n"
+        + "\n".join(lines)
+        + "\n            >;\n        };"
+    )
+
+
+def keymap():
+    flat, morphs = bindings()
+    defines = "\n".join(f"#define {name} {i}" for i, name in enumerate(LAYERS))
+    body = "\n\n".join(layer_dts(name, flat[name]) for name in LAYERS)
     return f"""/*
  * Copyright (c) 2026 e-sp9
  * SPDX-License-Identifier: MIT
  *
  * Generated by firmware/keymap/gen_keymap.py. Do not edit.
- *
- * PROVISIONAL: option {option} until the owner chooses one of the options in
- * firmware/keymap/options.html. Hosts use the US (ANSI) layout.
+ * The figure is firmware/keymap/keymap.html.
  */
 
 #include <behaviors.dtsi>
@@ -245,13 +461,30 @@ def keymap(option=DEFAULT):
 #include <dt-bindings/zmk/keys.h>
 #include <dt-bindings/zmk/outputs.h>
 
+{defines}
+
 / {{
+    behaviors {{
+{behaviors_dts(morphs)}
+    }};
+
+    combos {{
+        compatible = "zmk,combos";
+
+{combos_dts()}
+    }};
+
     conditional_layers {{
         compatible = "zmk,conditional-layers";
 
-        adjust {{
-            if-layers = <1 2>;
-            then-layer = <3>;
+        adjust_us {{
+            if-layers = <US_LOWER RAISE>;
+            then-layer = <ADJUST>;
+        }};
+
+        adjust_jis {{
+            if-layers = <JIS_LOWER RAISE>;
+            then-layer = <ADJUST>;
         }};
     }};
 
@@ -264,98 +497,471 @@ def keymap(option=DEFAULT):
 """
 
 
+# --- figure ----------------------------------------------------------------
+
 CSS = """
 :root { --gap: 4px; --key: 54px; font-family: "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; }
-body { margin: 24px; color: #1d1d1f; background: #fafafa; line-height: 1.6; }
+body { margin: 24px; color: #1d1d1f; background: #fafafa; line-height: 1.6; max-width: 980px; }
 h1 { font-size: 22px; margin: 0 0 4px; }
-h2 { font-size: 18px; margin: 32px 0 4px; }
+h2 { font-size: 18px; margin: 36px 0 6px; border-top: 1px solid #d2d2d7; padding-top: 16px; }
 h3 { font-size: 15px; margin: 20px 0 6px; }
-p { margin: 4px 0; max-width: 60em; }
+p { margin: 6px 0; max-width: 62em; }
+code { font-family: ui-monospace, Menlo, monospace; font-size: 12px; background: #eef0f3; padding: 0 3px; border-radius: 3px; }
 .note { color: #6e6e73; font-size: 13px; }
-.badge { display: inline-block; padding: 1px 8px; border-radius: 10px; background: #b42318; color: #fff; font-size: 12px; vertical-align: 2px; }
 .board { display: flex; gap: 28px; margin: 8px 0 4px; }
 .half { display: grid; grid-template-columns: repeat(6, var(--key)); gap: var(--gap); }
-.k { height: var(--key); border-radius: 6px; border: 1px solid #c7c7cc; background: #fff; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 12px; white-space: pre-line; line-height: 1.2; }
+.k { height: var(--key); border-radius: 6px; border: 1px solid #c7c7cc; background: #fff; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 12px; white-space: pre-line; line-height: 1.2; overflow: hidden; }
 .k.mod { background: #dbe8ff; border-color: #8fb0ea; font-weight: 600; }
-.k.ime { background: #ffe3c2; border-color: #e7a865; font-weight: 600; }
-.k.layer { background: #e4dcff; border-color: #a596e0; }
+.k.layer { background: #e4dcff; border-color: #a596e0; font-size: 11px; }
 .k.edit { background: #eef0f3; }
 .k.nav, .k.media { background: #e3f4ea; border-color: #93c9a8; }
 .k.system { background: #fde7e7; border-color: #e59a9a; font-size: 11px; }
+.k.host { background: #ffe3c2; border-color: #e7a865; font-size: 11px; font-weight: 600; }
+.k.macro { background: #fff6cc; border-color: #d9bd4a; font-size: 11px; }
+.k.jis { background: #ffd9e6; border-color: #e07aa0; font-weight: 600; }
+.k.combo { box-shadow: inset 0 -4px 0 #e7a865; }
 .k.trans { background: transparent; border-style: dashed; color: #aeaeb2; }
 .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; margin: 8px 0; }
 .legend span { display: inline-flex; align-items: center; gap: 4px; }
 .legend i { width: 14px; height: 14px; border-radius: 3px; border: 1px solid #c7c7cc; display: inline-block; }
+table { border-collapse: collapse; margin: 8px 0; font-size: 13px; }
+th, td { border: 1px solid #d2d2d7; padding: 3px 8px; text-align: left; vertical-align: top; }
+th { background: #f0f0f3; }
+td.c { text-align: center; font-family: ui-monospace, Menlo, monospace; font-size: 14px; }
+td:first-child, td code { white-space: nowrap; }
+.wide { overflow-x: auto; max-width: 100%; }
 """
 
 
-def board(rows, base=None):
+def board(flat_tokens, below=None, kinds=None):
+    """flat_tokens: 48 tokens. A "_" shows the key below it, dashed."""
     halves = []
     for lo, hi in ((0, 6), (6, COLS)):
         cells = []
         for r in range(ROWS):
             for c in range(lo, hi):
-                token = rows[r][c]
+                i = r * COLS + c
+                token = flat_tokens[i]
                 _, label, kind = KEYS[token]
-                if token == "_" and base is not None:
-                    _, label, kind = KEYS[base[r][c]]
+                if token == "_" and below is not None:
+                    _, label, kind = KEYS[below[i]]
                     kind = "trans"
+                if kinds and i in kinds:
+                    kind = kinds[i]
                 cells.append(f'<div class="k {kind}">{html.escape(label)}</div>')
         halves.append('<div class="half">' + "".join(cells) + "</div>")
     return '<div class="board">' + "".join(halves) + "</div>"
 
 
-def options_html():
-    legend = "".join(
-        f'<span><i class="k {k}"></i>{n}</span>'
-        for k, n in (
-            ("mod", "修飾キー（独立）"), ("ime", "英数・かな"), ("layer", "レイヤー"),
-            ("char", "文字"), ("edit", "編集"), ("nav", "移動・F キー"), ("system", "接続と書き込み"),
-            ("trans", "下の層のまま"),
-        )
+def flat(rows):
+    return [t for row in rows for t in row]
+
+
+def us_reach():
+    """Character -> the ways to type it from the base and Lower layers, without
+    Shift first. A key whose character Shift does not change is listed once."""
+    rows = layers()
+    reach = {}
+    for layer, shift in (
+        ("Base", False),
+        ("Base", True),
+        ("Lower", False),
+        ("Lower", True),
+    ):
+        for token in flat(rows["US_BASE" if layer == "Base" else "US_LOWER"]):
+            binding = KEYS[token][0]
+            chars = (
+                us_chars(binding.split()[-1]) if binding.startswith("&kp ") else None
+            )
+            if chars is None or (shift and chars[0] == chars[1]):
+                continue
+            way = ("Lower + " if layer == "Lower" else "") + (
+                "Shift + " if shift else ""
+            )
+            ways = reach.setdefault(chars[shift], [])
+            if way + KEYS[token][1] not in ways:
+                ways.append(way + KEYS[token][1])
+    return reach
+
+
+def symbol_rows():
+    reach = us_reach()
+    out = []
+    for char, (code, shift) in JIS_OF.items():
+        ways = reach[char]
+        us = jis_us_key(char)
+        jis = HID_NAMES[code] + (" + Shift" if shift else "")
+        usage = ZMK_USAGE[code]
+        hosts = {
+            name: table[usage][shift] for name, table in host_layouts.JIS_HOSTS.items()
+        }
+        out.append((char, " / ".join(ways[:2]), us, jis, hosts))
+    return out
+
+
+def jis_us_key(char):
+    for code, pair in US_KEYS.items():
+        if char in pair:
+            return HID_NAMES[code] + (" + Shift" if pair.index(char) else "")
+    raise KeyError(char)
+
+
+ZMK_USAGE = {
+    "N2": 0x1F,
+    "N6": 0x23,
+    "N7": 0x24,
+    "N8": 0x25,
+    "N9": 0x26,
+    "N0": 0x27,
+    "MINUS": 0x2D,
+    "EQUAL": 0x2E,
+    "LBKT": 0x2F,
+    "RBKT": 0x30,
+    "BSLH": 0x31,
+    "NON_US_HASH": 0x32,
+    "SEMI": 0x33,
+    "SQT": 0x34,
+    "GRAVE": 0x35,
+    "INT1": 0x87,
+    "INT3": 0x89,
+}
+HID_NAMES = {code: f"{code} (0x{usage:02X})" for code, usage in ZMK_USAGE.items()}
+HID_NAMES.update(
+    {
+        "N1": "N1",
+        "N3": "N3",
+        "N4": "N4",
+        "N5": "N5",
+        "COMMA": "COMMA",
+        "DOT": "DOT",
+        "FSLH": "FSLH",
+    }
+)
+
+
+def esc(text):
+    return html.escape(text, quote=False)
+
+
+def para(*sentences, note=False):
+    cls = ' class="note"' if note else ""
+    return f"<p{cls}>{''.join(sentences)}</p>"
+
+
+def table(head, rows):
+    th = "".join(f"<th>{h}</th>" for h in head)
+    body = "".join(
+        "<tr>"
+        + "".join(c if c.startswith("<td") else f"<td>{c}</td>" for c in row)
+        + "</tr>"
+        for row in rows
     )
-    parts = [
+    return f'<div class="wide"><table><tr>{th}</tr>{body}</table></div>'
+
+
+def code(text):
+    return f"<code>{esc(text)}</code>"
+
+
+SOURCES = (
+    (
+        "https://www.usb.org/sites/default/files/documents/hut1_12v2.pdf",
+        "USB HID Usage Tables 1.12",
+        (
+            "キーボードのページ。0x31 は AT-101 の位置 29、0x32 は位置 42（Enter の隣）。"
+            "0x87 は International1、0x89 は International3、0x90 と 0x91 は LANG1 と LANG2"
+        ),
+    ),
+    (
+        "https://download.microsoft.com/download/1/6/1/161ba512-40e2-4cc9-843a-923143f3456c/translate.pdf",
+        "Microsoft: USB HID to PS/2 Scan Code Translation Table",
+        "0x31 と 0x32 はどちらもスキャンコード 2B。0x87（ろ）は 73、0x89（¥）は 7D",
+    ),
+    (
+        "https://github.com/microsoft/Windows-driver-samples/blob/main/input/layout/fe_kbds/jpn/106/kbd106.c",
+        "Microsoft: kbd106.c と WDK の kbd.h（KBD_TYPE 8）",
+        (
+            "Windows の 106 キーボードの配列。2B は VK_OEM_6（] と }）、73 は VK_OEM_102（\\ と _）、"
+            "7D は VK_OEM_5（\\ と |）"
+        ),
+    ),
+    (
+        "https://github.com/apple-oss-distributions/IOHIDFamily/blob/main/IOHIDFamily/Cosmo_USB2ADB.c",
+        "Apple: IOHIDFamily の Cosmo_USB2ADB.c",
+        "macOS のキーコード。0x31 と 0x32 は 0x2A、0x87 は 0x5E（ろ）、0x89 は 0x5D（¥）",
+    ),
+    (
+        "",
+        "macOS 27.2.1 の UCKeyTranslate",
+        "ABC 配列を JIS のキーボードの種類で引いた文字。¥ キーは ¥ と |、ろキーは _ と _",
+    ),
+    (
+        "https://support.apple.com/ja-jp/guide/japanese-input-method/jpim662a12b9/mac",
+        "Apple: Macの日本語入力ソース設定を変更する",
+        "「“¥”キーで入力する文字」で、¥ キーが ¥ と \\ のどちらを出すかを選ぶ",
+    ),
+)
+
+
+def keymap_html():
+    rows = layers()
+    base = flat(rows["US_BASE"])
+    lower = flat(rows["US_LOWER"])
+    combo_keys = {position(k) for _, keys, _ in COMBOS for k in keys}
+    jis_base = {i for i, t in enumerate(base) if t != "LSPC" and jis_binding(t)}
+    jis_lower = {i for i, t in enumerate(lower) if jis_binding(t)}
+    kinds = (
+        ("mod", "修飾キー"),
+        ("layer", "Space（長押しでレイヤー）"),
+        ("char", "文字"),
+        ("edit", "編集"),
+        ("nav", "移動・F キー・音量"),
+        ("system", "接続と書き込み"),
+        ("host", "ホスト配列の切り替え"),
+        ("macro", "マクロ枠"),
+        ("jis", "JIS モードで送るキーが変わる"),
+        ("trans", "下の層のまま"),
+    )
+    legend = "".join(f'<span><i class="k {k}"></i>{n}</span>' for k, n in kinds)
+    ht = SPACE_HOLD_TAP
+    hold = table(
+        ("操作", "動き"),
+        (
+            ("左の Space を短く押す", "Space"),
+            ("左の Space を長押し", "Lower（JIS モードでは JIS 用の Lower）"),
+            ("右の Space を短く押す", "Space"),
+            ("右の Space を長押し", "Raise"),
+            ("左右の Space を両方とも長押し", "Adjust（US モードでも JIS モードでも）"),
+        ),
+    )
+    settings = table(
+        ("設定", "値", "理由"),
+        (
+            (
+                code("flavor"),
+                ht["flavor"],
+                (
+                    "Space を押したまま別のキーを押して離すと、その時点でレイヤーになる。"
+                    "Space を先に離す速打ちの重なりは Space のまま"
+                ),
+            ),
+            (
+                code("tapping-term-ms"),
+                str(ht["tapping-term-ms"]),
+                (
+                    "Space だけを 0.2 秒押し続けるとレイヤーになる。"
+                    "両方の Space を押して Adjust に入るときもこの時間で決まる"
+                ),
+            ),
+            (
+                code("quick-tap-ms"),
+                str(ht["quick-tap-ms"]),
+                "Space を叩いてから 0.15 秒以内に同じ Space を押すと Space。押し続ければ Space がくり返される",
+            ),
+            (
+                code("retro-tap"),
+                "使う" if ht.get("retro-tap") else "使わない",
+                "0.2 秒を超えて押し、ほかのキーを押さずに離したときも Space を入力する。ゆっくり押した Space が消えない",
+            ),
+            (
+                code("require-prior-idle-ms"),
+                "使わない"
+                if ht.get("require-prior-idle-ms") is None
+                else str(ht["require-prior-idle-ms"]),
+                (
+                    "使うと、文字の直後に押した Space がすぐ Space に決まる。"
+                    "文字を打った直後に Lower の数字や記号を打てなくなるため"
+                ),
+            ),
+        ),
+    )
+    combos = table(
+        ("同時に押すキー", "入力", "送るキー（HID）", "キーの位置番号"),
+        tuple(
+            (
+                " + ".join(keys),
+                label,
+                f"{code(binding.split()[-1])}（0x{usage:02X}）",
+                " と ".join(str(position(k)) for k in keys),
+            )
+            for (_, keys, binding), label, usage in zip(
+                COMBOS, ("英数", "かな"), (0x91, 0x90), strict=True
+            )
+        ),
+    )
+    macros = table(
+        ("名前", "位置", "いまの割り当て"),
+        tuple(
+            (token, where, code(MACROS[token]["binding"]))
+            for token, where in (
+                ("MACRO1", "Base の左下の角（4 行目の 1 列目）"),
+                ("MACRO2", "Base の右下の角（4 行目の 12 列目）"),
+            )
+        ),
+    )
+    symbols = table(
+        (
+            "記号",
+            "nano での打ち方",
+            "US のホストに送るキー",
+            "JIS のホストに送るキー",
+            *(esc(name) for name in host_layouts.JIS_HOSTS),
+        ),
+        tuple(
+            (
+                f'<td class="c">{esc(char)}</td>',
+                esc(ways),
+                code(us),
+                code(jis),
+                *(f'<td class="c">{esc(out or "—")}</td>' for out in hosts.values()),
+            )
+            for char, ways, us, jis, hosts in symbol_rows()
+        ),
+    )
+    differences = table(
+        ("項目", "内容"),
+        (
+            (
+                "] と }",
+                (
+                    "JIS の ] キー（Enter の左）が送る NON_US_HASH（0x32）を使う。Windows は 0x31 も 0x32 も"
+                    "同じスキャンコード 0x2B として扱い、macOS も両方を同じキー（0x2A）として扱う"
+                ),
+            ),
+            (
+                "\\ と |",
+                (
+                    "¥ キー（INT3、0x89）を送る。Windows は \\ と |、macOS は ¥ と | を出す。"
+                    "macOS で \\ を出すには、日本語入力ソースの設定で ¥ キーの文字を \\ にする"
+                ),
+            ),
+            (
+                "_",
+                (
+                    "ろキー（INT1、0x87）を Shift つきで送る。Windows も macOS も _ を出す。"
+                    "Shift なしのろキーは、Windows が \\、macOS が _ を出す"
+                ),
+            ),
+            (
+                "Shift を使うショートカット",
+                (
+                    "Shift の扱いを変える記号のキーは、Shift を外したり足したりして送る。"
+                    "たとえば JIS モードの Cmd+Shift+; は Cmd と : のキー、Ctrl+Shift+2 は Ctrl と @ のキーになる。"
+                    "Cmd、Ctrl、Opt はそのまま送る。記号のキーを使うショートカットが効かないときは、US モードに戻して押す"
+                ),
+            ),
+            (
+                "英数とかな",
+                (
+                    "どちらのモードでも LANG2 と LANG1 を送る。macOS と iPadOS は英数とかなのキーとして受け取る。"
+                    "ほかの OS で切り替わるかは実機で確かめる"
+                ),
+            ),
+        ),
+    )
+    sources = table(
+        ("資料", "使ったところ"),
+        tuple(
+            (f'<a href="{url}">{esc(name)}</a>' if url else esc(name), esc(used))
+            for url, name, used in SOURCES
+        ),
+    )
+    parts = (
         "<!doctype html>",
         '<html lang="ja"><head><meta charset="utf-8">',
-        "<title>nano キーマップの案（仮）</title>",
+        '<meta name="viewport" content="width=device-width, initial-scale=1">',
+        "<title>nano のキーマップ</title>",
         f"<style>{CSS}</style></head><body>",
-        '<h1>nano キーマップの案 <span class="badge">仮</span></h1>',
-        "<p>4 行 12 列、48 キーです。左の 6 列が左手側、右の 6 列が右手側です。"
-        "どの案も Cmd、Ctrl、Shift、Opt を独立したキーにし、英数とかなを置いています。"
-        f"片田さんが選ぶまで、ファームウェアの既定は案 {DEFAULT} です。</p>",
-        "<p class=\"note\">ホストの物理キーボードの配列は、Mac、iPad、Android とも英語（US）に"
-        "する前提です。英数とかなは HID の LANG2 と LANG1 を送ります。Android はこれを "
-        "EISU と KANA のキーとして受け取ります。どの機器で切り替わるかは、基板が届いた日に確かめる項目です。</p>",
+        "<h1>nano のキーマップ</h1>",
+        para(
+            "4 行 12 列、48 キーです。左の 6 列が左手側、右の 6 列が右手側です。",
+            "US 配列の MacBook と同じ並びを基本にし、ホストの配列は US（英語）を前提にしています。",
+            "JIS 配列のホストでは、Adjust 層で US-on-JIS モードに切り替えると同じ文字が出ます。",
+            f"この図と ZMK のキーマップの生成元は {code('firmware/keymap/gen_keymap.py')} です。",
+        ),
         f'<div class="legend">{legend}</div>',
-    ]
-    for option, spec in OPTIONS.items():
-        rows = grid(spec["base"])
-        parts += [
-            f"<h2>{html.escape(spec['title'])}</h2>",
-            f"<p>{html.escape(spec['summary'])}</p>",
-            f'<p class="note">引き換え：{html.escape(spec["cost"])}</p>',
-            board(rows),
-        ]
-    base = grid(OPTIONS[DEFAULT]["base"])
-    parts.append("<h2>上の層（3 案で共通）</h2>")
-    parts.append(
-        f"<p>上の層は 3 案で同じです。図は案 {DEFAULT} に重ねた場合で、点線のキーは下の層の"
-        "まま働きます。修飾キーの位置はどの案でも下の層のままなので、Cmd を押しながら数字を"
-        "打てます。書き込みモードと再起動は押した側の半分に働くので、左右の両方に置きました。</p>"
+        "<h2>Base（US）</h2>",
+        board(base, kinds=dict.fromkeys(combo_keys, "combo")),
+        para(
+            "下線の付いた D と F、J と K は英数とかなのコンボです。",
+            "Cmd、Ctrl、Shift、Opt はどれも独立したキーで、上の層でも同じ位置で働きます。",
+            note=True,
+        ),
+        "<h2>Space の長押しと Adjust</h2>",
+        hold,
+        settings,
+        "<h2>英数とかな（コンボ）</h2>",
+        combos,
+        para(
+            f"2 つのキーを {COMBO_TIMEOUT_MS} ms 以内に押すと働きます。",
+            "働くのは Base（US と JIS）だけで、Lower、Raise、Adjust では D、F、J、K がその層のキーのままです。",
+            "速く打つと、pdf の d と f のように続けて押した 2 文字が英数になることがあります。",
+        ),
+        "<h2>両端のマクロ枠</h2>",
+        macros,
+        para(
+            f"どちらも初期値は {code('&none')} で、押しても何も起きません。",
+            "角のキーは誤って押しやすいので、割り当てが決まるまでは何も送らない値にしました。",
+            f"割り当ては {code('firmware/keymap/gen_keymap.py')} の先頭にある {code('MACROS')} の表だけを書き換えて変えます。",
+            "たとえば音声入力のアプリに Ctrl+Opt+Space を割り当てたときの値は、",
+            f"{code('&kp LC(LA(SPACE))')} です。",
+            f"ZMK のマクロを使うときは、同じ表の {code('dts')} にマクロの定義を書きます。",
+            "書き換えたあとは、生成とビルドのやり直しが必要です。",
+        ),
+        "<h2>Lower（数字と記号）</h2>",
+        board(lower, below=base),
+        para(
+            "Shift を併用すると US 配列と同じく、2 で @、- で _ のように出ます。",
+            "Lower の Del は Bksp の位置にあり、カーソルの後ろの文字を消します。",
+            note=True,
+        ),
+        "<h2>Raise（移動、F キー、音量）</h2>",
+        board(flat(rows["RAISE"]), below=base),
+        "<h2>Adjust（左右の Space を両方とも長押し）</h2>",
+        board(flat(rows["ADJUST"]), below=base),
+        para(
+            "書き込みモードと再起動は押した側の半分に働くので、左右の両方に置きました。",
+            "US⇔JIS は L の位置です。",
+            note=True,
+        ),
+        "<h2>JIS 配列のホストで使う（US-on-JIS モード）</h2>",
+        para(
+            "ホストの OS の配列が JIS のときは、Adjust 層の US⇔JIS を押してから両方の Space を離します。",
+            "もう一度押すと US に戻ります。",
+            "キーの位置と打ち方は US モードと同じです。",
+            "US 配列と JIS 配列で出る文字の違う 22 の記号だけ、JIS のホストで同じ文字になるキーを送ります。",
+        ),
+        para(
+            "HID の規格には、ホストの配列をキーボードに伝える仕組みがありません。",
+            "そのため切り替えは手で行います。",
+            "電源を入れ直したときと再起動したときは US に戻ります。",
+            "ケースを閉じると電源が切れるので、開いたら切り替え直してください。",
+        ),
+        "<h3>JIS モードの Base（色の付いたキーが変わる）</h3>",
+        board(base, kinds=dict.fromkeys(jis_base, "jis")),
+        "<h3>JIS モードの Lower（色の付いたキーが変わる）</h3>",
+        board(lower, below=base, kinds=dict.fromkeys(jis_lower, "jis")),
+        "<h3>22 の記号</h3>",
+        symbols,
+        para(
+            "右の 3 列は、JIS のホストがそのキーで出す文字です。",
+            f"OS で違うのは {code(chr(92))} だけです。Windows は ¥ キー（INT3）で \\ を出し、macOS は ¥ を出します。",
+            "macOS も日本語入力ソースの設定「“¥”キーで入力する文字」を \\ にすると \\ になります。",
+            note=True,
+        ),
+        "<h3>OS による違いと注意</h3>",
+        differences,
+        "<h3>出典</h3>",
+        sources,
+        "</body></html>\n",
     )
-    for name, layer in LAYERS.items():
-        parts += [f"<h3>{html.escape(layer['title'])}</h3>", board(grid(layer["grid"]), base)]
-    parts.append("</body></html>\n")
     return "\n".join(parts)
 
 
 def main():
-    option = sys.argv[1] if len(sys.argv) > 1 else DEFAULT
-    for o in OPTIONS:
-        layers(o)
-    KEYMAP.write_text(keymap(option))
-    HTML.write_text(options_html())
-    print(f"{KEYMAP.name} (option {option}), {HTML.name}")
+    KEYMAP.write_text(keymap())
+    HTML.write_text(keymap_html())
+    print(f"{KEYMAP.relative_to(ROOT)}, {HTML.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":

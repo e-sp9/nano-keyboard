@@ -44,25 +44,43 @@ from collections import defaultdict
 from functools import cache
 from pathlib import Path
 
-NOT_LOADED = (".debug", ".comment", ".ARM.attributes", ".note", ".stab", ".gnu.build.attributes")
+NOT_LOADED = (
+    ".debug",
+    ".comment",
+    ".ARM.attributes",
+    ".note",
+    ".stab",
+    ".gnu.build.attributes",
+)
 LICENSE_FILE = re.compile(r"^(LICEN[CS]E|COPYING|NOTICE)\d*([._-].*)?$", re.IGNORECASE)
 # What a license file grants, recognised by its text.
 GRANTS = {
     "Apache-2.0": ("Apache License", "Version 2.0"),
     "MIT": ("Permission is hereby granted, free of charge",),
-    "BSD-3-Clause": ("Redistribution and use in source and binary forms", "Neither the name"),
+    "BSD-3-Clause": (
+        "Redistribution and use in source and binary forms",
+        "Neither the name",
+    ),
     "GPL-2.0-or-later": ("GNU GENERAL PUBLIC LICENSE", "Version 2"),
 }
-SPDX = re.compile(r"SPDX-License-Identifier:\s*([^\s*/]+(?:\s+(?:OR|AND|WITH)\s+[^\s*/]+)*)")
+SPDX = re.compile(
+    r"SPDX-License-Identifier:\s*([^\s*/]+(?:\s+(?:OR|AND|WITH)\s+[^\s*/]+)*)"
+)
 # A copyright line names a year, (c) or the sign; "copyright notice" in a license text does not.
-COPYRIGHT = re.compile(r"^[\s*/#;-]*(Copyright\b[^\n]*?(?:\(c\)|©|\d{4})[^\n]*?)[\s*/]*$",
-                       re.MULTILINE | re.IGNORECASE)
+COPYRIGHT = re.compile(
+    r"^[\s*/#;-]*(Copyright\b[^\n]*?(?:\(c\)|©|\d{4})[^\n]*?)[\s*/]*$",
+    re.MULTILINE | re.IGNORECASE,
+)
 
 
 def kept(map_path):
     """Objects that contribute bytes to a loaded section, and the symbols the map defines."""
     lines = Path(map_path).read_text(errors="replace").splitlines()
-    start = next(i for i, line in enumerate(lines) if line.startswith("Linker script and memory map"))
+    start = next(
+        i
+        for i, line in enumerate(lines)
+        if line.startswith("Linker script and memory map")
+    )
     objects = defaultdict(int)
     symbols = {}
     pending = None
@@ -70,7 +88,9 @@ def kept(map_path):
         m = re.match(r"^ (\S+)\s+0x([0-9a-f]+)\s+0x([0-9a-f]+)\s+(\S.*)$", line)
         if m:
             name, size, obj = m.group(1), int(m.group(3), 16), m.group(4)
-        elif pending and (m := re.match(r"^\s+0x([0-9a-f]+)\s+0x([0-9a-f]+)\s+(\S.*)$", line)):
+        elif pending and (
+            m := re.match(r"^\s+0x([0-9a-f]+)\s+0x([0-9a-f]+)\s+(\S.*)$", line)
+        ):
             name, size, obj = pending, int(m.group(2), 16), m.group(3)
         else:
             if s := re.match(r"^\s+0x([0-9a-f]+)\s+([A-Za-z_]\w*)$", line):
@@ -79,7 +99,11 @@ def kept(map_path):
             pending = m.group(1) if m else None
             continue
         pending = None
-        if size and not name.startswith(NOT_LOADED) and not obj.startswith("linker stubs"):
+        if (
+            size
+            and not name.startswith(NOT_LOADED)
+            and not obj.startswith("linker stubs")
+        ):
             objects[obj] += size
     return dict(objects), symbols
 
@@ -88,10 +112,17 @@ def zmk_inputs(build, objects):
     """object (as the map names it) -> [source, headers...]"""
     build = Path(build)
     commands = json.loads((build / "compile_commands.json").read_text())
-    by_output = {os.path.normpath(c["output"]): c["file"] for c in commands if "output" in c}
+    by_output = {
+        os.path.normpath(c["output"]): c["file"] for c in commands if "output" in c
+    }
     deps = defaultdict(list)
     target = None
-    out = subprocess.run(["ninja", "-C", str(build), "-t", "deps"], capture_output=True, text=True, check=True)
+    out = subprocess.run(
+        ["ninja", "-C", str(build), "-t", "deps"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
     for line in out.stdout.splitlines():
         if line and not line.startswith(" ") and ": #deps" in line:
             target = line.split(":")[0]
@@ -104,7 +135,11 @@ def zmk_inputs(build, objects):
             archive, member = Path(m.group(1)), m.group(2)
             # CMake target names are unique; their objects sit in CMakeFiles/<target>.dir/
             mark = f"/CMakeFiles/{re.sub(r'^lib|[.]a$', '', archive.name)}.dir/"
-            outputs = [o for o in by_output if mark in "/" + o and o.rsplit("/", 1)[-1] == member]
+            outputs = [
+                o
+                for o in by_output
+                if mark in "/" + o and o.rsplit("/", 1)[-1] == member
+            ]
         elif m:  # a prebuilt archive from the toolchain: the archive is the input
             inputs[obj] = [m.group(1)]
             continue
@@ -112,13 +147,22 @@ def zmk_inputs(build, objects):
             inputs[obj] = [obj]  # a prebuilt object from the toolchain (crtbegin.o)
             continue
         else:
-            outputs = [os.path.normpath(obj)] if os.path.normpath(obj) in by_output else []
+            outputs = (
+                [os.path.normpath(obj)] if os.path.normpath(obj) in by_output else []
+            )
         if not outputs:
             raise SystemExit(f"no compile command for {obj}")
         files = []
         for o in outputs:
-            files += [os.path.join(build, by_output[o]) if not os.path.isabs(by_output[o]) else by_output[o]]
-            files += [d if os.path.isabs(d) else os.path.join(build, d) for d in deps.get(o, [])]
+            files += [
+                os.path.join(build, by_output[o])
+                if not os.path.isabs(by_output[o])
+                else by_output[o]
+            ]
+            files += [
+                d if os.path.isabs(d) else os.path.join(build, d)
+                for d in deps.get(o, [])
+            ]
         inputs[obj] = files
     return inputs
 
@@ -151,7 +195,9 @@ def load_projects(path):
         if line.strip() and not line.startswith("#"):
             name, root, *rest = line.split()
             license_root = rest[0] if rest and rest[0] != "-" else root
-            projects.append((name, root.rstrip("/"), license_root.rstrip("/"), rest[1:]))
+            projects.append(
+                (name, root.rstrip("/"), license_root.rstrip("/"), rest[1:])
+            )
     return projects
 
 
@@ -176,7 +222,13 @@ def prebuilt(path):
 @cache
 def licenses_in(directory):
     d = Path(directory)
-    return tuple(sorted(p for p in d.iterdir() if p.is_file() and LICENSE_FILE.match(p.name))) if d.is_dir() else ()
+    return (
+        tuple(
+            sorted(p for p in d.iterdir() if p.is_file() and LICENSE_FILE.match(p.name))
+        )
+        if d.is_dir()
+        else ()
+    )
 
 
 def license_files(path, root):
@@ -196,7 +248,9 @@ def license_files(path, root):
 
 @cache
 def spdx_tags(path):
-    return frozenset(m.strip() for m in SPDX.findall(Path(path).read_text(errors="replace")[:4096]))
+    return frozenset(
+        m.strip() for m in SPDX.findall(Path(path).read_text(errors="replace")[:4096])
+    )
 
 
 @cache
@@ -220,15 +274,22 @@ def squash(text):
 
 
 def new_project():
-    return {"sources": {}, "headers": set(), "bytes": 0, "spdx": set(), "licenses": set(), "files": set(),
-            "tagged": {}}
+    return {
+        "sources": {},
+        "headers": set(),
+        "bytes": 0,
+        "spdx": set(),
+        "licenses": set(),
+        "files": set(),
+        "tagged": {},
+    }
 
 
 def collect(objects, inputs, projects, per_project):
     for obj, files in inputs.items():
         for i, f in enumerate(files):
             f = resolved(f)
-            name, root, license_root, extra = owner(f, projects)
+            name, _, license_root, extra = owner(f, projects)
             p = per_project[name]
             if i:
                 p["headers"].add(f)
@@ -259,9 +320,11 @@ def write_licenses(union, projects, dest):
             shutil.copyfile(src, dest / pname / rel)
             text = Path(src).read_text(errors="replace")
             texts += squash(text) + "\n"
-            granted |= {spdx for spdx, marks in GRANTS.items() if all(m in text for m in marks)}
+            granted |= {
+                spdx for spdx, marks in GRANTS.items() if all(m in text for m in marks)
+            }
 
-        def covered(f):
+        def covered(f, lics=lics, p=p, granted=granted, texts=texts):
             if not lics:
                 return False
             chosen = []
@@ -272,15 +335,19 @@ def write_licenses(union, projects, dest):
                 chosen.append("Apache-2.0" if "Apache-2.0" in options else options[0])
             if chosen and all(c == "Apache-2.0" for c in chosen):
                 return True
-            return all(squash(c) in texts for c in COPYRIGHT.findall(leading_comment(f)))
+            return all(
+                squash(c) in texts for c in COPYRIGHT.findall(leading_comment(f))
+            )
 
         headers = defaultdict(list)
         for f in sorted(p["files"]):
             if not prebuilt(f) and not covered(f) and (comment := leading_comment(f)):
                 headers[comment].append(str(Path(f).relative_to(owner(f, projects)[1])))
         if headers:
-            chunks = ["Files: " + " ".join(files) + "\n\n" + comment
-                      for comment, files in sorted(headers.items(), key=lambda kv: kv[1][0])]
+            chunks = [
+                "Files: " + " ".join(files) + "\n\n" + comment
+                for comment, files in sorted(headers.items(), key=lambda kv: kv[1][0])
+            ]
             (dest / pname).mkdir(parents=True, exist_ok=True)
             (dest / pname / "HEADERS.txt").write_text("\n\n".join(chunks))
             lics.append("HEADERS.txt")
@@ -341,27 +408,57 @@ def main():
     names = write_licenses(union, projects, args.out / "licenses" / args.kind)
     (args.out / "record").mkdir(parents=True, exist_ok=True)
     for name, (image, symbols) in images.items():
-        lines = [f"# {name}: projects whose code or data is in the image, from the link map and the",
-                 "# compiler's dependency lists (merged hex files: the bytes of the hex).",
-                 "# bytes = loaded bytes of the objects whose source is in the project.",
-                 f"# License files are in licenses/{args.kind}/<project>/. notice = the project root has a NOTICE file.",
-                 "# project | bytes | sources | headers | SPDX identifiers in those files | license files | notice"]
+        lines = [
+            f"# {name}: projects whose code or data is in the image, from the link map and the",
+            "# compiler's dependency lists (merged hex files: the bytes of the hex).",
+            "# bytes = loaded bytes of the objects whose source is in the project.",
+            f"# License files are in licenses/{args.kind}/<project>/. notice = the project root has a NOTICE file.",
+            "# project | bytes | sources | headers | SPDX identifiers in those files | license files | notice",
+        ]
         for pname, p in sorted(image.items()):
             root = Path(by_name[pname][2])
-            notice = "yes" if root.is_dir() and any(LICENSE_FILE.match(f.name) and f.name.upper().startswith("NOTICE")
-                                                     for f in root.iterdir()) else "no"
-            lines.append(" | ".join([pname, str(p["bytes"]), str(len(p["sources"])), str(len(p["headers"])),
-                                     " ".join(sorted(p["spdx"])) or "-", " ".join(names[pname]), notice]))
+            notice = (
+                "yes"
+                if root.is_dir()
+                and any(
+                    LICENSE_FILE.match(f.name) and f.name.upper().startswith("NOTICE")
+                    for f in root.iterdir()
+                )
+                else "no"
+            )
+            lines.append(
+                " | ".join(
+                    [
+                        pname,
+                        str(p["bytes"]),
+                        str(len(p["sources"])),
+                        str(len(p["headers"])),
+                        " ".join(sorted(p["spdx"])) or "-",
+                        " ".join(names[pname]),
+                        notice,
+                    ]
+                )
+            )
         (args.out / "record" / f"{name}.components").write_text("\n".join(lines) + "\n")
-        linked = [f"# {name}: source files whose objects the linker kept, with their loaded bytes, and",
-                  "# the symbols looked up in the link map (absent = not defined in the image).",
-                  "# symbol | name | address", "# project | file | bytes"]
+        linked = [
+            f"# {name}: source files whose objects the linker kept, with their loaded bytes, and",
+            "# the symbols looked up in the link map (absent = not defined in the image).",
+            "# symbol | name | address",
+            "# project | file | bytes",
+        ]
         for sym, address in symbols.items():
-            linked.append(f"symbol | {sym} | " + ("absent" if address is None else f"0x{address:08X}"))
+            linked.append(
+                f"symbol | {sym} | "
+                + ("absent" if address is None else f"0x{address:08X}")
+            )
         for pname, p in sorted(image.items()):
             for f, size in sorted(p["sources"].items()):
                 root = owner(f, projects)[1]
-                rel = os.path.relpath(f, root) if f.startswith(root + "/") else os.path.basename(f)
+                rel = (
+                    os.path.relpath(f, root)
+                    if f.startswith(root + "/")
+                    else os.path.basename(f)
+                )
                 linked.append(f"{pname} | {rel} | {size}")
         (args.out / "record" / f"{name}.linked").write_text("\n".join(linked) + "\n")
         print((args.out / "record" / f"{name}.components").read_text())

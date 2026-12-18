@@ -2,7 +2,10 @@
 # the symbols looked up in the link map (absent = not defined in the image).
 # symbol | name | address
 # project | file | bytes
-symbol | usb_enable | 0x000301FC
+symbol | usb_enable | 0x00031604
+symbol | zmk_event_sub_behavior_hold_tapzmk_position_state_changed | 0x0006C3C8
+symbol | zmk_event_sub_combozmk_position_state_changed | 0x0006C3D8
+symbol | zmk_event_sub_keymapzmk_position_state_changed | 0x0006C400
 hal_nordic | nrfx/drivers/src/nrfx_clock.c | 561
 hal_nordic | nrfx/drivers/src/nrfx_gpiote.c | 2422
 hal_nordic | nrfx/drivers/src/nrfx_nvmc.c | 144
@@ -220,31 +223,36 @@ zmk | src/battery.c | 907
 zmk | src/behavior.c | 891
 zmk | src/behaviors/behavior_bt.c | 219
 zmk | src/behaviors/behavior_ext_power.c | 417
+zmk | src/behaviors/behavior_hold_tap.c | 6596
 zmk | src/behaviors/behavior_key_press.c | 430
+zmk | src/behaviors/behavior_mod_morph.c | 1262
 zmk | src/behaviors/behavior_momentary_layer.c | 345
+zmk | src/behaviors/behavior_none.c | 87
 zmk | src/behaviors/behavior_outputs.c | 177
 zmk | src/behaviors/behavior_reset.c | 215
+zmk | src/behaviors/behavior_toggle_layer.c | 365
 zmk | src/behaviors/behavior_transparent.c | 94
 zmk | src/ble.c | 5963
 zmk | src/boot/bootmode_to_magic_mapper.c | 179
-zmk | src/conditional_layer.c | 386
+zmk | src/combo.c | 3236
+zmk | src/conditional_layer.c | 510
 zmk | src/endpoints.c | 2431
-zmk | src/event_manager.c | 326
+zmk | src/event_manager.c | 457
 zmk | src/events/activity_state_changed.c | 87
 zmk | src/events/battery_state_changed.c | 111
 zmk | src/events/ble_active_profile_changed.c | 83
 zmk | src/events/endpoint_changed.c | 73
-zmk | src/events/keycode_state_changed.c | 110
+zmk | src/events/keycode_state_changed.c | 136
 zmk | src/events/layer_state_changed.c | 76
 zmk | src/events/modifiers_state_changed.c | 36
-zmk | src/events/position_state_changed.c | 111
+zmk | src/events/position_state_changed.c | 137
 zmk | src/events/sensor_event.c | 81
 zmk | src/events/split_peripheral_status_changed.c | 44
 zmk | src/events/usb_conn_state_changed.c | 67
-zmk | src/hid.c | 1459
+zmk | src/hid.c | 1727
 zmk | src/hid_listener.c | 917
 zmk | src/hog.c | 3175
-zmk | src/keymap.c | 3893
+zmk | src/keymap.c | 5164
 zmk | src/main.c | 61
 zmk | src/matrix_transform.c | 256
 zmk | src/physical_layouts.c | 2236

@@ -3,6 +3,9 @@
 # symbol | name | address
 # project | file | bytes
 symbol | usb_enable | absent
+symbol | zmk_event_sub_behavior_hold_tapzmk_position_state_changed | absent
+symbol | zmk_event_sub_combozmk_position_state_changed | absent
+symbol | zmk_event_sub_keymapzmk_position_state_changed | absent
 hal_nordic | nrfx/drivers/src/nrfx_clock.c | 561
 hal_nordic | nrfx/drivers/src/nrfx_gpiote.c | 2422
 hal_nordic | nrfx/drivers/src/nrfx_nvmc.c | 144

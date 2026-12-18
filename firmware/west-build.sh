@@ -69,7 +69,10 @@ SDK=$(cd "$(dirname "$CC_PATH")/.." && pwd)
     echo "zephyr-sdk-gcc $SDK/lib/gcc $SDK/share/licenses/gcc"
 } >"$WS/projects.txt"
 rm -rf "$OUT/licenses/zmk"
-python3 "$MODULE/tools/components.py" zmk "$WS/projects.txt" "$OUT" --symbols usb_enable \
+# The listener symbols record the order ZMK hands a key press to its
+# listeners: hold-tap, then combos, then the keymap (tests/test_keymap_dts.py).
+LISTENERS=zmk_event_sub_behavior_hold_tapzmk_position_state_changed,zmk_event_sub_combozmk_position_state_changed,zmk_event_sub_keymapzmk_position_state_changed
+python3 "$MODULE/tools/components.py" zmk "$WS/projects.txt" "$OUT" --symbols "usb_enable,$LISTENERS" \
     nano_left="$WS/build/nano_left" nano_right="$WS/build/nano_right" \
     settings_reset="$WS/build/settings_reset" nano_left-logging="$WS/build/nano_left-logging" \
     nano_right-logging="$WS/build/nano_right-logging"

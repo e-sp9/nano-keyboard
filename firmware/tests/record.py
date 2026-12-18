@@ -7,7 +7,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 RECORD = ROOT / "firmware" / "record"
-IMAGES = ("nano_left", "nano_right", "settings_reset", "nano_left-logging", "nano_right-logging")
+IMAGES = (
+    "nano_left",
+    "nano_right",
+    "settings_reset",
+    "nano_left-logging",
+    "nano_right-logging",
+)
 
 
 @cache
@@ -56,7 +62,9 @@ def node(image, header):
 
 def prop(body, name):
     """Value of a property at the top level of a node body."""
-    flat = re.sub(r"\n\t*[\w@,-]+(: [\w@,-]+)? \{.*?\n\t*\};", "", body, flags=re.DOTALL)
+    flat = re.sub(
+        r"\n\t*[\w@,-]+(: [\w@,-]+)? \{.*?\n\t*\};", "", body, flags=re.DOTALL
+    )
     m = re.search(rf"^\s*{re.escape(name)}( = (.*?))?;$", flat, re.MULTILINE)
     assert m, name
     return m.group(2) if m.group(1) else True

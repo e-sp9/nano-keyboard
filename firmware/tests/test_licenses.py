@@ -17,8 +17,13 @@ DIST = FW / "dist"
 LICENSES = DIST / "licenses"
 NOTICE = (DIST / "NOTICE.md").read_text()
 BOOTLOADER = {"H": ci.BOOTLOADER_HEX, "U": ci.BOOTLOADER_UF2}
-ZMK = {"L": "nano_left.uf2", "R": "nano_right.uf2", "S": "settings_reset.uf2",
-       "LL": "nano_left-logging.uf2", "RL": "nano_right-logging.uf2"}
+ZMK = {
+    "L": "nano_left.uf2",
+    "R": "nano_right.uf2",
+    "S": "settings_reset.uf2",
+    "LL": "nano_left-logging.uf2",
+    "RL": "nano_right-logging.uf2",
+}
 KINDS = {"bootloader": BOOTLOADER, "zmk": ZMK}
 
 
@@ -43,12 +48,21 @@ def notice_rows(kind):
             continue
         projects = {p for p, _ in links}
         assert len(projects) == 1, line
-        rows[projects.pop()] = (set(cells[2].split()), cells[3], {f for _, f in links}, cells[5])
+        rows[projects.pop()] = (
+            set(cells[2].split()),
+            cells[3],
+            {f for _, f in links},
+            cells[5],
+        )
     return rows
 
 
 def test_labels_name_every_image():
-    assert set(BOOTLOADER.values()) | set(ZMK.values()) == {ci.BOOTLOADER_HEX, ci.BOOTLOADER_UF2, *ci.APP_UF2}
+    assert set(BOOTLOADER.values()) | set(ZMK.values()) == {
+        ci.BOOTLOADER_HEX,
+        ci.BOOTLOADER_UF2,
+        *ci.APP_UF2,
+    }
     assert {f"{i}.uf2" for i in IMAGES} == set(ZMK.values())
     for label, image in {**BOOTLOADER, **ZMK}.items():
         assert f"| {label} | `{image}`" in NOTICE, label
@@ -63,7 +77,9 @@ def test_every_project_in_the_images_has_a_row_with_its_texts(kind):
     assert set(rows) == projects
     for project, (labels, license, files, notice) in rows.items():
         # the images that hold the project, as the records say
-        assert labels == {label for label, r in records.items() if project in r}, project
+        assert labels == {label for label, r in records.items() if project in r}, (
+            project
+        )
         # the row links exactly the files the build copied, and they are there
         copied = set().union(*(records[label][project][0] for label in labels))
         assert files == copied, project
@@ -80,16 +96,30 @@ def test_every_project_in_the_images_has_a_row_with_its_texts(kind):
 
 
 def test_no_license_file_is_left_out_of_the_table():
-    linked = {(kind, p, f) for kind in KINDS for p, (_, _, files, _) in notice_rows(kind).items() for f in files}
-    present = {(path.relative_to(LICENSES).parts[0], path.relative_to(LICENSES).parts[1],
-                "/".join(path.relative_to(LICENSES).parts[2:])) for path in LICENSES.rglob("*") if path.is_file()}
+    linked = {
+        (kind, p, f)
+        for kind in KINDS
+        for p, (_, _, files, _) in notice_rows(kind).items()
+        for f in files
+    }
+    present = {
+        (
+            path.relative_to(LICENSES).parts[0],
+            path.relative_to(LICENSES).parts[1],
+            "/".join(path.relative_to(LICENSES).parts[2:]),
+        )
+        for path in LICENSES.rglob("*")
+        if path.is_file()
+    }
     assert present == linked
 
 
 def test_update_uf2_carries_the_mbr_and_the_table_says_so():
     blocks = ci.read_uf2(DIST / ci.BOOTLOADER_UF2)
-    assert any(a + size <= ci.MBR_SIZE for a, size, *_ in blocks)  # blocks for 0x0-0x1000
-    labels, license, files, _ = notice_rows("bootloader")["mbr"]
+    assert any(
+        a + size <= ci.MBR_SIZE for a, size, *_ in blocks
+    )  # blocks for 0x0-0x1000
+    labels, _, files, _ = notice_rows("bootloader")["mbr"]
     assert "U" in labels and any("licence-agreement" in f for f in files)
     # the SWD image takes the MBR inside the SoftDevice hex
     labels, _, files, _ = notice_rows("bootloader")["softdevice-s140"]
@@ -100,13 +130,18 @@ def test_license_texts_are_the_originals():
     """Spot checks against the texts the review quoted."""
     adafruit = (LICENSES / "bootloader" / "adafruit-bootloader" / "LICENSE").read_text()
     assert "Copyright (c) 2016 Adafruit Industries" in adafruit
-    assert "The above copyright notice and this permission notice shall be included" in adafruit
+    assert (
+        "The above copyright notice and this permission notice shall be included"
+        in adafruit
+    )
     zmk = (LICENSES / "zmk" / "zmk" / "LICENSE").read_text()
     assert "The ZMK Contributors" in zmk and "Permission is hereby granted" in zmk
     tinyusb = (LICENSES / "bootloader" / "tinyusb" / "LICENSE").read_text()
     assert "Permission is hereby granted" in tinyusb
-    for name in ("softdevice-s140/s140_nrf52_6.1.1_license-agreement.txt",
-                 "mbr/mbr_nrf52_2.4.1_licence-agreement.txt"):
+    for name in (
+        "softdevice-s140/s140_nrf52_6.1.1_license-agreement.txt",
+        "mbr/mbr_nrf52_2.4.1_licence-agreement.txt",
+    ):
         text = (LICENSES / "bootloader" / name).read_text()
         assert "Nordic Semiconductor ASA integrated circuit" in text, name
     nano = (FW / "LICENSE").read_text()

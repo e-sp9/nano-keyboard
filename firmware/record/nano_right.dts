@@ -598,6 +598,12 @@
 			compatible = "zmk,behavior-transparent";
 			#binding-cells = < 0x0 >;
 			display-name = "Transparent";
+			phandle = < 0x10 >;
+		};
+		none: none {
+			compatible = "zmk,behavior-none";
+			#binding-cells = < 0x0 >;
+			display-name = "None";
 			phandle = < 0xe >;
 		};
 		mo: momentary_layer {
@@ -606,11 +612,18 @@
 			display-name = "Momentary Layer";
 			phandle = < 0xa >;
 		};
+		tog: toggle_layer {
+			compatible = "zmk,behavior-toggle-layer";
+			#binding-cells = < 0x1 >;
+			display-name = "Toggle Layer";
+			locking;
+			phandle = < 0x22 >;
+		};
 		sys_reset: sysreset {
 			compatible = "zmk,behavior-reset";
 			#binding-cells = < 0x0 >;
 			display-name = "Reset";
-			phandle = < 0x11 >;
+			phandle = < 0x20 >;
 		};
 		bootloader: bootload {
 			compatible = "zmk,behavior-reset";
@@ -618,7 +631,7 @@
 			bootloader;
 			#binding-cells = < 0x0 >;
 			display-name = "Bootloader";
-			phandle = < 0xf >;
+			phandle = < 0x1e >;
 		};
 		rgb_ug: rgb_ug {
 			compatible = "zmk,behavior-rgb-underglow";
@@ -629,7 +642,7 @@
 			compatible = "zmk,behavior-bluetooth";
 			#binding-cells = < 0x2 >;
 			display-name = "Bluetooth";
-			phandle = < 0x10 >;
+			phandle = < 0x1f >;
 		};
 		ext_power: extpower {
 			compatible = "zmk,behavior-ext-power";
@@ -640,7 +653,7 @@
 			compatible = "zmk,behavior-outputs";
 			#binding-cells = < 0x1 >;
 			display-name = "Output Selection";
-			phandle = < 0x12 >;
+			phandle = < 0x21 >;
 		};
 		macro_tap: macro_tap {
 			compatible = "zmk,macro-control-mode-tap";
@@ -711,6 +724,121 @@
 			acceleration-exponent = < 0x0 >;
 			phandle = < 0xd >;
 		};
+		lt_spc: lt_spc {
+			compatible = "zmk,behavior-hold-tap";
+			display-name = "Space Layer-Tap";
+			#binding-cells = < 0x2 >;
+			flavor = "balanced";
+			tapping-term-ms = < 0xc8 >;
+			quick-tap-ms = < 0x96 >;
+			retro-tap;
+			bindings = < &mo >, < &kp >;
+			phandle = < 0xf >;
+		};
+		jis_at: jis_at {
+			compatible = "zmk,behavior-mod-morph";
+			#binding-cells = < 0x0 >;
+			bindings = < &kp 0x7002f >, < &kp 0x7002f >;
+			mods = < 0x22 >;
+			keep-mods = < 0x0 >;
+			phandle = < 0x1b >;
+		};
+		jis_caret: jis_caret {
+			compatible = "zmk,behavior-mod-morph";
+			#binding-cells = < 0x0 >;
+			bindings = < &kp 0x7002e >, < &kp 0x7002e >;
+			mods = < 0x22 >;
+			keep-mods = < 0x0 >;
+			phandle = < 0x1c >;
+		};
+		jis_equal: jis_equal {
+			compatible = "zmk,behavior-mod-morph";
+			#binding-cells = < 0x0 >;
+			bindings = < &kp 0x207002d >, < &kp 0x2070033 >;
+			mods = < 0x22 >;
+			keep-mods = < 0x0 >;
+			phandle = < 0x1d >;
+		};
+		jis_grave: jis_grave {
+			compatible = "zmk,behavior-mod-morph";
+			#binding-cells = < 0x0 >;
+			bindings = < &kp 0x207002f >, < &kp 0x207002e >;
+			mods = < 0x22 >;
+			keep-mods = < 0x0 >;
+			phandle = < 0x12 >;
+		};
+		jis_minus: jis_minus {
+			compatible = "zmk,behavior-mod-morph";
+			#binding-cells = < 0x0 >;
+			bindings = < &kp 0x7002d >, < &kp 0x2070087 >;
+			mods = < 0x22 >;
+			keep-mods = < 0x0 >;
+			phandle = < 0x14 >;
+		};
+		jis_n0: jis_n0 {
+			compatible = "zmk,behavior-mod-morph";
+			#binding-cells = < 0x0 >;
+			bindings = < &kp 0x70027 >, < &kp 0x2070026 >;
+			mods = < 0x22 >;
+			keep-mods = < 0x0 >;
+			phandle = < 0x1a >;
+		};
+		jis_n2: jis_n2 {
+			compatible = "zmk,behavior-mod-morph";
+			#binding-cells = < 0x0 >;
+			bindings = < &kp 0x7001f >, < &kp 0x7002f >;
+			mods = < 0x22 >;
+			keep-mods = < 0x0 >;
+			phandle = < 0x15 >;
+		};
+		jis_n6: jis_n6 {
+			compatible = "zmk,behavior-mod-morph";
+			#binding-cells = < 0x0 >;
+			bindings = < &kp 0x70023 >, < &kp 0x7002e >;
+			mods = < 0x22 >;
+			keep-mods = < 0x0 >;
+			phandle = < 0x16 >;
+		};
+		jis_n7: jis_n7 {
+			compatible = "zmk,behavior-mod-morph";
+			#binding-cells = < 0x0 >;
+			bindings = < &kp 0x70024 >, < &kp 0x2070023 >;
+			mods = < 0x22 >;
+			keep-mods = < 0x0 >;
+			phandle = < 0x17 >;
+		};
+		jis_n8: jis_n8 {
+			compatible = "zmk,behavior-mod-morph";
+			#binding-cells = < 0x0 >;
+			bindings = < &kp 0x70025 >, < &kp 0x2070034 >;
+			mods = < 0x22 >;
+			keep-mods = < 0x0 >;
+			phandle = < 0x18 >;
+		};
+		jis_n9: jis_n9 {
+			compatible = "zmk,behavior-mod-morph";
+			#binding-cells = < 0x0 >;
+			bindings = < &kp 0x70026 >, < &kp 0x2070025 >;
+			mods = < 0x22 >;
+			keep-mods = < 0x0 >;
+			phandle = < 0x19 >;
+		};
+		jis_semi: jis_semi {
+			compatible = "zmk,behavior-mod-morph";
+			#binding-cells = < 0x0 >;
+			bindings = < &kp 0x70033 >, < &kp 0x70034 >;
+			mods = < 0x22 >;
+			keep-mods = < 0x0 >;
+			phandle = < 0x11 >;
+		};
+		jis_sqt: jis_sqt {
+			compatible = "zmk,behavior-mod-morph";
+			#binding-cells = < 0x0 >;
+			bindings = < &kp 0x2070024 >, < &kp 0x207001f >;
+			mods = < 0x22 >;
+			keep-mods = < 0x0 >;
+			phandle = < 0x13 >;
+		};
 	};
 	mkp_input_listener: mkp_input_listener {
 		compatible = "zmk,input-listener";
@@ -724,26 +852,57 @@
 		compatible = "zmk,input-listener";
 		device = < &msc >;
 	};
+	combos {
+		compatible = "zmk,combos";
+		eisu {
+			timeout-ms = < 0x32 >;
+			key-positions = < 0xf 0x10 >;
+			bindings = < &kp 0x70091 >;
+			layers = < 0x0 0x1 >;
+		};
+		kana {
+			timeout-ms = < 0x32 >;
+			key-positions = < 0x13 0x14 >;
+			bindings = < &kp 0x70090 >;
+			layers = < 0x0 0x1 >;
+		};
+	};
 	conditional_layers {
 		compatible = "zmk,conditional-layers";
-		adjust {
-			if-layers = < 0x1 0x2 >;
-			then-layer = < 0x3 >;
+		adjust_us {
+			if-layers = < 0x2 0x4 >;
+			then-layer = < 0x5 >;
+		};
+		adjust_jis {
+			if-layers = < 0x3 0x4 >;
+			then-layer = < 0x5 >;
 		};
 	};
 	keymap {
 		compatible = "zmk,keymap";
-		default_layer {
-			bindings = < &kp 0x7002b &kp 0x70014 &kp 0x7001a &kp 0x70008 &kp 0x70015 &kp 0x70017 &kp 0x7001c &kp 0x70018 &kp 0x7000c &kp 0x70012 &kp 0x70013 &kp 0x7002a &kp 0x700e0 &kp 0x70004 &kp 0x70016 &kp 0x70007 &kp 0x70009 &kp 0x7000a &kp 0x7000b &kp 0x7000d &kp 0x7000e &kp 0x7000f &kp 0x70033 &kp 0x70028 &kp 0x700e1 &kp 0x7001d &kp 0x7001b &kp 0x70006 &kp 0x70019 &kp 0x70005 &kp 0x70011 &kp 0x70010 &kp 0x70036 &kp 0x70037 &kp 0x70038 &kp 0x700e5 &kp 0x70029 &kp 0x700e2 &kp 0x700e3 &kp 0x70091 &mo 0x1 &kp 0x7002c &kp 0x7002c &mo 0x2 &kp 0x70090 &kp 0x700e7 &kp 0x700e6 &kp 0x7002d >;
+		us_base {
+			display-name = "US_BASE";
+			bindings = < &kp 0x7002b &kp 0x70014 &kp 0x7001a &kp 0x70008 &kp 0x70015 &kp 0x70017 &kp 0x7001c &kp 0x70018 &kp 0x7000c &kp 0x70012 &kp 0x70013 &kp 0x7002a &kp 0x700e0 &kp 0x70004 &kp 0x70016 &kp 0x70007 &kp 0x70009 &kp 0x7000a &kp 0x7000b &kp 0x7000d &kp 0x7000e &kp 0x7000f &kp 0x70033 &kp 0x70028 &kp 0x700e1 &kp 0x7001d &kp 0x7001b &kp 0x70006 &kp 0x70019 &kp 0x70005 &kp 0x70011 &kp 0x70010 &kp 0x70036 &kp 0x70037 &kp 0x70038 &kp 0x700e5 &none &kp 0x70029 &kp 0x70035 &kp 0x700e2 &kp 0x700e3 &lt_spc 0x2 0x7002c &lt_spc 0x4 0x7002c &kp 0x700e7 &kp 0x700e6 &kp 0x70034 &kp 0x7002d &none >;
 		};
-		lower_layer {
-			bindings = < &kp 0x70035 &kp 0x7001e &kp 0x7001f &kp 0x70020 &kp 0x70021 &kp 0x70022 &kp 0x70023 &kp 0x70024 &kp 0x70025 &kp 0x70026 &kp 0x70027 &kp 0x7004c &trans &kp 0x207001e &kp 0x207001f &kp 0x2070020 &kp 0x2070021 &kp 0x2070022 &kp 0x2070023 &kp 0x2070024 &kp 0x2070025 &kp 0x2070026 &kp 0x2070027 &trans &trans &kp 0x70034 &kp 0x2070034 &kp 0x7002d &kp 0x7002e &kp 0x70031 &kp 0x207002d &kp 0x207002e &kp 0x7002f &kp 0x70030 &kp 0x2070031 &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans >;
+		jis_base {
+			display-name = "JIS_BASE";
+			bindings = < &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &jis_semi &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &jis_grave &trans &trans &lt_spc 0x3 0x7002c &trans &trans &trans &jis_sqt &jis_minus &trans >;
 		};
-		raise_layer {
+		us_lower {
+			display-name = "US_LOWER";
+			bindings = < &kp 0x70035 &kp 0x7001e &kp 0x7001f &kp 0x70020 &kp 0x70021 &kp 0x70022 &kp 0x70023 &kp 0x70024 &kp 0x70025 &kp 0x70026 &kp 0x70027 &kp 0x7004c &trans &kp 0x207001e &kp 0x207001f &kp 0x2070020 &kp 0x2070021 &kp 0x2070022 &kp 0x2070023 &kp 0x2070024 &kp 0x2070025 &kp 0x2070026 &kp 0x2070027 &trans &trans &kp 0x207002d &kp 0x207002e &kp 0x207002f &kp 0x2070030 &kp 0x2070031 &kp 0x7002d &kp 0x7002e &kp 0x7002f &kp 0x70030 &kp 0x70031 &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans >;
+		};
+		jis_lower {
+			display-name = "JIS_LOWER";
+			bindings = < &jis_grave &kp 0x7001e &jis_n2 &kp 0x70020 &kp 0x70021 &kp 0x70022 &jis_n6 &jis_n7 &jis_n8 &jis_n9 &jis_n0 &kp 0x7004c &trans &kp 0x207001e &jis_at &kp 0x2070020 &kp 0x2070021 &kp 0x2070022 &jis_caret &kp 0x2070023 &kp 0x2070034 &kp 0x2070025 &kp 0x2070026 &trans &trans &kp 0x2070087 &kp 0x2070033 &kp 0x2070030 &kp 0x2070032 &kp 0x2070089 &jis_minus &jis_equal &kp 0x70030 &kp 0x70032 &kp 0x70089 &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans >;
+		};
+		raise {
+			display-name = "RAISE";
 			bindings = < &trans &kp 0x7003a &kp 0x7003b &kp 0x7003c &kp 0x7003d &kp 0x7003e &kp 0x7003f &kp 0x70040 &kp 0x70041 &kp 0x70042 &kp 0x70043 &trans &trans &kp 0x70044 &kp 0x70045 &kp 0xc00b6 &kp 0xc00cd &kp 0xc00b5 &kp 0x70050 &kp 0x70051 &kp 0x70052 &kp 0x7004f &trans &trans &trans &kp 0xc0070 &kp 0xc006f &kp 0xc00e2 &kp 0xc00ea &kp 0xc00e9 &kp 0x7004a &kp 0x7004e &kp 0x7004b &kp 0x7004d &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans >;
 		};
-		adjust_layer {
-			bindings = < &bootloader &bt 0x3 0x0 &bt 0x3 0x1 &bt 0x3 0x2 &bt 0x3 0x3 &bt 0x3 0x4 &trans &trans &trans &trans &sys_reset &bootloader &trans &sys_reset &trans &trans &trans &trans &out 0x1 &out 0x2 &out 0x0 &trans &trans &trans &trans &bt 0x0 0x0 &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans >;
+		adjust {
+			display-name = "ADJUST";
+			bindings = < &bootloader &bt 0x3 0x0 &bt 0x3 0x1 &bt 0x3 0x2 &bt 0x3 0x3 &bt 0x3 0x4 &trans &trans &trans &trans &sys_reset &bootloader &trans &sys_reset &trans &trans &trans &trans &out 0x1 &out 0x2 &out 0x0 &tog 0x1 &trans &trans &trans &bt 0x0 0x0 &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans >;
 		};
 	};
 };

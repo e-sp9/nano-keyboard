@@ -54,7 +54,9 @@ def pins():
     m = PINMAP["matrix"]
     v = PINMAP["signals"]["VBAT_SENSE"]
     divider = v["bottom_ohms"] / (v["top_ohms"] + v["bottom_ohms"])
-    assert ADC_GAIN == "ADC_GAIN_1" and BATTERY_MAX_V * divider < ADC_REFERENCE_MV / 1000
+    assert (
+        ADC_GAIN == "ADC_GAIN_1" and BATTERY_MAX_V * divider < ADC_REFERENCE_MV / 1000
+    )
     rows = "\n            , ".join(
         f"<{gpio(p)} (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>" for p in m["row_pins"]
     )

@@ -12,7 +12,7 @@ nanoは4行12列のキーを格子状に並べた折りたたみ式のオーソ�
 実寸モック A をもとにした[実機の設計案と部品表（Step 1）](docs/hardware-architecture.md)をまとめました。開いたときは 216.0 × 76.4 mm です。左右で同じ基板を使い、電池交換や初回の書き込みができるように上からねじで固定します。
 
 - [左右共通基板の回路と配置・配線（Step 2-A）](pcb/README.md)
-- [ファームウェアとブートローダー（Step 2-C）](firmware/README.md) ・ [書き込みと更新の手順](firmware/FLASHING.md) ・ [キーマップの案（仮）](firmware/keymap/options.html)
+- [ファームウェアとブートローダー（Step 2-C）](firmware/README.md) ・ [書き込みと更新の手順](firmware/FLASHING.md) ・ [キーマップ](firmware/keymap/keymap.html)
 - [実機用ケースと公差試験片の印刷・組み立て（Step 2-B）](docs/printed-case.md) ・ [基板モックとケースの干渉検査](docs/board-fit.md)
 
 以下の印刷データは引き続き固定キーのモック用です。

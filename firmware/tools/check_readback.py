@@ -33,7 +33,9 @@ def compare(prefix, image=IMAGE):
             missing.append(address)
         elif memory[address] != hexfile[address]:
             mismatches.append((address, hexfile[address], memory[address]))
-    approtect = int.from_bytes(bytes(memory.get(APPROTECT + i, 0xFF) for i in range(4)), "little")
+    approtect = int.from_bytes(
+        bytes(memory.get(APPROTECT + i, 0xFF) for i in range(4)), "little"
+    )
     return len(hexfile.addresses()), mismatches, missing, approtect
 
 
@@ -46,8 +48,10 @@ def main():
         print(f"  0x{address:08X}: image 0x{want:02X}, read 0x{got:02X}")
     if missing:
         print(f"  {len(missing)} bytes were not read back, first at 0x{missing[0]:08X}")
-    note = {0xFFFFFFFF: "erased (build code Dxx, or Fxx before its first reset)",
-            0x0000005A: "HwDisabled, written by the bootloader on build code Fxx"}
+    note = {
+        0xFFFFFFFF: "erased (build code Dxx, or Fxx before its first reset)",
+        0x0000005A: "HwDisabled, written by the bootloader on build code Fxx",
+    }
     print(f"UICR.APPROTECT 0x{approtect:08X}: {note.get(approtect, 'unexpected')}")
     ok = not mismatches and not missing and approtect in note
     print("match" if ok else "MISMATCH")
