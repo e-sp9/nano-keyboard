@@ -1,0 +1,24 @@
+# Copyright (c) 2026 e-sp9
+# SPDX-License-Identifier: MIT
+
+description: |
+  Battery voltage through a resistor divider into one SAADC channel. The
+  gain, reference, acquisition time, resolution and oversampling come from
+  the channel node under &adc that io-channels points to.
+
+compatible: "e-sp9,nano-battery"
+
+include: sensor-device.yaml
+
+properties:
+  io-channels:
+    required: true
+    description: The ADC channel that reads the divider output.
+  output-ohms:
+    type: int
+    required: true
+    description: Resistance between the ADC input and ground.
+  full-ohms:
+    type: int
+    required: true
+    description: Total resistance of the divider.

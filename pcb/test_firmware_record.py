@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""The recorded ZMK build: pinned sources, container and UF2 hashes."""
+"""The recorded firmware build: pinned sources, container and image hashes."""
 
 import re
 
@@ -23,12 +23,12 @@ def test_sources_and_container_are_pinned():
     assert 'diff -u "$MODULE/west.lock"' in INNER  # the build stops when a module moved
 
 
-def test_uf2_hashes_are_recorded():
-    recorded = (FW / "uf2.sha256").read_text()
+def test_image_hashes_are_recorded():
+    recorded = (FW / "dist" / "SHA256SUMS").read_text()
     rows = dict(reversed(line.split()) for line in recorded.splitlines())
-    assert set(rows) == {"nano_left.uf2", "nano_right.uf2"}
+    assert {"nano_left.uf2", "nano_right.uf2", "settings_reset.uf2"} <= set(rows)
     assert all(re.fullmatch(r"[0-9a-f]{64}", v) and v in README for v in rows.values())
     assert rows["nano_left.uf2"] != rows["nano_right.uf2"]
-    built = ROOT / ".scratch" / "zmk" / "out" / "sha256.txt"
+    built = ROOT / ".scratch" / "out" / "SHA256SUMS"
     if built.exists():  # a local build must reproduce the record
         assert built.read_text() == recorded

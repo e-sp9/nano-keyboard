@@ -1,0 +1,65 @@
+Files: include/dt-bindings/zmk/hid_usage.h include/dt-bindings/zmk/hid_usage_pages.h
+
+/*
+ * Copyright (c) 2020 The ZMK Contributors
+ *
+ * SPDX-License-Identifier: MIT
+ *
+ * Based on HID Usage Tables 1.21,
+ * Copyright © 1996-2020, USB Implementers Forum,
+ * https://www.usb.org/sites/default/files/hut1_21.pdf
+ */
+
+
+Files: include/zmk/battery.h include/zmk/endpoints_types.h include/zmk/events/endpoint_changed.h module/include/zmk/debounce.h module/lib/zmk_debounce/debounce.c src/conditional_layer.c src/events/endpoint_changed.c
+
+/*
+ * Copyright (c) 2021 The ZMK Contributors
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+
+Files: include/zmk/events/split_peripheral_status_changed.h include/zmk/hid_indicators_types.h include/zmk/stdlib.h include/zmk/virtual_key_position.h module/drivers/kscan/kscan_gpio.c module/drivers/kscan/kscan_gpio.h src/events/split_peripheral_status_changed.c src/split/bluetooth/peripheral.c src/stdlib.c
+
+/*
+ * Copyright (c) 2022 The ZMK Contributors
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+
+Files: include/zmk/physical_layouts.h include/zmk/pointing/input_split.h src/boot/bootmode_to_magic_mapper.c src/physical_layouts.c
+
+/*
+ * Copyright (c) 2024 The ZMK Contributors
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+
+Files: include/zmk/pm.h include/zmk/settings.h src/behavior.c src/settings/reset_settings_nvs.c src/settings/reset_settings_on_start.c src/workqueue.c
+
+/*
+ * Copyright (c) 2023 The ZMK Contributors
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+
+Files: include/zmk/split/central.h include/zmk/split/transport/central.h include/zmk/split/transport/peripheral.h include/zmk/split/transport/types.h src/split/bluetooth/peripheral.h src/split/bluetooth/service.h src/split/central.c src/split/peripheral.c
+
+/*
+ * Copyright (c) 2025 The ZMK Contributors
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+
+Files: module/drivers/kscan/kscan_gpio_matrix.c
+
+/*
+ * Copyright (c) 2020-2021 The ZMK Contributors
+ *
+ * SPDX-License-Identifier: MIT
+ */

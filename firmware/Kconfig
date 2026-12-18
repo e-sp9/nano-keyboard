@@ -1,0 +1,37 @@
+# Copyright (c) 2026 e-sp9
+# SPDX-License-Identifier: MIT
+
+config NANO_POF
+	bool "Enter System OFF on the power-fail warning"
+	default y if BOARD_NANO_LEFT || BOARD_NANO_RIGHT
+	depends on SOC_SERIES_NRF52X
+	select POWEROFF
+	select NRFX_POWER
+	help
+	  Closing the case opens the load switch and VDD falls slowly through
+	  1.57-1.70 V, where the nRF52840 is specified neither to run nor to
+	  reset. Enable the power-fail comparator and, on the first warning,
+	  stop the radio, arm the key matrix as the wake source and enter
+	  System OFF. See src/pof.c.
+
+config NANO_POF_THRESHOLD_MV
+	int "Power-fail comparator threshold in mV"
+	default 2200
+	range 1700 2800
+	depends on NANO_POF
+	help
+	  Falling-supply threshold in steps of 100 mV, tolerance +-5 %
+	  (nRF52840 PS v1.11, 5.3.8.4). Keep it equal to NANO_POF_THRESHOLD in
+	  bootloader/nano/board.h.
+
+DT_COMPAT_E_SP9_NANO_BATTERY := e-sp9,nano-battery
+
+config NANO_BATTERY
+	bool "nano battery voltage driver"
+	default $(dt_compat_enabled,$(DT_COMPAT_E_SP9_NANO_BATTERY))
+	depends on SENSOR
+	select ADC
+	help
+	  Battery voltage through the 2.2 MOhm / 150 kOhm divider on AIN2,
+	  read with the ADC channel settings from the devicetree and rounded
+	  once at the end. See src/battery.c.

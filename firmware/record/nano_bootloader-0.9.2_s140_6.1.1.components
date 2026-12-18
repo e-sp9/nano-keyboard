@@ -1,0 +1,14 @@
+# nano_bootloader-0.9.2_s140_6.1.1: projects whose code or data is in the image, from the link map and the
+# compiler's dependency lists (merged hex files: the bytes of the hex).
+# bytes = loaded bytes of the objects whose source is in the project.
+# License files are in licenses/bootloader/<project>/. notice = the project root has a NOTICE file.
+# project | bytes | sources | headers | SPDX identifiers in those files | license files | notice
+adafruit-bootloader | 11012 | 9 | 12 | - | LICENSE src/usb/uf2/LICENSE HEADERS.txt | no
+arm-gnu-toolchain | 2537 | 9 | 28 | BSD-3-Clause | license.txt HEADERS.txt | no
+cmsis | 0 | 0 | 5 | - | HEADERS.txt | no
+nano | 208 | 1 | 1 | MIT | LICENSE | no
+nordic-sdk | 9570 | 8 | 18 | - | HEADERS.txt | no
+nordic-sdk11 | 13661 | 9 | 15 | - | HEADERS.txt | no
+nrfx | 9785 | 4 | 31 | Apache-2.0 | LICENSE LICENSE-2.0.txt HEADERS.txt | no
+softdevice-s140 | 153832 | 1 | 18 | - | s140_nrf52_6.1.1_license-agreement.txt HEADERS.txt | no
+tinyusb | 17399 | 7 | 19 | - | LICENSE HEADERS.txt | no

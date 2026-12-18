@@ -135,10 +135,12 @@ def test_rotation_reverses_rows_and_columns_on_the_left():
     assert (rows, cols) == (ROWS, 2 * COLS)
 
 
-def test_placeholder_keymap_has_48_bindings_per_layer():
+def test_keymap_has_48_bindings_per_layer():
     keymap = (BOARD / "nano.keymap").read_text()
+    # the layers of the keymap node; behaviors and combos have bindings too
+    keymap = keymap[keymap.index('compatible = "zmk,keymap";') :]
     layers = re.findall(r"bindings = <(.*?)>;", keymap, re.DOTALL)
-    assert len(layers) == 2
+    assert len(layers) >= 2
     for body in layers:
         assert len(re.findall(r"&\w+", body)) == 48
     layout = (BOARD / "nano-layouts.dtsi").read_text()

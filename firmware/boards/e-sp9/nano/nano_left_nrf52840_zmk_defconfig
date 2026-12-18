@@ -23,7 +23,8 @@ CONFIG_BUILD_OUTPUT_UF2=y
 CONFIG_ZMK_BLE=y
 CONFIG_ZMK_USB=y
 
-# bMaxPower in units of 2 mA: 100 mA. The board takes at most 87 mA from VBUS
-# (pcb/circuit.py usb_input). The value is the Zephyr default, stated here so
-# that the test can compare it with the circuit.
-CONFIG_USB_MAX_POWER=50
+# bMaxPower stays at the Zephyr default, 50 in units of 2 mA (100 mA). The
+# board takes at most 87 mA from VBUS (pcb/circuit.py usb_input);
+# tests/test_zmk_config.py compares the generated value of every image that
+# enumerates with the circuit. Not set here: settings_reset is built for this
+# board without USB, and the assignment would warn there.

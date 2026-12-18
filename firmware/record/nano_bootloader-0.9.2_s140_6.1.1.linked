@@ -1,0 +1,52 @@
+# nano_bootloader-0.9.2_s140_6.1.1: source files whose objects the linker kept, with their loaded bytes, and
+# the symbols looked up in the link map (absent = not defined in the image).
+# symbol | name | address
+# project | file | bytes
+adafruit-bootloader | src/boards/boards.c | 1298
+adafruit-bootloader | src/dfu_ble_svc.c | 242
+adafruit-bootloader | src/dfu_init.c | 154
+adafruit-bootloader | src/flash_nrf5x.c | 4469
+adafruit-bootloader | src/main.c | 1163
+adafruit-bootloader | src/usb/msc_uf2.c | 1048
+adafruit-bootloader | src/usb/uf2/ghostfat.c | 1749
+adafruit-bootloader | src/usb/usb.c | 208
+adafruit-bootloader | src/usb/usb_desc.c | 681
+arm-gnu-toolchain | arm-none-eabi/lib/thumb/v7e-m+fp/hard/crt0.o | 132
+arm-gnu-toolchain | arm-none-eabi/lib/thumb/v7e-m+fp/hard/libc.a | 1077
+arm-gnu-toolchain | arm-none-eabi/lib/thumb/v7e-m+fp/hard/libc_nano.a | 371
+arm-gnu-toolchain | arm-none-eabi/lib/thumb/v7e-m+fp/hard/libnosys.a | 4
+arm-gnu-toolchain | lib/gcc/arm-none-eabi/12.3.1/thumb/v7e-m+fp/hard/crtbegin.o | 173
+arm-gnu-toolchain | lib/gcc/arm-none-eabi/12.3.1/thumb/v7e-m+fp/hard/crtend.o | 4
+arm-gnu-toolchain | lib/gcc/arm-none-eabi/12.3.1/thumb/v7e-m+fp/hard/crti.o | 8
+arm-gnu-toolchain | lib/gcc/arm-none-eabi/12.3.1/thumb/v7e-m+fp/hard/crtn.o | 16
+arm-gnu-toolchain | lib/gcc/arm-none-eabi/12.3.1/thumb/v7e-m+fp/hard/libgcc.a | 752
+nano | pinconfig.c | 208
+nordic-sdk | components/libraries/crc16/crc16.c | 54
+nordic-sdk | components/libraries/hci/hci_mem_pool.c | 5209
+nordic-sdk | components/libraries/hci/hci_slip.c | 893
+nordic-sdk | components/libraries/hci/hci_transport.c | 1044
+nordic-sdk | components/libraries/scheduler/app_scheduler.c | 378
+nordic-sdk | components/libraries/timer/app_timer.c | 1836
+nordic-sdk | components/libraries/util/app_error.c | 28
+nordic-sdk | components/libraries/util/app_util_platform.c | 128
+nordic-sdk11 | components/ble/ble_services/ble_dfu/ble_dfu.c | 1284
+nordic-sdk11 | components/ble/ble_services/ble_dis/ble_dis.c | 426
+nordic-sdk11 | components/drivers_nrf/pstorage/pstorage_raw.c | 854
+nordic-sdk11 | components/libraries/bootloader_dfu/bootloader.c | 1803
+nordic-sdk11 | components/libraries/bootloader_dfu/bootloader_settings.c | 4116
+nordic-sdk11 | components/libraries/bootloader_dfu/bootloader_util.c | 64
+nordic-sdk11 | components/libraries/bootloader_dfu/dfu_single_bank.c | 1926
+nordic-sdk11 | components/libraries/bootloader_dfu/dfu_transport_ble.c | 2680
+nordic-sdk11 | components/libraries/bootloader_dfu/dfu_transport_serial.c | 508
+nrfx | drivers/src/nrfx_nvmc.c | 140
+nrfx | drivers/src/nrfx_power.c | 311
+nrfx | mdk/gcc_startup_nrf52840.S | 8764
+nrfx | mdk/system_nrf52840.c | 570
+softdevice-s140 | s140_nrf52_6.1.1_softdevice.hex | 153832
+tinyusb | src/class/cdc/cdc_device.c | 3268
+tinyusb | src/class/msc/msc_device.c | 6212
+tinyusb | src/common/tusb_fifo.c | 1164
+tinyusb | src/device/usbd.c | 3095
+tinyusb | src/device/usbd_control.c | 542
+tinyusb | src/portable/nordic/nrf5x/dcd_nrf5x.c | 2958
+tinyusb | src/tusb.c | 160

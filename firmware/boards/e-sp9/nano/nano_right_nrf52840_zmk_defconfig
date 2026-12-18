@@ -21,3 +21,9 @@ CONFIG_CLOCK_CONTROL_NRF_K32SRC_150PPM=y
 
 CONFIG_BUILD_OUTPUT_UF2=y
 CONFIG_ZMK_BLE=y
+
+# The right half only charges from USB and does not enumerate (pcb/DESIGN.md,
+# USB から取る電流). ZMK enables the USB device stack on every nRF52840 and
+# then calls usb_enable() at boot, so switch the stack off here. The logging
+# image turns it back on with logging.conf.
+CONFIG_USB_DEVICE_STACK=n

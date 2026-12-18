@@ -1,0 +1,324 @@
+# Power-fail simulation of the bootloader (firmware/bootloader/sim, README.md). The bootloader's
+# main.c, bootloader.c, dfu_single_bank.c, dfu_init.c, msc_uf2.c, ghostfat.c and flash_nrf5x.c,
+# compiled for the build host, start from simulated flash and copy UF2 files into it. Each start runs
+# from the initial values of every variable. Sources: upstream is the pinned source; each patch
+# label is the source with the patches up to it. Seed 1. Inputs (SHA-256):
+#   d68c7cb3d510a125df19a2d283a5665d51b73c79247b7e3774c3502a54dc8a24  nano_bootloader-0.9.2_s140_6.1.1.hex
+#   39b6d88ce6858616808f134944939de9990dfdfd9be8708927d2276a237e0ac9  update-nano_bootloader-0.9.2_nosd.uf2
+#   ec9f7f9aae91aab8314ca5adfff9bb43f915814f2c810ed8804e46196e54b9d1  nano_right.uf2
+#   0ded142a8b35494cf051bbce4634794fb3070929075f2b267d6e3cb2af734c44  nano_left.uf2
+# Sources (SHA-256):
+#   0200cbd7be8546c9892893d0b384377e27e75eefdb391b00e4d0db69a5555881  bootloader/patches/0001-stop-flash-writes-after-the-power-fail-warning.patch
+#   7b7301b7e1dd35bd79feb648bd399516209ad3ac2a0b20cee4b0f3d4ac79d75c  bootloader/patches/0002-seal-the-settings-and-check-the-image-before-a-start-up-copy.patch
+#   cacafc02fd00136548c92bea6ade7ca19a7c2ab7d40044d0e74e1a394cb9674b  bootloader/sim/build-sim.sh
+#   edfa889f83f9b5d358e6b773564341f17a69068daeb340ccd7a44abbd3427152  bootloader/sim/pof_sim.c
+#   4d9a7836039598028d38f81c2b51d264701bd0ba0893ad1526828c6884e0c316  bootloader/sim/pof_sim.py
+#   a6da67577d523f122a955915efe511ef768d91a05b3dceea7cf6040d617a08cb  bootloader/sim/sim.h
+#   a635a1e81a0c9c2c98106d226526d26565b93d97b976f37e4c71d96815463b8b  bootloader/sim/sim_bootloader.c
+#   f83477aa2a34dfae1811085bf5fb7aa453a3153ac7fab471d27cc325152be468  bootloader/sim/sim_main.c
+#   38da0de01d820f83073f87cbd0907d8d74877047ff6aab64b3acfade0d91df25  bootloader/sim/sim_stubs.c
+#
+# 1. Supply drop during a copy: one run per step at which the supply falls below the threshold;
+# the counts are over all runs. Recovered: after the run, power on and copy files the way the user
+# would (the bootloader update while the bootloader is not the new one, then ZMK; at most three
+# copies, no SWD) until ZMK starts under the expected bootloader.
+# source | copy | runs | erases after the warning | writes after the warning | settings erased or written after the warning | COPY_BL after the warning | NVMC or MBR calls with POF on below the threshold | steps where a power loss leaves a valid flag on a half-written application | runs that stop with a valid flag on a half-written application | COPY_BL with a partial image | runs recovered | COPY_BL of an unverified image while recovering
+upstream | nano_left.uf2 | 1049 | 31785 | 31844 | 2095 | 0 | 65724 | 1028 | 0 | 0 | 1049 | 0
+upstream | update-nano_bootloader-0.9.2_nosd.uf2 | 163 | 1045 | 1055 | 0 | 162 | 2262 | 0 | 0 | 0 | 163 | 0
+0001 | nano_left.uf2 | 1051 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1051 | 0
+0001 | update-nano_bootloader-0.9.2_nosd.uf2 | 165 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 165 | 0
+0002 | nano_left.uf2 | 1051 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1051 | 0
+0002 | update-nano_bootloader-0.9.2_nosd.uf2 | 165 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 165 | 0
+#
+# Per page: in how many runs the page was erased (COPY_BL: requested) and written after the warning.
+# source | copy | page | runs erasing | runs writing
+upstream | nano_left.uf2 | 0x26000 | 17 | 18
+upstream | nano_left.uf2 | 0x27000 | 35 | 36
+upstream | nano_left.uf2 | 0x28000 | 53 | 54
+upstream | nano_left.uf2 | 0x29000 | 71 | 72
+upstream | nano_left.uf2 | 0x2A000 | 89 | 90
+upstream | nano_left.uf2 | 0x2B000 | 107 | 108
+upstream | nano_left.uf2 | 0x2C000 | 125 | 126
+upstream | nano_left.uf2 | 0x2D000 | 143 | 144
+upstream | nano_left.uf2 | 0x2E000 | 161 | 162
+upstream | nano_left.uf2 | 0x2F000 | 179 | 180
+upstream | nano_left.uf2 | 0x30000 | 197 | 198
+upstream | nano_left.uf2 | 0x31000 | 215 | 216
+upstream | nano_left.uf2 | 0x32000 | 233 | 234
+upstream | nano_left.uf2 | 0x33000 | 251 | 252
+upstream | nano_left.uf2 | 0x34000 | 269 | 270
+upstream | nano_left.uf2 | 0x35000 | 287 | 288
+upstream | nano_left.uf2 | 0x36000 | 305 | 306
+upstream | nano_left.uf2 | 0x37000 | 323 | 324
+upstream | nano_left.uf2 | 0x38000 | 341 | 342
+upstream | nano_left.uf2 | 0x39000 | 359 | 360
+upstream | nano_left.uf2 | 0x3A000 | 377 | 378
+upstream | nano_left.uf2 | 0x3B000 | 395 | 396
+upstream | nano_left.uf2 | 0x3C000 | 413 | 414
+upstream | nano_left.uf2 | 0x3D000 | 431 | 432
+upstream | nano_left.uf2 | 0x3E000 | 449 | 450
+upstream | nano_left.uf2 | 0x3F000 | 467 | 468
+upstream | nano_left.uf2 | 0x40000 | 485 | 486
+upstream | nano_left.uf2 | 0x41000 | 503 | 504
+upstream | nano_left.uf2 | 0x42000 | 521 | 522
+upstream | nano_left.uf2 | 0x43000 | 539 | 540
+upstream | nano_left.uf2 | 0x44000 | 557 | 558
+upstream | nano_left.uf2 | 0x45000 | 575 | 576
+upstream | nano_left.uf2 | 0x46000 | 593 | 594
+upstream | nano_left.uf2 | 0x47000 | 611 | 612
+upstream | nano_left.uf2 | 0x48000 | 629 | 630
+upstream | nano_left.uf2 | 0x49000 | 647 | 648
+upstream | nano_left.uf2 | 0x4A000 | 665 | 666
+upstream | nano_left.uf2 | 0x4B000 | 683 | 684
+upstream | nano_left.uf2 | 0x4C000 | 701 | 702
+upstream | nano_left.uf2 | 0x4D000 | 719 | 720
+upstream | nano_left.uf2 | 0x4E000 | 737 | 738
+upstream | nano_left.uf2 | 0x4F000 | 755 | 756
+upstream | nano_left.uf2 | 0x50000 | 773 | 774
+upstream | nano_left.uf2 | 0x51000 | 791 | 792
+upstream | nano_left.uf2 | 0x52000 | 809 | 810
+upstream | nano_left.uf2 | 0x53000 | 827 | 828
+upstream | nano_left.uf2 | 0x54000 | 845 | 846
+upstream | nano_left.uf2 | 0x55000 | 863 | 864
+upstream | nano_left.uf2 | 0x56000 | 881 | 882
+upstream | nano_left.uf2 | 0x57000 | 899 | 900
+upstream | nano_left.uf2 | 0x58000 | 917 | 918
+upstream | nano_left.uf2 | 0x59000 | 935 | 936
+upstream | nano_left.uf2 | 0x5A000 | 953 | 954
+upstream | nano_left.uf2 | 0x5B000 | 971 | 972
+upstream | nano_left.uf2 | 0x5C000 | 989 | 990
+upstream | nano_left.uf2 | 0x5D000 | 1007 | 1008
+upstream | nano_left.uf2 | 0x5E000 | 1025 | 1026
+upstream | nano_left.uf2 | 0x5F000 | 1043 | 1044
+upstream | nano_left.uf2 | 0x60000 | 1045 | 1046
+upstream | nano_left.uf2 | settings 0xFF000 | 1047 | 1048
+upstream | update-nano_bootloader-0.9.2_nosd.uf2 | 0xE0000 | 28 | 29
+upstream | update-nano_bootloader-0.9.2_nosd.uf2 | 0xE1000 | 46 | 47
+upstream | update-nano_bootloader-0.9.2_nosd.uf2 | 0xE2000 | 64 | 65
+upstream | update-nano_bootloader-0.9.2_nosd.uf2 | 0xE3000 | 82 | 83
+upstream | update-nano_bootloader-0.9.2_nosd.uf2 | 0xE4000 | 100 | 101
+upstream | update-nano_bootloader-0.9.2_nosd.uf2 | 0xE5000 | 118 | 119
+upstream | update-nano_bootloader-0.9.2_nosd.uf2 | 0xE6000 | 136 | 137
+upstream | update-nano_bootloader-0.9.2_nosd.uf2 | 0xE7000 | 154 | 155
+upstream | update-nano_bootloader-0.9.2_nosd.uf2 | 0xE8000 | 157 | 158
+upstream | update-nano_bootloader-0.9.2_nosd.uf2 | 0xE9000 | 160 | 161
+upstream | update-nano_bootloader-0.9.2_nosd.uf2 | COPY_BL | 162 | 0
+0001 | nano_left.uf2 | 0x26000 | 0 | 0
+0001 | nano_left.uf2 | 0x27000 | 0 | 0
+0001 | nano_left.uf2 | 0x28000 | 0 | 0
+0001 | nano_left.uf2 | 0x29000 | 0 | 0
+0001 | nano_left.uf2 | 0x2A000 | 0 | 0
+0001 | nano_left.uf2 | 0x2B000 | 0 | 0
+0001 | nano_left.uf2 | 0x2C000 | 0 | 0
+0001 | nano_left.uf2 | 0x2D000 | 0 | 0
+0001 | nano_left.uf2 | 0x2E000 | 0 | 0
+0001 | nano_left.uf2 | 0x2F000 | 0 | 0
+0001 | nano_left.uf2 | 0x30000 | 0 | 0
+0001 | nano_left.uf2 | 0x31000 | 0 | 0
+0001 | nano_left.uf2 | 0x32000 | 0 | 0
+0001 | nano_left.uf2 | 0x33000 | 0 | 0
+0001 | nano_left.uf2 | 0x34000 | 0 | 0
+0001 | nano_left.uf2 | 0x35000 | 0 | 0
+0001 | nano_left.uf2 | 0x36000 | 0 | 0
+0001 | nano_left.uf2 | 0x37000 | 0 | 0
+0001 | nano_left.uf2 | 0x38000 | 0 | 0
+0001 | nano_left.uf2 | 0x39000 | 0 | 0
+0001 | nano_left.uf2 | 0x3A000 | 0 | 0
+0001 | nano_left.uf2 | 0x3B000 | 0 | 0
+0001 | nano_left.uf2 | 0x3C000 | 0 | 0
+0001 | nano_left.uf2 | 0x3D000 | 0 | 0
+0001 | nano_left.uf2 | 0x3E000 | 0 | 0
+0001 | nano_left.uf2 | 0x3F000 | 0 | 0
+0001 | nano_left.uf2 | 0x40000 | 0 | 0
+0001 | nano_left.uf2 | 0x41000 | 0 | 0
+0001 | nano_left.uf2 | 0x42000 | 0 | 0
+0001 | nano_left.uf2 | 0x43000 | 0 | 0
+0001 | nano_left.uf2 | 0x44000 | 0 | 0
+0001 | nano_left.uf2 | 0x45000 | 0 | 0
+0001 | nano_left.uf2 | 0x46000 | 0 | 0
+0001 | nano_left.uf2 | 0x47000 | 0 | 0
+0001 | nano_left.uf2 | 0x48000 | 0 | 0
+0001 | nano_left.uf2 | 0x49000 | 0 | 0
+0001 | nano_left.uf2 | 0x4A000 | 0 | 0
+0001 | nano_left.uf2 | 0x4B000 | 0 | 0
+0001 | nano_left.uf2 | 0x4C000 | 0 | 0
+0001 | nano_left.uf2 | 0x4D000 | 0 | 0
+0001 | nano_left.uf2 | 0x4E000 | 0 | 0
+0001 | nano_left.uf2 | 0x4F000 | 0 | 0
+0001 | nano_left.uf2 | 0x50000 | 0 | 0
+0001 | nano_left.uf2 | 0x51000 | 0 | 0
+0001 | nano_left.uf2 | 0x52000 | 0 | 0
+0001 | nano_left.uf2 | 0x53000 | 0 | 0
+0001 | nano_left.uf2 | 0x54000 | 0 | 0
+0001 | nano_left.uf2 | 0x55000 | 0 | 0
+0001 | nano_left.uf2 | 0x56000 | 0 | 0
+0001 | nano_left.uf2 | 0x57000 | 0 | 0
+0001 | nano_left.uf2 | 0x58000 | 0 | 0
+0001 | nano_left.uf2 | 0x59000 | 0 | 0
+0001 | nano_left.uf2 | 0x5A000 | 0 | 0
+0001 | nano_left.uf2 | 0x5B000 | 0 | 0
+0001 | nano_left.uf2 | 0x5C000 | 0 | 0
+0001 | nano_left.uf2 | 0x5D000 | 0 | 0
+0001 | nano_left.uf2 | 0x5E000 | 0 | 0
+0001 | nano_left.uf2 | 0x5F000 | 0 | 0
+0001 | nano_left.uf2 | 0x60000 | 0 | 0
+0001 | nano_left.uf2 | settings 0xFF000 | 0 | 0
+0001 | update-nano_bootloader-0.9.2_nosd.uf2 | 0xE0000 | 0 | 0
+0001 | update-nano_bootloader-0.9.2_nosd.uf2 | 0xE1000 | 0 | 0
+0001 | update-nano_bootloader-0.9.2_nosd.uf2 | 0xE2000 | 0 | 0
+0001 | update-nano_bootloader-0.9.2_nosd.uf2 | 0xE3000 | 0 | 0
+0001 | update-nano_bootloader-0.9.2_nosd.uf2 | 0xE4000 | 0 | 0
+0001 | update-nano_bootloader-0.9.2_nosd.uf2 | 0xE5000 | 0 | 0
+0001 | update-nano_bootloader-0.9.2_nosd.uf2 | 0xE6000 | 0 | 0
+0001 | update-nano_bootloader-0.9.2_nosd.uf2 | 0xE7000 | 0 | 0
+0001 | update-nano_bootloader-0.9.2_nosd.uf2 | 0xE8000 | 0 | 0
+0001 | update-nano_bootloader-0.9.2_nosd.uf2 | 0xE9000 | 0 | 0
+0001 | update-nano_bootloader-0.9.2_nosd.uf2 | COPY_BL | 0 | 0
+0001 | update-nano_bootloader-0.9.2_nosd.uf2 | settings 0xFF000 | 0 | 0
+0002 | nano_left.uf2 | 0x26000 | 0 | 0
+0002 | nano_left.uf2 | 0x27000 | 0 | 0
+0002 | nano_left.uf2 | 0x28000 | 0 | 0
+0002 | nano_left.uf2 | 0x29000 | 0 | 0
+0002 | nano_left.uf2 | 0x2A000 | 0 | 0
+0002 | nano_left.uf2 | 0x2B000 | 0 | 0
+0002 | nano_left.uf2 | 0x2C000 | 0 | 0
+0002 | nano_left.uf2 | 0x2D000 | 0 | 0
+0002 | nano_left.uf2 | 0x2E000 | 0 | 0
+0002 | nano_left.uf2 | 0x2F000 | 0 | 0
+0002 | nano_left.uf2 | 0x30000 | 0 | 0
+0002 | nano_left.uf2 | 0x31000 | 0 | 0
+0002 | nano_left.uf2 | 0x32000 | 0 | 0
+0002 | nano_left.uf2 | 0x33000 | 0 | 0
+0002 | nano_left.uf2 | 0x34000 | 0 | 0
+0002 | nano_left.uf2 | 0x35000 | 0 | 0
+0002 | nano_left.uf2 | 0x36000 | 0 | 0
+0002 | nano_left.uf2 | 0x37000 | 0 | 0
+0002 | nano_left.uf2 | 0x38000 | 0 | 0
+0002 | nano_left.uf2 | 0x39000 | 0 | 0
+0002 | nano_left.uf2 | 0x3A000 | 0 | 0
+0002 | nano_left.uf2 | 0x3B000 | 0 | 0
+0002 | nano_left.uf2 | 0x3C000 | 0 | 0
+0002 | nano_left.uf2 | 0x3D000 | 0 | 0
+0002 | nano_left.uf2 | 0x3E000 | 0 | 0
+0002 | nano_left.uf2 | 0x3F000 | 0 | 0
+0002 | nano_left.uf2 | 0x40000 | 0 | 0
+0002 | nano_left.uf2 | 0x41000 | 0 | 0
+0002 | nano_left.uf2 | 0x42000 | 0 | 0
+0002 | nano_left.uf2 | 0x43000 | 0 | 0
+0002 | nano_left.uf2 | 0x44000 | 0 | 0
+0002 | nano_left.uf2 | 0x45000 | 0 | 0
+0002 | nano_left.uf2 | 0x46000 | 0 | 0
+0002 | nano_left.uf2 | 0x47000 | 0 | 0
+0002 | nano_left.uf2 | 0x48000 | 0 | 0
+0002 | nano_left.uf2 | 0x49000 | 0 | 0
+0002 | nano_left.uf2 | 0x4A000 | 0 | 0
+0002 | nano_left.uf2 | 0x4B000 | 0 | 0
+0002 | nano_left.uf2 | 0x4C000 | 0 | 0
+0002 | nano_left.uf2 | 0x4D000 | 0 | 0
+0002 | nano_left.uf2 | 0x4E000 | 0 | 0
+0002 | nano_left.uf2 | 0x4F000 | 0 | 0
+0002 | nano_left.uf2 | 0x50000 | 0 | 0
+0002 | nano_left.uf2 | 0x51000 | 0 | 0
+0002 | nano_left.uf2 | 0x52000 | 0 | 0
+0002 | nano_left.uf2 | 0x53000 | 0 | 0
+0002 | nano_left.uf2 | 0x54000 | 0 | 0
+0002 | nano_left.uf2 | 0x55000 | 0 | 0
+0002 | nano_left.uf2 | 0x56000 | 0 | 0
+0002 | nano_left.uf2 | 0x57000 | 0 | 0
+0002 | nano_left.uf2 | 0x58000 | 0 | 0
+0002 | nano_left.uf2 | 0x59000 | 0 | 0
+0002 | nano_left.uf2 | 0x5A000 | 0 | 0
+0002 | nano_left.uf2 | 0x5B000 | 0 | 0
+0002 | nano_left.uf2 | 0x5C000 | 0 | 0
+0002 | nano_left.uf2 | 0x5D000 | 0 | 0
+0002 | nano_left.uf2 | 0x5E000 | 0 | 0
+0002 | nano_left.uf2 | 0x5F000 | 0 | 0
+0002 | nano_left.uf2 | 0x60000 | 0 | 0
+0002 | nano_left.uf2 | settings 0xFF000 | 0 | 0
+0002 | update-nano_bootloader-0.9.2_nosd.uf2 | 0xE0000 | 0 | 0
+0002 | update-nano_bootloader-0.9.2_nosd.uf2 | 0xE1000 | 0 | 0
+0002 | update-nano_bootloader-0.9.2_nosd.uf2 | 0xE2000 | 0 | 0
+0002 | update-nano_bootloader-0.9.2_nosd.uf2 | 0xE3000 | 0 | 0
+0002 | update-nano_bootloader-0.9.2_nosd.uf2 | 0xE4000 | 0 | 0
+0002 | update-nano_bootloader-0.9.2_nosd.uf2 | 0xE5000 | 0 | 0
+0002 | update-nano_bootloader-0.9.2_nosd.uf2 | 0xE6000 | 0 | 0
+0002 | update-nano_bootloader-0.9.2_nosd.uf2 | 0xE7000 | 0 | 0
+0002 | update-nano_bootloader-0.9.2_nosd.uf2 | 0xE8000 | 0 | 0
+0002 | update-nano_bootloader-0.9.2_nosd.uf2 | 0xE9000 | 0 | 0
+0002 | update-nano_bootloader-0.9.2_nosd.uf2 | COPY_BL | 0 | 0
+0002 | update-nano_bootloader-0.9.2_nosd.uf2 | settings 0xFF000 | 0 | 0
+#
+# 2. The review's case: before the bootloader update, the settings page as an erase cut short can
+# leave it, 0xFF000 0x01 -> 0xA5 (bank_0: a SoftDevice swap pending) and 0xFF010 0x00 -> 0x04
+# (bl_image_size 4). Power on, then recover. 'copy_bl' lines are the MBR copies requested; verified
+# means the copy puts the bootloader of the update in place.
+review | upstream | copy_bl 0x26000 1 verified=0
+review | upstream | result first=bricked final=bricked starts=1 copies=0 copy_bl=1 unverified_copy_bl=1 copy_sd=0 half_app=0 bootloader=other app=none goal=0
+review | 0001 | copy_bl 0x26000 1 verified=0
+review | 0001 | result first=bricked final=bricked starts=1 copies=0 copy_bl=1 unverified_copy_bl=1 copy_sd=0 half_app=0 bootloader=other app=none goal=0
+review | 0002 | copy_bl 0xE0000 10240 verified=1
+review | 0002 | result first=nanoboot final=app starts=2 copies=2 copy_bl=1 unverified_copy_bl=0 copy_sd=0 half_app=0 bootloader=new app=zmk goal=1
+#
+# 3. A finished serial transfer of the bootloader of the update (dfu_single_bank.c), then power on and
+# recover; once as it is, and once with bit 0 of the byte at 0x26200 (inside the received image)
+# flipped after the transfer.
+serial | upstream | intact | copy_bl 0x26000 9792 verified=1
+serial | upstream | intact | result first=nanoboot final=app starts=3 copies=2 copy_bl=1 unverified_copy_bl=0 copy_sd=0 half_app=0 bootloader=new app=zmk goal=1
+serial | upstream | changed | copy_bl 0x26000 9792 verified=0
+serial | upstream | changed | result first=bricked final=bricked starts=1 copies=0 copy_bl=1 unverified_copy_bl=1 copy_sd=0 half_app=0 bootloader=other app=none goal=0
+serial | 0001 | intact | copy_bl 0x26000 9792 verified=1
+serial | 0001 | intact | result first=nanoboot final=app starts=3 copies=2 copy_bl=1 unverified_copy_bl=0 copy_sd=0 half_app=0 bootloader=new app=zmk goal=1
+serial | 0001 | changed | copy_bl 0x26000 9792 verified=0
+serial | 0001 | changed | result first=bricked final=bricked starts=1 copies=0 copy_bl=1 unverified_copy_bl=1 copy_sd=0 half_app=0 bootloader=other app=none goal=0
+serial | 0002 | intact | copy_bl 0x26000 9792 verified=1
+serial | 0002 | intact | result first=nanoboot final=app starts=3 copies=2 copy_bl=1 unverified_copy_bl=0 copy_sd=0 half_app=0 bootloader=new app=zmk goal=1
+serial | 0002 | changed | copy_bl 0xE0000 10240 verified=1
+serial | 0002 | changed | result first=nanoboot final=app starts=2 copies=2 copy_bl=1 unverified_copy_bl=0 copy_sd=0 half_app=0 bootloader=new app=zmk goal=1
+#
+# 4. Settings pages left half done. For each erase or write of the settings page during the copy (or
+# the serial transfer and the start after it), every bit the call changes takes its old or its new
+# value: all combinations of the changed bits of bank_0, with the other words as before the call and
+# (when the call changes it) bl_image_size 4 as in the review; then 20000 pages at random, half
+# of them with bank_0 0xA5 or bank_1 0xAA where the call can leave them. Power on from each, then
+# recover. Counts by what the first start did; unverified_copy_bl over the whole run.
+sweep | upstream | ZMK | sweep nano_left.uf2 first=app settings_calls=2 copy_bl=0 unverified_copy_bl=0 bootloader=old
+sweep | upstream | ZMK | sweep 0 erase exhaustive=65536 pages=85536 app=770 nanoboot=74705 copy_sd=3851 fault=6049 hang=0 bricked=161 reset-loop=0 copy_bl=161 unverified_copy_bl=161 half_app=0 recovered=75475 swap_values=9975
+sweep | upstream | ZMK | sweep 1 write exhaustive=65536 pages=85536 app=808 nanoboot=74610 copy_sd=3854 fault=6098 hang=0 bricked=166 reset-loop=0 copy_bl=166 unverified_copy_bl=166 half_app=0 recovered=75418 swap_values=10080
+sweep | upstream | update | sweep update-nano_bootloader-0.9.2_nosd.uf2 first=app settings_calls=0 copy_bl=1 unverified_copy_bl=0 bootloader=new
+sweep | upstream | serial | sweep serial first=nanoboot settings_calls=6 copy_bl=1 unverified_copy_bl=0 bootloader=new
+sweep | upstream | serial | sweep 0 erase exhaustive=65536 pages=85536 app=770 nanoboot=74705 copy_sd=3851 fault=6049 hang=0 bricked=161 reset-loop=0 copy_bl=75636 unverified_copy_bl=161 half_app=0 recovered=75181 swap_values=9975
+sweep | upstream | serial | sweep 1 write exhaustive=512 pages=20512 app=0 nanoboot=20512 copy_sd=0 fault=0 hang=0 bricked=0 reset-loop=0 copy_bl=20512 unverified_copy_bl=0 half_app=0 recovered=20512 swap_values=0
+sweep | upstream | serial | sweep 2 erase exhaustive=512 pages=20512 app=0 nanoboot=20512 copy_sd=0 fault=0 hang=0 bricked=0 reset-loop=0 copy_bl=20512 unverified_copy_bl=0 half_app=0 recovered=20512 swap_values=0
+sweep | upstream | serial | sweep 3 write exhaustive=512 pages=20512 app=0 nanoboot=9371 copy_sd=4504 fault=6637 hang=0 bricked=0 reset-loop=0 copy_bl=9371 unverified_copy_bl=0 half_app=0 recovered=9371 swap_values=11838
+sweep | upstream | serial | sweep 4 erase exhaustive=512 pages=20512 app=0 nanoboot=9488 copy_sd=4454 fault=6570 hang=0 bricked=0 reset-loop=0 copy_bl=21 unverified_copy_bl=0 half_app=0 recovered=9488 swap_values=12223
+sweep | upstream | serial | sweep 5 write exhaustive=512 pages=20512 app=0 nanoboot=20512 copy_sd=0 fault=0 hang=0 bricked=0 reset-loop=0 copy_bl=0 unverified_copy_bl=0 half_app=0 recovered=20512 swap_values=0
+sweep | 0001 | ZMK | sweep nano_left.uf2 first=app settings_calls=4 copy_bl=0 unverified_copy_bl=0 bootloader=old
+sweep | 0001 | ZMK | sweep 0 erase exhaustive=65536 pages=85536 app=770 nanoboot=74705 copy_sd=3851 fault=6049 hang=0 bricked=161 reset-loop=0 copy_bl=161 unverified_copy_bl=161 half_app=0 recovered=75475 swap_values=9975
+sweep | 0001 | ZMK | sweep 1 write exhaustive=512 pages=20512 app=0 nanoboot=20512 copy_sd=0 fault=0 hang=0 bricked=0 reset-loop=0 copy_bl=0 unverified_copy_bl=0 half_app=0 recovered=20512 swap_values=0
+sweep | 0001 | ZMK | sweep 2 erase exhaustive=512 pages=20512 app=0 nanoboot=20512 copy_sd=0 fault=0 hang=0 bricked=0 reset-loop=0 copy_bl=0 unverified_copy_bl=0 half_app=0 recovered=20512 swap_values=0
+sweep | 0001 | ZMK | sweep 3 write exhaustive=65536 pages=85536 app=761 nanoboot=74722 copy_sd=3803 fault=6103 hang=0 bricked=147 reset-loop=0 copy_bl=147 unverified_copy_bl=147 half_app=0 recovered=75483 swap_values=9980
+sweep | 0001 | update | sweep update-nano_bootloader-0.9.2_nosd.uf2 first=nanoboot settings_calls=2 copy_bl=1 unverified_copy_bl=0 bootloader=new
+sweep | 0001 | update | sweep 0 erase exhaustive=65536 pages=85536 app=770 nanoboot=74705 copy_sd=3851 fault=6049 hang=0 bricked=161 reset-loop=0 copy_bl=75636 unverified_copy_bl=161 half_app=0 recovered=75181 swap_values=9975
+sweep | 0001 | update | sweep 1 write exhaustive=512 pages=20512 app=0 nanoboot=20512 copy_sd=0 fault=0 hang=0 bricked=0 reset-loop=0 copy_bl=20512 unverified_copy_bl=0 half_app=0 recovered=20512 swap_values=0
+sweep | 0001 | serial | sweep serial first=nanoboot settings_calls=6 copy_bl=1 unverified_copy_bl=0 bootloader=new
+sweep | 0001 | serial | sweep 0 erase exhaustive=65536 pages=85536 app=770 nanoboot=74705 copy_sd=3851 fault=6049 hang=0 bricked=161 reset-loop=0 copy_bl=75636 unverified_copy_bl=161 half_app=0 recovered=75181 swap_values=9975
+sweep | 0001 | serial | sweep 1 write exhaustive=512 pages=20512 app=0 nanoboot=20512 copy_sd=0 fault=0 hang=0 bricked=0 reset-loop=0 copy_bl=20512 unverified_copy_bl=0 half_app=0 recovered=20512 swap_values=0
+sweep | 0001 | serial | sweep 2 erase exhaustive=512 pages=20512 app=0 nanoboot=20512 copy_sd=0 fault=0 hang=0 bricked=0 reset-loop=0 copy_bl=20512 unverified_copy_bl=0 half_app=0 recovered=20512 swap_values=0
+sweep | 0001 | serial | sweep 3 write exhaustive=512 pages=20512 app=0 nanoboot=9371 copy_sd=4504 fault=6637 hang=0 bricked=0 reset-loop=0 copy_bl=9371 unverified_copy_bl=0 half_app=0 recovered=9371 swap_values=11838
+sweep | 0001 | serial | sweep 4 erase exhaustive=512 pages=20512 app=0 nanoboot=9488 copy_sd=4454 fault=6570 hang=0 bricked=0 reset-loop=0 copy_bl=21 unverified_copy_bl=0 half_app=0 recovered=9488 swap_values=12223
+sweep | 0001 | serial | sweep 5 write exhaustive=512 pages=20512 app=0 nanoboot=20512 copy_sd=0 fault=0 hang=0 bricked=0 reset-loop=0 copy_bl=0 unverified_copy_bl=0 half_app=0 recovered=20512 swap_values=0
+sweep | 0002 | ZMK | sweep nano_left.uf2 first=app settings_calls=4 copy_bl=0 unverified_copy_bl=0 bootloader=old
+sweep | 0002 | ZMK | sweep 0 erase exhaustive=65536 pages=85536 app=2 nanoboot=85534 copy_sd=0 fault=0 hang=0 bricked=0 reset-loop=0 copy_bl=0 unverified_copy_bl=0 half_app=0 recovered=85536 swap_values=9964
+sweep | 0002 | ZMK | sweep 1 write exhaustive=512 pages=20512 app=0 nanoboot=20512 copy_sd=0 fault=0 hang=0 bricked=0 reset-loop=0 copy_bl=0 unverified_copy_bl=0 half_app=0 recovered=20512 swap_values=0
+sweep | 0002 | ZMK | sweep 2 erase exhaustive=512 pages=20512 app=0 nanoboot=20512 copy_sd=0 fault=0 hang=0 bricked=0 reset-loop=0 copy_bl=0 unverified_copy_bl=0 half_app=0 recovered=20512 swap_values=0
+sweep | 0002 | ZMK | sweep 3 write exhaustive=65536 pages=85536 app=0 nanoboot=85536 copy_sd=0 fault=0 hang=0 bricked=0 reset-loop=0 copy_bl=0 unverified_copy_bl=0 half_app=0 recovered=85536 swap_values=10067
+sweep | 0002 | update | sweep update-nano_bootloader-0.9.2_nosd.uf2 first=nanoboot settings_calls=2 copy_bl=1 unverified_copy_bl=0 bootloader=new
+sweep | 0002 | update | sweep 0 erase exhaustive=65536 pages=85536 app=2 nanoboot=85534 copy_sd=0 fault=0 hang=0 bricked=0 reset-loop=0 copy_bl=85536 unverified_copy_bl=0 half_app=0 recovered=85536 swap_values=9964
+sweep | 0002 | update | sweep 1 write exhaustive=512 pages=20512 app=0 nanoboot=20512 copy_sd=0 fault=0 hang=0 bricked=0 reset-loop=0 copy_bl=20512 unverified_copy_bl=0 half_app=0 recovered=20512 swap_values=0
+sweep | 0002 | serial | sweep serial first=nanoboot settings_calls=6 copy_bl=1 unverified_copy_bl=0 bootloader=new
+sweep | 0002 | serial | sweep 0 erase exhaustive=65536 pages=85536 app=2 nanoboot=85534 copy_sd=0 fault=0 hang=0 bricked=0 reset-loop=0 copy_bl=85536 unverified_copy_bl=0 half_app=0 recovered=85536 swap_values=9964
+sweep | 0002 | serial | sweep 1 write exhaustive=512 pages=20512 app=0 nanoboot=20512 copy_sd=0 fault=0 hang=0 bricked=0 reset-loop=0 copy_bl=20512 unverified_copy_bl=0 half_app=0 recovered=20512 swap_values=0
+sweep | 0002 | serial | sweep 2 erase exhaustive=512 pages=20512 app=0 nanoboot=20512 copy_sd=0 fault=0 hang=0 bricked=0 reset-loop=0 copy_bl=20512 unverified_copy_bl=0 half_app=0 recovered=20512 swap_values=0
+sweep | 0002 | serial | sweep 3 write exhaustive=512 pages=20512 app=0 nanoboot=20512 copy_sd=0 fault=0 hang=0 bricked=0 reset-loop=0 copy_bl=20512 unverified_copy_bl=0 half_app=0 recovered=20512 swap_values=11818
+sweep | 0002 | serial | sweep 4 erase exhaustive=512 pages=20512 app=0 nanoboot=20512 copy_sd=0 fault=0 hang=0 bricked=0 reset-loop=0 copy_bl=0 unverified_copy_bl=0 half_app=0 recovered=20512 swap_values=12221
+sweep | 0002 | serial | sweep 5 write exhaustive=512 pages=20512 app=0 nanoboot=20512 copy_sd=0 fault=0 hang=0 bricked=0 reset-loop=0 copy_bl=0 unverified_copy_bl=0 half_app=0 recovered=20512 swap_values=0

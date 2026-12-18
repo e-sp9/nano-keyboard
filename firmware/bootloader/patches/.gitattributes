@@ -1,0 +1,2 @@
+# Some of the patched sources use CRLF line ends; keep them byte for byte.
+*.patch -text
