@@ -8,6 +8,9 @@ and Kconfig. A scenario that typed a stray Space, left a layer on, or lost
 the held Shift fails here, from the C code's own reports.
 """
 
+from collections import Counter
+from itertools import permutations
+
 import gen_keymap as g
 import gen_scenarios as gs
 import host_layouts as hosts
@@ -30,6 +33,7 @@ def load():
             listeners = line.split()[1:]
         elif line.startswith("scenario "):
             name = line.split()[1]
+            assert name not in traces, name
             traces[name] = []
         else:
             traces[name].append(line)
@@ -80,6 +84,17 @@ def typed(name, table):
 def lines(name, word):
     trace = TRACES[name] if isinstance(name, str) else name
     return [line for line in trace if line.split()[1] == word]
+
+
+def physical_events(name):
+    events = [
+        (int(time), kind, int(fields[0]))
+        for time, kind, *fields in (line.split() for line in TRACES[name])
+        if kind in ("press", "release")
+    ]
+    times = [time for time, _, _ in events]
+    assert times == sorted(set(times)), name
+    return [(kind, pos) for _, kind, pos in events]
 
 
 def state(line):
@@ -317,16 +332,28 @@ def test_ctrl_opt_and_cmd_stay_with_shift_and_the_symbol(name):
     assert table[keys[0]][bool(mods & 0x22)] == char, name
 
 
+@pytest.mark.parametrize("mode", ("us", "jis"))
+@pytest.mark.parametrize("order", ("ab", "ba"))
 @pytest.mark.parametrize(
-    "name", [n for n, s in SCENARIOS.items() if s["group"] == "implicit"]
+    "layer,a,b,expected",
+    [
+        ("base", 45, 13, "'a"),
+        ("base", 13, 45, "a'"),
+        ("base", 38, 13, "`a"),
+        ("lower", 31, 30, "=-"),
+        ("lower", 30, 31, "-="),
+    ],
 )
-def test_keys_with_an_implicit_shift_overlapped(name):
-    """', ` and = go to a JIS host with a Shift of their own; overlapped with
-    the next key, both type what US mode types on a US host."""
-    if SCENARIOS[name]["mode"] == "jis":
-        expected = typed(us_twin(name), hosts.US)
-        assert None not in expected
-        assert typed(name, hosts.WINDOWS_JIS) == expected
+def test_keys_with_an_implicit_shift_overlapped(mode, order, layer, a, b, expected):
+    """Both keys type their characters while their physical presses overlap."""
+    name = f"implicit-{mode}-{layer}-p{a}-p{b}-release-{order}"
+    assert state(TRACES[name][0])[:2] == mode_state(mode), name
+    table = hosts.US if mode == "us" else hosts.WINDOWS_JIS
+    assert typed(name, table) == list(expected), name
+
+    x, y = (a, b) if order == "ab" else (b, a)
+    events = [(kind, pos) for kind, pos in physical_events(name) if pos in (a, b)]
+    assert events == [("press", a), ("press", b), ("release", x), ("release", y)], name
 
 
 # --- two keys of one symbol (second review, stop 1) ------------------------------------
@@ -335,23 +362,46 @@ TWIN_TYPED = {
     ("-", "none"): ["-", "-"], ("-", "before"): ["_", "_"], ("-", "between"): ["-", "_"],
     ("`", "none"): ["`", "`"], ("`", "before"): ["~", "~"], ("`", "between"): ["`", "~"],
 }  # fmt: skip
-TWIN_NAMES = [n for n, s in SCENARIOS.items() if s["group"] == "twin"]
+TWIN_NAMES = [name for name in TRACES if name.startswith("twin-")]
+TWIN_PAIRS = {(30, 46): "-", (0, 38): "`"}
 
 
 def test_twin_scenarios_cover_every_order():
     """2 pairs, 2 press orders, Shift not held, held first or pressed between,
     2 release orders: 24 in each mode."""
-    for mode in ("us", "jis"):
-        cases = {
-            (s["symbol"], s["keys"], s["shift"], n.rsplit("-", 1)[1])
-            for n, s in SCENARIOS.items()
-            if s["group"] == "twin" and s["mode"] == mode
-        }
-        assert len(cases) == 24
-        # Lower's - and ` (30 and 0) and the bottom row's (46 and 38)
-        assert {(c, keys) for c, keys, _, _ in cases} == {
-            ("-", (30, 46)), ("-", (46, 30)), ("`", (0, 38)), ("`", (38, 0)),
-        }  # fmt: skip
+    modes = {mode_state(mode): mode for mode in ("us", "jis")}
+    expected = Counter(
+        (mode, symbol, presses, shift, releases)
+        for mode in modes.values()
+        for pair, symbol in TWIN_PAIRS.items()
+        for presses in permutations(pair)
+        for shift in ("none", "before", "between")
+        for releases in permutations(pair)
+    )
+    actual = Counter()
+    for name in TWIN_NAMES:
+        mode = modes[state(TRACES[name][0])[:2]]
+        events = physical_events(name)
+        presses = tuple(pos for kind, pos in events if kind == "press")
+        releases = tuple(pos for kind, pos in events if kind == "release")
+        assert events == [("press", pos) for pos in presses] + [
+            ("release", pos) for pos in releases
+        ], name
+        assert presses[0] == releases[-1] == 41, name  # Left Space holds Lower.
+        presses, releases = presses[1:], releases[:-1]
+
+        shift = "none"
+        if 24 in presses:
+            shift_index = presses.index(24)
+            assert shift_index in (0, 1) and releases[-1] == 24, name
+            shift = "before" if shift_index == 0 else "between"
+            presses = presses[:shift_index] + presses[shift_index + 1 :]
+            releases = releases[:-1]
+
+        symbol = TWIN_PAIRS[tuple(sorted(presses))]
+        actual[mode, symbol, presses, shift, releases] += 1
+
+    assert actual == expected
 
 
 def twin_check(name, trace):

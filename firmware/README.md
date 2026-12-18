@@ -354,10 +354,15 @@ MACROS = {
 ```sh
 python firmware/keymap/gen_keymap.py
 sh firmware/build.sh zmk bootloader record
-python -m pytest -q pcb firmware
 ```
 
-そのあと、この文書の「結果」の表の SHA-256 を [dist/SHA256SUMS](dist/SHA256SUMS) に合わせ、表の下のマクロ枠の値も書き換えます。
+ビルドが終わったら、この文書の「結果」の表の SHA-256 を [dist/SHA256SUMS](dist/SHA256SUMS) に合わせ、表の下の MACRO1 と MACRO2 の値と「押しても何も送りません」の説明を変更後の割り当てに合わせて書き換えます。電源低下を模擬した試験で結果が変わった場合は、その表も更新します。
+
+記載を更新してから、全体のテストを実行します。
+
+```sh
+python -m pytest -q pcb firmware
+```
 
 キーマップのテストは、両端が `&none` の出荷時の表をテストの中に別に持ち、これを基準にしています。変わってよいのは、`MACROS` の `binding` が出荷時と違う枠だけです。コンパイルされたキーマップの両端は、`MACROS` に書いた値と比べます。何も送らないことを確かめるのは、`&none` の枠だけです。そのため `MACROS` を書き換えて生成とビルドをやり直しても、[test_keymap.py](tests/test_keymap.py)、[test_keymap_dts.py](tests/test_keymap_dts.py)、[test_keysim.py](tests/test_keysim.py) は失敗しません。出荷するイメージの両端が `&none` であることの裏付けは、[dist/SHA256SUMS](dist/SHA256SUMS)、[record/nano_left.dts](record/nano_left.dts)、上の「結果」の表の下の値です。[test_images.py](tests/test_images.py) は、表の下の値が左手側の 3 つのイメージ（デバイスツリー）の両端と `MACROS` に一致することと、表の SHA-256 が SHA256SUMS とイメージに一致することを確かめます。
 
