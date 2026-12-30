@@ -1,4 +1,4 @@
-"""v2 concept A, zero bezel: 48 keys, a 1.5 mm rim and nothing else. In mm.
+"""v2 architecture, zero bezel: 48 keys, a 1.5 mm rim and nothing else. In mm.
 
 Origin: the seam at x = 0, key rows centred on y = 0, case bottom at z = 0,
 open flat on the table. The axis is the line x = 0, z = h, where the two
@@ -6,7 +6,7 @@ halves meet when closed. The right half is fixed; the left half folds over it.
 
 All parts except the switches hang from the underside of the board. The USB-C
 shell under a rear key sets the thickness of both halves. Run this file to
-write the open and closed assemblies under .scratch/v2_proposal/solids/.
+write the open and closed assemblies under .scratch/v2/solids/.
 """
 
 import sys
@@ -33,7 +33,7 @@ from step1_architecture import (
     volume,
 )
 
-OUT = ROOT / ".scratch" / "v2_proposal" / "solids"
+OUT = ROOT / ".scratch" / "v2" / "solids"
 ANGLES = (0, 30, 60, 90, 135, 180)  # opening angle, 180 = flat on the table
 
 # Plan view. The rim follows the largest measured cap (16.30) at 0.15.
@@ -125,8 +125,10 @@ class Spec:
         return (YI, YI + a), (YI + b, self.d)
 
     @property
-    def bore(self):  # diameter; the printed hole closes by about 0.10
-        return PIN + (0.20 if self.printed else 0.04)
+    def bore(
+        self,
+    ):  # diameter; allow for deposited line width and the stepped bore roof
+        return PIN + (0.30 if self.printed else 0.04)
 
     @property
     def lug(self):  # barrel radius
@@ -243,10 +245,17 @@ def tray(s, side):
     body += inside ^ room
     # Slot under the rear rim. It holds the board down along its whole length.
     x, X, Y = GROOVE
-    body -= box(x, YI - 0.1, s.base - 0.05, X, Y, s.face + 0.05)
+    # 3.528 clears the PLA slice plane at 3.525 without coinciding with
+    # the USB crown at 3.530 (a degenerate edge on float32 STL export).
+    body -= box(
+        x, YI - 0.1, s.base - 0.05, X, Y, s.face + (0.068 if s.printed else 0.05)
+    )
 
-    for area in feet(s, side).values():
-        body -= strip(area, -1, RECESS)
+    # The first PLA layer already covers the 0.10 rebate. Use a 0.20
+    # adhesive foot directly on the flat base instead.
+    if not s.printed:
+        for area in feet(s, side).values():
+            body -= strip(area, -1, RECESS)
     for x, y in SCREWS:
         body -= cyl(x, y, HEAD / 2 + 0.1, -1, SEAT)
         body -= cyl(x, y, THREAD / 2 + 0.1, 0, 5)
@@ -254,6 +263,9 @@ def tray(s, side):
     # Lugs, each grown out of the rim of its own half.
     right, left = s.lugs
     a, b = right if side == "R" else left
+    # Match the fixed-point CrossSection edge at YI before exporting float32 STL.
+    if side == "R":
+        a = room.bounding_box()[4]
     body += both(axis(0, h, s.lug, a, b))
     middle = (right[1] + left[0]) / 2
     a, b = (middle, 99) if side == "R" else (YI - 0.1, middle)
@@ -290,7 +302,7 @@ def usb_opening(s):
     y, Y, z = YI - 0.1, s.d + 1, usb_axis(s)
     slot = C([rounded(8.94 + 0.24, 3.16 + 0.24, 1.42)])
     hole = along_y(slot, y, Y, z).translate((USB_X, 0, 0))
-    return hole + box(USB_X - 4.59, y, -1, USB_X + 4.59, Y, z)
+    return hole + box(USB_X - slot.bounds()[2], y, -1, USB_X + slot.bounds()[2], Y, z)
 
 
 def usb_bay(s, body):
@@ -418,7 +430,12 @@ def electronics(s):
 def leaf(s):
     """Angle bonded to the seam beam. Its ends keep the pins in."""
     x, y, z = 0.02, YI - 0.20, s.base - LEAF
-    angle = box(x, -y, z, x + LEAF, y, s.h - 0.05) + box(x, -y, z, 2.2, y, s.base)
+    if s.printed:
+        # Lay both pin retainers flat. One first layer and a foot on the beam.
+        angle = box(0, -y, BEAM_TOP, 0.2, y, s.h - 0.05)
+        angle += box(0, -y, BEAM_TOP, BEAM, y, BEAM_TOP + 0.6)
+    else:
+        angle = box(x, -y, z, x + LEAF, y, s.h - 0.05) + box(x, -y, z, 2.2, y, s.base)
     return angle - box(-1, FPC_Y - 3.6, 0, 3, FPC_Y + 3.1, 99)
 
 
@@ -453,7 +470,7 @@ def fasteners(s, side):
             cyl(x, y, NUT / 2, CLAMP, s.base) + cyl(x, y, SPIGOT / 2, CLAMP, top)
         ) - cyl(x, y, THREAD / 2, 0, 9)
     for name, area in feet(s, side).items():
-        parts[f"foot_{name}"] = strip(area, -FOOT, RECESS, 0.05)
+        parts[f"foot_{name}"] = strip(area, -FOOT, 0 if s.printed else RECESS, 0.05)
     x, X = OPEN_X
     z, Z = OPEN_Z
     for i, (a, b) in enumerate(OPEN_Y):
@@ -484,7 +501,9 @@ def half(s, side, travel=0.0):
 
 def shafts(s):
     """Two plain pins. The leaf ends and the blind lugs keep them in."""
-    pin = axis(0, s.h, PIN / 2, YI, s.d - SKIN - 0.02)
+    # Leave room for the wider Arachne line at the blind end.
+    clearance = 0.10 if s.printed else 0.02
+    pin = axis(0, s.h, PIN / 2, YI, s.d - SKIN - clearance)
     return {"pin0": pin, "pin1": pin.mirror((0, 1, 0))}
 
 
@@ -631,7 +650,14 @@ class Flex:
     def pull(self):
         """Sled and extension spring of one half, in +x coordinates."""
         top, end = FPC_Z + FPC_T / 2, self.stem_end
-        sled = box(end - SLED, FPC_Y - 2.6, top, end, FPC_Y + 2.6, top + 0.15)
+        sled = box(
+            end - SLED,
+            FPC_Y - 2.6,
+            top,
+            end,
+            FPC_Y + 2.6,
+            top + (0.20 if self.s.printed else 0.15),
+        )
         sled += box(end - 0.8, FPC_Y - 0.4, top, end, FPC_Y + 0.4, top + 1.2)
         z, r = top + 0.2 + SPRING_D / 2, SPRING_D / 2
         coil = M.cylinder(POST_X - 0.6 - end, r, r, 24) - M.cylinder(

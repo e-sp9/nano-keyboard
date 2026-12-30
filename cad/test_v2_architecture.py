@@ -4,7 +4,7 @@ from math import pi
 
 import numpy as np
 import pytest
-import v2_concept_opus as v
+import v2_architecture as v
 from manifold3d import CrossSection as C
 from manifold3d import Manifold as M
 from nano import box, mesh, rounded, union
@@ -71,7 +71,9 @@ def test_only_keys_and_rim_show_from_above(build):
             # Nothing of the case reaches over the key field.
             assert (over ^ inside).area() < 1e-3
         elif kind == "leaf":
-            assert (over - C.square((0.36, 70), center=True)).area() < 1e-6
+            assert (
+                over - C.square((0.40 if s.printed else 0.36, 70), center=True)
+            ).area() < 1e-6
         else:
             # Black magnets between four caps, and the pins inside the lugs.
             assert kind.startswith(("shut", "pin")), name
@@ -101,7 +103,7 @@ def test_hinge_stays_in_the_rim(build):
             for piece in over.decompose():
                 x, y, _, X, Y, _ = piece.bounding_box()
                 assert max(-x, X) <= s.lug + 1e-6, name
-                assert v.YI <= min(abs(y), abs(Y)), name
+                assert v.YI - 1e-7 <= min(abs(y), abs(Y)), name
                 assert max(abs(y), abs(Y)) <= s.d + 1e-6, name
     assert 2 * s.lug < 3.4 or s.printed  # mm along x, 1.5 along y
 
@@ -308,7 +310,10 @@ def test_pins_are_captive(build):
         pin = v.shafts(s)[f"pin{i}"]
         assert volume(pin ^ trays) < LIMIT
         # Outwards: the blind end of the outer lug. Inwards: the leaf ends.
-        assert volume(pin.translate((0, 0.10 * out, 0)) ^ trays) > 0.05
+        assert (
+            volume(pin.translate((0, (0.15 if s.printed else 0.10) * out, 0)) ^ trays)
+            > 0.05
+        )
         assert volume(pin.translate((0, -0.30 * out, 0)) ^ leaves) > 0.005
         # Before the boards go in, the pin slides out towards the keys.
         for reach in np.linspace(0, 1.4, 8):
@@ -317,7 +322,7 @@ def test_pins_are_captive(build):
     # Grip in both lugs, and no hole in the outer face.
     y, Y = v.shafts(s)["pin0"].bounding_box()[1::3]
     for a, b in s.lugs:
-        assert min(Y, b) - max(y, a) >= 0.45
+        assert min(Y, b) - max(y, a) >= 0.45 - 1e-7
     outside = box(-3, s.d - 0.05, 0, 3, s.d + 1, 20)
     assert volume(axis(0, s.h, 0.8, s.d - 0.05, s.d) - (trays ^ outside)) < LIMIT
 
@@ -328,7 +333,7 @@ def test_closed_spine(build):
     leaves = [parts["R_leaf"], parts["L_leaf"]]
     for name, part in parts.items():
         if "_key" in name:
-            assert min(part.min_gap(p, 5) for p in leaves) >= 0.15, name
+            assert min(part.min_gap(p, 5) for p in leaves) >= 0.15 - 1e-7, name
             assert part.min_gap(parts["fpc"], 5) >= 0.10, name
     # The black ribbon lies behind the seam face, inside the outline.
     assert parts["fpc"].bounding_box()[0] >= 0.10
