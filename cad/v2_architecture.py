@@ -53,6 +53,8 @@ RECESS = 0.10
 
 # Hinge. The right lugs sit inside the left ones; both fit in the rim.
 PIN, LUG_WALL, RELIEF, SKIN = 1.60, 0.82, 0.15, 0.30
+PRINT_BORE, ARC_SHIFT, BRIDGE = 1.74, 0.11, 0.64
+SEAM_BEVEL, BED_BEVEL = 0.25, 0.20
 
 # Flexible circuit: 10 cores, 0.5 pitch, two per slit strand, one layer.
 CORES, FPC_W, FPC_T, FPC_Y = 10, 5.5, 0.10, 27.0
@@ -125,14 +127,12 @@ class Spec:
         return (YI, YI + a), (YI + b, self.d)
 
     @property
-    def bore(
-        self,
-    ):  # diameter; allow for deposited line width and the stepped bore roof
-        return PIN + (0.30 if self.printed else 0.04)
+    def bore(self):  # horizontal width at the pin axis
+        return PRINT_BORE if self.printed else PIN + 0.04
 
     @property
     def lug(self):  # barrel radius
-        return self.bore / 2 + LUG_WALL
+        return 1.77 if self.printed else self.bore / 2 + LUG_WALL
 
     @property
     def relief(self):
@@ -171,6 +171,37 @@ class Spec:
 
 def mirrored(p):
     return p.mirror((1, 0, 0))
+
+
+def pin_section(s):
+    """XZ cutter. Keep the axis on a layer boundary, with half a layer
+    of relief above and below it. End the 45 degree tangents on a flat."""
+    r = s.bore / 2
+    if not s.printed:
+        return C.circle(r, 64)
+    t = np.radians(np.linspace(180, 360, 33))
+    bottom = np.column_stack((r * np.cos(t), r * np.sin(t) - ARC_SHIFT))
+    t = np.radians(np.linspace(0, 45, 9))
+    shoulder = np.column_stack((r * np.cos(t), r * np.sin(t) + ARC_SHIFT))
+    top = ARC_SHIFT + r * 2**0.5 - BRIDGE / 2
+    roof = [(BRIDGE / 2, top), (-BRIDGE / 2, top)]
+    return C([np.vstack((bottom, shoulder, roof, shoulder[::-1] * [-1, 1]))])
+
+
+def bed_bevel(part):
+    """Relieve the four edges of a rectangular footprint, in print orientation."""
+    x, y, z, X, Y, Z = part.bounding_box()
+    w, d = X - x, Y - y
+    b = BED_BEVEL
+    limit = (
+        C.square((w, d), center=True)
+        .extrude(b, scale_top=(1 - 2 * b / w, 1 - 2 * b / d))
+        .mirror((0, 0, 1))
+        .translate(((x + X) / 2, (y + Y) / 2, z + b))
+    )
+    if Z > z + b + 1e-6:
+        limit += box(x, y, z + b, X, Y, Z)
+    return part ^ limit
 
 
 def slab(x, y, X, Y, z, Z, r):
@@ -224,9 +255,8 @@ def tray(s, side):
     h, f = s.h, FLOOR
     half = box(0, -99, -1, 200, 99, h + 1)
     body = outer(s) ^ half
-    edge = C.hull_points(
-        np.array([(-1, -1), (0.25, -1), (0.25, 0), (0, 0.25), (-1, 0.25)])
-    )
+    c = SEAM_BEVEL
+    edge = C.hull_points(np.array([(-1, -1), (c, -1), (c, 0), (0, c), (-1, c)]))
     body -= along_y(edge, -99, 99, 0)
 
     # One pocket, all of it open to the top.
@@ -271,7 +301,7 @@ def tray(s, side):
     a, b = (middle, 99) if side == "R" else (YI - 0.1, middle)
     body -= both(axis(0, h, s.relief, a, b))
     # The pin goes in from the key side; the outer lug is blind.
-    body -= both(axis(0, h, s.bore / 2, YI - 0.1, s.d - SKIN))
+    body -= both(along_y(pin_section(s), YI - 0.1, s.d - SKIN, h))
 
     # The ribbon and its shoe drop into this notch from above.
     body -= box(-1, FPC_Y - 3.5, f, BEAM + 0.1, FPC_Y + 3.0, h)
@@ -436,7 +466,16 @@ def leaf(s):
         angle += box(0, -y, BEAM_TOP, BEAM, y, BEAM_TOP + 0.6)
     else:
         angle = box(x, -y, z, x + LEAF, y, s.h - 0.05) + box(x, -y, z, 2.2, y, s.base)
-    return angle - box(-1, FPC_Y - 3.6, 0, 3, FPC_Y + 3.1, 99)
+    angle -= box(-1, FPC_Y - 3.6, 0, 3, FPC_Y + 3.1, 99)
+    if s.printed:
+        # The two one-layer faces flank the FPC slot and retain the pins.
+        return union(
+            [
+                bed_bevel(p.rotate((0, -90, 0))).rotate((0, 90, 0))
+                for p in angle.decompose()
+            ]
+        )
+    return angle
 
 
 def shoe(s):
@@ -446,7 +485,11 @@ def shoe(s):
     curve = np.column_stack((np.cos(t), np.sin(t))) * SHOE_R
     curve += [x + SHOE_R, z + SHOE_R]
     flat = C([np.vstack(([(x, Z)], curve, [(X, z), (X, Z)]))])
-    return along_y(flat, FPC_Y - 2.9, FPC_Y + 2.9, 0)
+    guide = along_y(flat, FPC_Y - 2.9, FPC_Y + 2.9, 0)
+    if s.printed:
+        # The board side touches the bed. Leave the ribbon radius intact below.
+        guide = bed_bevel(guide.rotate((180, 0, 0))).rotate((180, 0, 0))
+    return guide
 
 
 def carriers(s):
@@ -658,7 +701,16 @@ class Flex:
             FPC_Y + 2.6,
             top + (0.20 if self.s.printed else 0.15),
         )
-        sled += box(end - 0.8, FPC_Y - 0.4, top, end, FPC_Y + 0.4, top + 1.2)
+        if self.s.printed:
+            sled = bed_bevel(sled)
+        sled += box(
+            end - 0.8,
+            FPC_Y - 0.4,
+            top + (BED_BEVEL if self.s.printed else 0),
+            end,
+            FPC_Y + 0.4,
+            top + 1.2,
+        )
         z, r = top + 0.2 + SPRING_D / 2, SPRING_D / 2
         coil = M.cylinder(POST_X - 0.6 - end, r, r, 24) - M.cylinder(
             99, r - 0.15, r - 0.15, 24

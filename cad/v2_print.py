@@ -13,6 +13,7 @@ import numpy as np
 import shapely as sh
 import step2_print
 import v2_architecture as v
+import v2_spring as spring
 from nano import box
 from step2_paths import floating
 from step2_paths import gauge as bore
@@ -76,6 +77,7 @@ def layouts():
     case = {}
     bar, stop = sorted(v.leaf(S).decompose(), key=lambda p: -p.volume())
     sled = v.Flex(S, 180).pull()[0]
+    sample = spring.spring()
     for i, (side, body) in enumerate(zip("RL", (right, left))):
 
         def hand(part, side=side):
@@ -86,6 +88,8 @@ def layouts():
         case[f"tray_{side}"] = hand(body), 9, 13 + i * 81
         x = 126 + i * 23
         case[f"guide_{side}"] = v.shoe(S).rotate((180, 0, 0)), x, 107
+        coupons[f"spring_{side}"] = sample, 15, 18 + i * 17
+        case[f"spring_{side}"] = sample, 126, 140 + i * 17
         for name, part in v.carriers(S).items():
             case[f"{name}_{side}"] = part, x, 120 if name == "anchor" else 130
         for plate, X, Y in ((case, x, 26), (coupons, 120 + i * 21, 32)):
@@ -97,11 +101,33 @@ def layouts():
 
 
 def wall_patch(roads, x, y, width, depth):
-    """Buffer only wall moves, with each Arachne extrusion's indicated width."""
+    """Clip the indicated Arachne line widths, including overlapping end caps."""
     edges = sh.linestrings(roads[:, :4].reshape(-1, 2, 2))
     area = sh.box(x - width, y - depth, x + width, y + depth)
-    keep = sh.intersects(edges, area)
-    return sh.union_all(sh.buffer(edges[keep], roads[keep, 4] / 2)) & area
+    keep = sh.distance(edges, area) <= roads[:, 4] / 2
+    return sh.union_all(sh.buffer(edges[keep], roads[keep, 4] / 2, quad_segs=16)) & area
+
+
+def aperture(layers, x, lo, hi):
+    """Clear width at the axis and clear height at x, over the pin's reach."""
+    axis = sh.LineString([(x, lo), (x, hi)])
+    left, right = [], []
+    floor, ceiling = [], []
+    previous = 0
+    for z, roads in layers.items():
+        if abs(z - S.h) < S.lug:
+            patch = wall_patch(roads, x, (lo + hi) / 2, 2, (hi - lo) / 2)
+            if previous <= S.h <= z:
+                left.append((patch & sh.box(x - 2, lo, x, hi)).distance(axis))
+                right.append((patch & sh.box(x, lo, x + 2, hi)).distance(axis))
+            if patch.intersects(axis):
+                if z <= S.h:
+                    floor.append(z)
+                else:
+                    ceiling.append(previous)
+        previous = z
+    assert np.isfinite(left + right).all()
+    return round(min(left) + min(right), 3), round(min(ceiling) - max(floor), 3)
 
 
 def check_lug(layers, walls, side, x, y, sign):
@@ -109,16 +135,20 @@ def check_lug(layers, walls, side, x, y, sign):
     end = v.shafts(S)["pin0"].bounding_box()[4]
     lo, hi = sorted([y + sign * a, y + sign * min(b, end)])
     diameter = bore(layers, x, lo, hi, S.h)
-    assert diameter >= v.PIN, (side, sign, "pin obstructed", diameter)
+    width, height = aperture(layers, x, lo, hi)
+    assert 1.66 <= diameter <= width <= 1.76, (side, sign, diameter, width)
+    assert height >= 1.90, (side, sign, height)
     mid = y + sign * (a + b) / 2
+    section = sh.Polygon(v.pin_section(S).to_polygons()[0])
     count = 0
     for z, roads in walls.items():
-        dz = abs(z - LAYER / 2 - S.h)
-        if dz >= S.lug:
+        dz = z - LAYER / 2 - S.h
+        if abs(dz) >= S.lug:
             continue
         material = wall_patch(roads, x, mid, 2.1, 0.6)
         outer = sqrt(S.lug**2 - dz**2)
-        inner = sqrt(max(0, (S.bore / 2) ** 2 - dz**2))
+        cut = section & sh.LineString([(-2, dz), (2, dz)])
+        inner = 0 if cut.is_empty else cut.bounds[2]
         # Across the bore each ligament needs its own wall. Else the entire
         # crown or base must span the centre. Exclude the rounded wall tips.
         spans = [(-outer, -inner), (inner, outer)] if inner else [(-outer, outer)]
@@ -133,7 +163,7 @@ def check_lug(layers, walls, side, x, y, sign):
             ), (side, sign, z, "blind wall")
         count += 1
     assert count == 18, count
-    return diameter
+    return width, height, diameter
 
 
 def check_usb(walls, x, y):
@@ -158,11 +188,34 @@ def check_usb(walls, x, y):
     return len(levels)
 
 
+def check_spring(walls, x, y):
+    """Require one continuous wall, two open eyes, and separated bends."""
+    line = sh.LineString(spring.centreline() + (x, y))
+    eyes = [sh.Point(x + dx, y) for dx in (0, spring.CENTRES)]
+    widths = []
+    mid = x + spring.CENTRES / 2
+    for z, roads in walls.items():
+        if z > spring.HEIGHT:
+            break
+        local = roads[(abs(roads[:, 0] - mid) < 13) & (abs(roads[:, 1] - y) < 6)]
+        assert len(local) and local[:, 4].min() >= 0.42, (z, "thin spring")
+        widths.append(local[:, 4])
+        patch = wall_patch(local, mid, y, 13, 6)
+        assert patch.geom_type == "Polygon" and patch.covers(line), (z, "broken spring")
+        holes = [sh.Polygon(ring) for ring in patch.interiors]
+        assert len(holes) == 2 and all(
+            any(h.contains(eye) and h.boundary.distance(eye) >= 0.70 for h in holes)
+            for eye in eyes
+        ), (z, "bridged spring or blocked eye")
+    assert len(widths) == 5
+    return np.concatenate(widths)
+
+
 def audit(items, layers, walls):
     assert list(layers) == [round(0.2 + i * LAYER, 2) for i in range(50)]
     islands = list(floating(layers))
     assert not islands, islands
-    diameters = []
+    diameters, springs = [], []
     for key, (part, u, w) in items.items():
         # Recover the CAD origin from the lower-left STL placement.
         low = part.bounding_box()
@@ -183,9 +236,20 @@ def audit(items, layers, walls):
                 diameters.append(check_lug(layers, walls, key[-1], x, y, sign))
         if key in ("tray_R", "USB_bay"):
             roof = check_usb(walls, x + v.USB_X, y + (v.YI + S.d) / 2)
-    assert len(diameters) == 4
+        if key.startswith("spring_"):
+            springs.append(check_spring(walls, x, y))
+    assert len(diameters) == 4 and len(springs) == 2
+    widths = np.concatenate(springs)
+    delta = max(spring.extension(v.Flex(S, a)) for a in range(0, 181, 5))
+    strain = spring.bending_strain(delta)
+    # Sensitivity check with the widest road applied uniformly.
+    wide = spring.bending_strain(delta, widths.max())
+    assert max(strain, wide) < 0.015
     print(
-        f"{len(layers)} layers, floating islands 0, lug walls 4 x 18, bores {diameters} mm, USB roof {roof} layers"
+        f"{len(layers)} layers, floating islands 0, lug walls 4 x 18, "
+        f"bores (XY, Z, inscribed) {diameters} mm, USB roof {roof} layers, "
+        f"springs 2 x 5, width {widths.min():.3f}–{widths.max():.3f} mm, "
+        f"strain {strain:.2%} (uniform max width {wide:.2%})"
     )
 
 
@@ -210,6 +274,7 @@ def inspect(folder, path, items):
         "wall_loops": "4",
         "enable_support": "0",
         "brim_type": "no_brim",
+        "elefant_foot_compensation": "0.15",
         "enable_arc_fitting": "0",
     }.items():
         assert f"; {k} = {val}" in settings, (k, val)
@@ -232,6 +297,11 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", type=Path, default=bambu.PROJECT)
     parser.add_argument("--verify", action="store_true")
+    parser.add_argument(
+        "--compare",
+        action="store_true",
+        help="rebuild and compare without replacing the plates",
+    )
     args = parser.parse_args()
     WORK.mkdir(parents=True, exist_ok=True)
     (WORK / "fpc.svg").write_text(paper_template())
@@ -240,13 +310,19 @@ def main():
         for name, items in projects.items():
             folder = WORK / name
             folder.mkdir(exist_ok=True)
-            path = (args.out if args.verify else Path(tmp)) / (name + ".3mf")
-            if not args.verify:
+            path = args.out / (name + ".3mf")
+            if args.compare or not args.verify:
+                rebuilt = Path(tmp) / path.name
                 step2_print.build(
-                    folder, name, items, path, {"layer_height": str(LAYER)}
+                    folder, name, items, rebuilt, {"layer_height": str(LAYER)}
                 )
+                if args.compare:
+                    assert rebuilt.read_bytes() == path.read_bytes(), path
+                    print(f"{path.name}: byte-identical")
+                else:
+                    path = rebuilt
             inspect(folder, path, items)
-        if not args.verify:
+        if not (args.verify or args.compare):
             args.out.mkdir(parents=True, exist_ok=True)
             for name in projects:
                 path = Path(tmp) / (name + ".3mf")
