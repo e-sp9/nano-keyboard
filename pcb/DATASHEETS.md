@@ -11,7 +11,7 @@
 | [RP2040 Datasheet](https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf) | Release 14、2026 年 12 月 17 日 | 端子の配置 p.12（図 3）、端子の種類とリセット時の状態 p.588〜590（表 636〜641）、絶対最大定格と静電気 p.590〜591（表 643、644）、入出力の電圧と内蔵プルダウン p.591（表 646）、消費電流 p.599〜600（表 658）、起動の順序 2.8.1、2 段目の検査 2.8.1.3.1、UF2 の条件 2.8.4、内蔵レギュレーター 2.10（表 193）、BOR 2.12.3（表 195）、ウォッチドッグ 4.7、正誤表の RP2040-E1 と E14 |
 | [Hardware design with RP2040](https://datasheets.raspberrypi.com/rp2040/hardware-design-with-rp2040.pdf) | Release 2、2026 年 8 月 20 日 | フラッシュと BOOT p.9〜10、水晶 p.11、USB の直列抵抗 p.12 |
 | [Winbond W25Q16JV](https://www.winbond.com/resource-files/w25q16jv%20spi%20revh%2004082019%20plus.pdf) | Rev. H、2019 年 4 月 8 日。LCSC が配布する Rev. G とも照合 | 端子 3.2、3.3、絶対最大定格 10.1、動作電圧 10.2、書き込みの電流 10.4、外形 11.4、型番の末尾と QE の初期値 p.71 |
-| [TI TLV767](https://www.ti.com/lit/ds/symlink/tlv767.pdf) | SBVS264D、2021 年 7 月 | 端子（固定出力の DRV）p.3〜4、絶対最大定格 6.1、推奨範囲 6.3、熱抵抗 6.4、電気的特性 6.5、立ち上がり p.1 |
+| [TI TLV767](https://www.ti.com/lit/ds/symlink/tlv767.pdf) | SLVSE84D、2021 年 7 月 | 端子（固定出力の DRV）p.3〜4、絶対最大定格 6.1、推奨範囲 6.3、熱抵抗 6.4、電気的特性 6.5、立ち上がり p.1 |
 | [ProTek SRV05-4](https://www.lcsc.com/product-detail/C85364.html) | 05150.R16、2016 年 4 月 | 端子と外形 p.1〜2、動作電圧と導通の電圧 |
 | [YJX TX322512M4DBDE2T](https://www.lcsc.com/product-detail/C5310728.html) | A、2022 年 12 月 6 日 | 負荷容量、ESR、C0、精度、外形と端子（1 番と 3 番が水晶、2 番と 4 番が GND） |
 | [Brightking SMD0805](https://www.lcsc.com/product-detail/C269104.html) | 2017 年 9 月 26 日 | 保持と遮断の電流、最大電圧、抵抗の範囲、外形 |
