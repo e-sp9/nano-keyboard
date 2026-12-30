@@ -26,8 +26,6 @@ NAMED.update({"COMMA": 0x70036, "DOT": 0x70037, "FSLH": 0x70038})
 for code, base in g.SHIFTED.items():
     NAMED[code] = 0x2000000 | NAMED[base]
 LAYER_PARAM = {name: i for i, name in enumerate(g.LAYERS)}
-BT = {"BT_SEL": 3}  # dt-bindings/zmk/bt.h; BT_CLR is "BT_CLR_CMD 0"
-OUT = {"OUT_TOG": 0, "OUT_USB": 1, "OUT_BLE": 2}  # dt-bindings/zmk/outputs.h
 # dt-bindings/zmk/modifiers.h: LC(code) is (MOD_LCTL << 24 | code), and so on
 MODIFIER = {
     "LC": 0x01, "LS": 0x02, "LA": 0x04, "LG": 0x08,
@@ -40,12 +38,12 @@ def param(word):
     functions nest and OR their bits into the top byte, as modifiers.h does."""
     if m := re.fullmatch(r"([LR][CSAG])\((.*)\)", word):
         return (MODIFIER[m[1]] << 24) | param(m[2])
-    for table in (NAMED, LAYER_PARAM, BT, OUT):
+    for table in (NAMED, LAYER_PARAM):
         if word in table:
             return table[word]
     return int(word, 0)
 
 
 def compiled(binding):
-    name, *words = binding.replace("BT_CLR", "0 0").split()
+    name, *words = binding.split()
     return name[1:], tuple(param(w) for w in words)

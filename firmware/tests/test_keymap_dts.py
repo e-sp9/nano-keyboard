@@ -1,18 +1,15 @@
 # SPDX-License-Identifier: MIT
-"""The keymap as the build compiled it (firmware/record/nano_left.dts), played
+"""The keymap as the build compiled it (firmware/record/nano.dts), played
 through the ZMK model in zmk_model.py, against what each host types
 (firmware/keymap/host_layouts.py), and against the figure.
 
-The left half is the central: it runs the keymap, the combos and the
-hold-taps, and sends the reports to the host. tests/test_keysim.py checks the
-model against ZMK's own C code.
+tests/test_keysim.py checks the model against ZMK's own C code.
 """
 
 import itertools
 import re
 from html.parser import HTMLParser
 
-import gen_devicetree
 import gen_keymap as g
 import gen_scenarios as gs
 import host_layouts as hosts
@@ -28,7 +25,7 @@ from zmk_model import (
     numbers,
 )
 
-KM = Keymap(dts("nano_left"))
+KM = Keymap(dts("nano"))
 LAYER = KM.layer
 CONTEXTS = ("Base", "Lower", "Raise", "Adjust")
 MODES = ("US", "JIS")
@@ -83,10 +80,7 @@ def C(use):
     return "kp", (0xC0000 | use,)
 
 
-def BT(i):
-    return "bt", (3, i)  # BT_SEL i (dt-bindings/zmk/bt.h)
-
-
+N = ("none", ())  # held a Bluetooth or output key in the wireless v1
 S = True  # with Shift
 EXPECTED = {
     "US_BASE": (
@@ -120,11 +114,11 @@ EXPECTED = {
         *[T] * 12,
     ),
     "ADJUST": (
-        ("bootloader", ()), BT(0), BT(1), BT(2), BT(3), BT(4),  # left: Q-T are BT 0-4
+        ("bootloader", ()), N, N, N, N, N,  # left
         T, T, T, T, ("sys_reset", ()), ("bootloader", ()),  # right: P resets
         T, ("sys_reset", ()), T, T, T, T,  # left: A resets
-        ("out", (1,)), ("out", (2,)), ("out", (0,)), ("tog", (1,)), T, T,  # USB BLE toggle, US/JIS
-        T, ("bt", (0, 0)), T, T, T, T,  # BT_CLR on Z
+        N, N, N, ("tog", (1,)), T, T,  # L switches US/JIS
+        T, N, T, T, T, T,
         *[T] * 18,
     ),
 }  # fmt: skip
@@ -379,7 +373,7 @@ def test_space_hold_tap_settings():
 
 
 def test_combos_for_eisu_and_kana():
-    layout = dts("nano_left")
+    layout = dts("nano")
     keys = re.findall(
         r"< &key_physical_attrs 0x64 0x64 (0x[0-9a-f]+) (0x[0-9a-f]+) ", layout
     )
@@ -388,14 +382,8 @@ def test_combos_for_eisu_and_kana():
         re.search(r"keymap_transform_0 \{.*?map = (<[^>]*>);", layout, re.DOTALL)[1]
     )
     assert len(keys) == len(transform) == 48
-    # the compiled transform is the board's matrix wiring (gen_devicetree.py)
-    m = gen_devicetree.PINMAP["matrix"]
-    wiring = [
-        (r << 8) | c
-        for row in gen_devicetree.transform(m["rows"], m["cols"])
-        for r, c in row
-    ]
-    assert transform == wiring
+    # the matrix is the keyboard itself: RC(row, column) in reading order
+    assert transform == [(r << 8) | c for r in range(4) for c in range(12)]
     found = {}
     for combo in KM.combos:
         positions = numbers(combo.props["key-positions"])
@@ -443,7 +431,7 @@ def test_combos_work_on_the_base_layers_only(mode, context):
 
 
 def test_combo_kconfig_and_sources():
-    cfg = config("nano_left")
+    cfg = config("nano")
     assert int(cfg["CONFIG_ZMK_COMBO_MAX_PRESSED_COMBOS"]) >= 1
     # deprecated sizes: 0 lets ZMK size the tables from the devicetree
     assert (
@@ -452,13 +440,13 @@ def test_combo_kconfig_and_sources():
         == "0"
     )
     assert cfg["CONFIG_ZMK_BEHAVIOR_HOLD_TAP"] == "y"
-    assert cfg["CONFIG_ZMK_SPLIT_ROLE_CENTRAL"] == "y"
+    assert cfg["CONFIG_ZMK_SPLIT"] == "n"  # one controller runs all 48 keys
     # the model's report sizes are the build's
     assert cfg["CONFIG_ZMK_HID_REPORT_TYPE_HKRO"] == "y"
     assert int(cfg["CONFIG_ZMK_HID_KEYBOARD_REPORT_SIZE"]) == 6
     assert int(cfg["CONFIG_ZMK_HID_CONSUMER_REPORT_SIZE"]) == 6
     assert cfg.get("CONFIG_ZMK_HID_SEPARATE_MOD_RELEASE_REPORT", "n") == "n"
-    _, sources = linked("nano_left")
+    _, sources = linked("nano")
     for src in (
         ("zmk", "src/combo.c"),
         ("zmk", "src/conditional_layer.c"),
@@ -475,7 +463,7 @@ def test_listeners_run_in_the_models_order():
     press during an undecided Space reaches the combos only after the hold-tap
     has decided, so a combo sees the layer the press will use; a key code
     reaches hold-tap and combos before hid_listener sends it."""
-    symbols, _ = linked("nano_left")
+    symbols, _ = linked("nano")
     order = [
         symbols[f"zmk_event_sub_{name}{event}"]
         for name, event in (
@@ -577,8 +565,7 @@ def test_raise_and_adjust_hold_none_of_the_symbols(layer):
         assert b.behavior in {
             "trans",
             "kp",
-            "bt",
-            "out",
+            "none",
             "tog",
             "bootloader",
             "sys_reset",
@@ -769,22 +756,6 @@ def test_macro_slots_are_the_table_at_the_top(token):
                 assert r == (mods, ((page, use),)), (mode, context)
             else:
                 assert actions[0][:3] == (KM.device(behavior), params, True)
-
-
-def test_right_half_runs_no_keymap():
-    """The right half only scans and sends positions; the left half runs the
-    keymap, the combos and the hold-taps."""
-    symbols, sources = linked("nano_right")
-    for name in ("behavior_hold_tap", "combo", "keymap"):
-        assert symbols[f"zmk_event_sub_{name}zmk_position_state_changed"] is None
-    for src in (
-        ("zmk", "src/keymap.c"),
-        ("zmk", "src/combo.c"),
-        ("zmk", "src/behaviors/behavior_hold_tap.c"),
-        ("zmk", "src/behaviors/behavior_mod_morph.c"),
-        ("nano", "src/behavior_unshifted_tap.c"),
-    ):
-        assert src not in sources, src
 
 
 def test_parameters_follow_modifiers_h():

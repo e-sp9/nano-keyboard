@@ -23,7 +23,7 @@ CFLAGS="-std=gnu11 -O1 -g -Wall -Wno-unused-function -Wno-unused-variable -fno-s
 
 # ZMK's sources, unchanged. The order is the firmware's link order for the
 # event listeners: hold-tap, combos, conditional layers, hid_listener, keymap
-# (record/nano_left.linked).
+# (record/nano.linked).
 SOURCES="app/src/behaviors/behavior_hold_tap.c app/src/combo.c app/src/conditional_layer.c
  app/src/hid_listener.c app/src/keymap.c app/src/event_manager.c
  app/src/events/position_state_changed.c app/src/events/keycode_state_changed.c

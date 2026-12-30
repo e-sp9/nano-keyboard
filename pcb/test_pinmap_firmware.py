@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""pinmap.toml, the schematic netlist and the ZMK devicetree must agree."""
+"""pinmap.toml, the schematic, the CAD model and the ZMK devicetree agree."""
 
 import re
 import tomllib
@@ -7,17 +7,15 @@ import tomllib
 import gen_devicetree
 import gen_footprints
 import gen_schematic
-import numpy as np
-import step1_architecture as a
+import v2_architecture as v
 from netlist import ROOT, load
 
 N = load()
 PINMAP = tomllib.loads((ROOT / "pcb" / "pinmap.toml").read_text())
-PADS = {v: int(k) for k, v in PINMAP["pads"].items() if v.startswith("P")}
+MATRIX = PINMAP["matrix"]
+PADS = {name: int(k) for k, name in PINMAP["pads"].items() if name.startswith("GPIO")}
 BOARD = ROOT / "firmware" / "boards" / "e-sp9" / "nano"
 DTS = (BOARD / "nano-pins.dtsi").read_text()
-U = PINMAP["module_ref"]
-ROWS, COLS = PINMAP["matrix"]["rows"], PINMAP["matrix"]["cols"]
 
 
 def block(name):
@@ -25,114 +23,57 @@ def block(name):
 
 
 def gpios(name, flags):
-    found = re.findall(r"<&gpio(\d) (\d+) ([^>]+)>", block(name))
-    assert all(f == flags for *_, f in found), found
-    return [f"P{port}.{int(num):02d}" for port, num, _ in found]
-
-
-def dts_transform():
-    cells = re.findall(r"RC\((\d+),(\d+)\)", block("map"))
-    grid = np.array(cells, dtype=int).reshape(ROWS, 2 * COLS, 2)
-    return {(r, c): tuple(grid[r, c]) for r in range(ROWS) for c in range(2 * COLS)}
+    found = re.findall(r"<&gpio0 (\d+) ([^>]+)>", block(name))
+    assert all(f == flags for _, f in found), found
+    return [f"GPIO{num}" for num, _ in found]
 
 
 def test_rows_and_columns_match_in_all_three():
     rows = gpios("row-gpios", "(GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)")
     cols = gpios("col-gpios", "GPIO_ACTIVE_HIGH")
-    assert rows == PINMAP["matrix"]["row_pins"]
-    assert cols == PINMAP["matrix"]["col_pins"]
-    for i, pin in enumerate(rows):
-        assert N.net(U, PADS[pin]) == f"ROW{i}"
-    for i, pin in enumerate(cols):
-        assert N.net(U, PADS[pin]) == f"COL{i}"
-    assert re.search(r'diode-direction = "(\w+)"', DTS).group(1) == "col2row"
-    assert PINMAP["matrix"]["diode_direction"] == "col2row"
-    # col2row drives the column and reads the row, so the cathode faces the row
-    assert all(N.net(f"D{i + 1}", 1).startswith("ROW") for i in range(ROWS * COLS))
-
-
-def test_battery_sense_matches_in_all_three():
-    sense = PINMAP["signals"]["VBAT_SENSE"]
-    assert int(re.search(r"io-channels = <&adc (\d+)>", DTS).group(1)) == sense["ain"]
-    assert PINMAP["ain"][sense["pin"]] == sense["ain"]
-    assert N.net(U, PADS[sense["pin"]]) == "VBAT_SENSE"
-    out = int(re.search(r"output-ohms = <(\d+)>", DTS).group(1))
-    full = int(re.search(r"full-ohms = <(\d+)>", DTS).group(1))
-    assert (out, full) == (
-        sense["bottom_ohms"],
-        sense["top_ohms"] + sense["bottom_ohms"],
-    )
-    assert N.comps[sense["bottom_ref"]]["value"] == "150k" and out == 150_000
-    assert N.comps[sense["top_ref"]]["value"] == "2.2M" and full - out == 2_200_000
+    assert rows == MATRIX["row_pins"] and cols == MATRIX["col_pins"]
+    for pin, net in zip(
+        rows + cols, MATRIX["row_nets"] + MATRIX["col_nets"], strict=True
+    ):
+        assert N.net(PINMAP["mcu_ref"], PADS[pin]) == net
+    assert MATRIX["diode_direction"] == "col2row"
+    assert 'diode-direction = "col2row"' in DTS
 
 
 def test_generated_files_are_current():
-    """The committed files are exactly what the generators produce from pinmap.toml."""
+    """The committed files are exactly what the generators produce."""
     assert gen_devicetree.pins() == DTS
     assert gen_devicetree.layouts() == (BOARD / "nano-layouts.dtsi").read_text()
     files, _project, count = gen_schematic.build()
-    assert count == len(N.comps) == 107
-    for path, text in {**files, **gen_footprints.build()}.items():
+    assert count == len(N.comps) == 164
+    footprints = gen_footprints.build()
+    for path, text in {**files, **footprints}.items():
         assert path.read_text() == text, path.name
+    lib = ROOT / "kicad" / "lib" / "nano.pretty"
+    assert set(lib.iterdir()) == set(footprints)
 
 
-def test_left_and_right_share_one_board_definition():
-    left = (BOARD / "nano_left_nrf52840_zmk.dts").read_text()
-    right = (BOARD / "nano_right_nrf52840_zmk.dts").read_text()
-    assert '#include "nano.dtsi"' in left and '#include "nano.dtsi"' in right
-    assert "col-offset" not in left
-    assert (
-        re.search(r"&matrix_transform0 \{\s*col-offset = <(\d+)>;", right).group(1)
-        == "6"
+def test_matrix_position_is_the_place_on_the_table():
+    """Row 0 is the rear row and column 0 the leftmost, as the user sees the
+    open keyboard: RC(r, c) in the devicetree, Key and Seat in the schematic,
+    and the seats of the CAD model."""
+    cells = [tuple(map(int, m)) for m in re.findall(r"RC\((\d+),(\d+)\)", block("map"))]
+    spots = sorted(
+        (seat for side in "LR" for seat in v.seats(side)), key=lambda p: (-p[1], p[0])
     )
-    assert '#include "nano-pins.dtsi"' in (BOARD / "nano.dtsi").read_text()
-    conf = (BOARD / "Kconfig.defconfig").read_text()
-    central = conf.split("if BOARD_NANO_LEFT\n")[1].split("endif")[0]
-    assert "ZMK_SPLIT_ROLE_CENTRAL" in central
-
-
-def keyboard_grid():
-    xs = np.arange(-93.5, 94, 17)
-    ys = np.arange(25.5, -26, -17)
-    return {
-        (float(x), float(y)): (r, c) for r, y in enumerate(ys) for c, x in enumerate(xs)
+    assert cells == [(r, c) for r in range(4) for c in range(12)]
+    by_seat = {
+        tuple(map(float, c["Seat"].split(","))): (ref, c["Key"])
+        for ref, c in N.comps.items()
+        if ref.startswith("SW")
     }
-
-
-def test_seats_and_rotation_cover_the_4_by_12_keyboard():
-    """Derive both halves from the Step 1 solids and compare with the devicetree."""
-    parts = a.keyboard(a.Stack())
-    grid, table = keyboard_grid(), dts_transform()
-    assert len(grid) == 48 and len(a.SEATS) == ROWS * COLS
-    seen = {}
-    for i, seat in enumerate(a.SEATS):
-        sw = f"SW{i + 1}"
-        r, c = divmod(i, COLS)
-        assert N.comps[sw]["Seat"] == f"{seat[0]:g},{seat[1]:g}"
-        assert (N.net(sw, 1), N.net(f"D{i + 1}", 1)) == (f"COL{c}", f"ROW{r}")
-        key = parts[f"PG{i:02}"]
-        for side, solid, offset in (("R", key, COLS), ("L", a.opposite(key), 0)):
-            x0, y0, _, x1, y1, _ = solid.bounding_box()
-            centre = (round((x0 + x1) / 2, 6), round((y0 + y1) / 2, 6))
-            position = grid[centre]
-            assert position not in seen, (position, sw, side)
-            seen[position] = (side, sw)
-            # the half reports RC(r, c); the right half adds col-offset
-            assert table[position] == (r, c + offset), (side, sw, position)
-            assert (side == "L") == (position[1] < COLS)
-    assert set(seen) == set(grid.values())
-
-
-def test_rotation_reverses_rows_and_columns_on_the_left():
-    table = dts_transform()
-    for r in range(ROWS):
-        for c in range(COLS):
-            assert table[(r, c)] == (ROWS - 1 - r, COLS - 1 - c)
-            assert table[(r, c + COLS)] == (r, c + COLS)
-    assert gen_devicetree.transform(ROWS, COLS)[0][0] == (3, 5)
-    cols = int(re.search(r"columns = <(\d+)>", DTS).group(1))
-    rows = int(re.search(r"rows = <(\d+)>", DTS).group(1))
-    assert (rows, cols) == (ROWS, 2 * COLS)
+    assert len(spots) == len(by_seat) == 48
+    for (r, c), seat in zip(cells, spots, strict=True):
+        ref, key = by_seat[seat]
+        assert key == f"R{r}C{c}", (seat, ref)
+        # numbers: 1-24 on the right board, 101-124 on the left
+        assert int(ref[2:]) == r * 6 + c % 6 + 1 + (100 if c < 6 else 0)
+        assert (seat[0] < 0) == (c < 6)
 
 
 def test_keymap_has_48_bindings_per_layer():
@@ -140,7 +81,7 @@ def test_keymap_has_48_bindings_per_layer():
     # the layers of the keymap node; behaviors and combos have bindings too
     keymap = keymap[keymap.index('compatible = "zmk,keymap";') :]
     layers = re.findall(r"bindings = <(.*?)>;", keymap, re.DOTALL)
-    assert len(layers) >= 2
+    assert len(layers) == 6
     for body in layers:
         assert len(re.findall(r"&\w+", body)) == 48
     layout = (BOARD / "nano-layouts.dtsi").read_text()

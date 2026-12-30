@@ -1,39 +1,13 @@
 # Copyright (c) 2026 e-sp9
 # SPDX-License-Identifier: MIT
 
-if BOARD_NANO_LEFT
+if BOARD_NANO
 
 config ZMK_KEYBOARD_NAME
     default "nano"
 
-config ZMK_SPLIT_ROLE_CENTRAL
-    default y
+# The keyboard has no supply of its own.
+config USB_SELF_POWERED
+    default n
 
-endif # BOARD_NANO_LEFT
-
-if BOARD_NANO_RIGHT
-
-config ZMK_KEYBOARD_NAME
-    default "nano R"
-
-endif # BOARD_NANO_RIGHT
-
-if BOARD_NANO_LEFT || BOARD_NANO_RIGHT
-
-config ZMK_SPLIT
-    default y
-
-config BT_CTLR
-    default BT
-
-if USB
-
-config USB_NRFX
-    default y
-
-config USB_DEVICE_STACK
-    default y
-
-endif # USB
-
-endif # BOARD_NANO_LEFT || BOARD_NANO_RIGHT
+endif # BOARD_NANO

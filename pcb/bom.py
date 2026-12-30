@@ -1,8 +1,10 @@
 # SPDX-License-Identifier: MIT
 """Write the bill of materials from the schematic and snapshot JLCPCB stock.
 
-python pcb/bom.py            # pcb/bom.csv from the netlist and parts.toml
+python pcb/bom.py            # pcb/bom.csv and pcb/jlcpcb_bom.csv
 python pcb/bom.py --fetch    # also refresh pcb/jlc_stock.csv (needs network)
+
+pcb/jlcpcb_bom.csv holds only the parts JLCPCB mounts. The cost guard reads it.
 """
 
 import csv
@@ -18,9 +20,14 @@ from netlist import ROOT, load
 
 PARTS = tomllib.loads((ROOT / "pcb" / "parts.toml").read_text())
 BOM = ROOT / "pcb" / "bom.csv"
+JLC_BOM = ROOT / "pcb" / "jlcpcb_bom.csv"
 STOCK = ROOT / "pcb" / "jlc_stock.csv"
 DETAIL = (
     "https://cart.jlcpcb.com/shoppingCart/smtGood/getComponentDetail?componentCode="
+)
+SEARCH = (
+    "https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood"
+    "/selectSmtComponentList"
 )
 AGENT = "Mozilla/5.0 (compatible; bom-stock-check)"
 BOM_FIELDS = [
@@ -36,16 +43,32 @@ BOM_FIELDS = [
 ]
 STOCK_FIELDS = [
     "lcsc",
-    "role",
+    "part",
     "mpn",
     "brand",
     "package",
-    "library",
+    "tier",
     "stock",
-    "usd_each",
+    "usd_tiers",
+    "min_order",
+    "loss",
+    "xray",
     "process",
     "mode",
     "fetched_utc",
+]
+JLC_FIELDS = [
+    "Comment",
+    "Designator",
+    "Footprint",
+    "LCSC Part #",
+    "Quantity",
+    "Tier",
+    "Unit Price USD",
+    "Ref Market USD",
+    "Stock",
+    "MOQ",
+    "Overage",
 ]
 
 
@@ -81,30 +104,85 @@ def rows():
 
 
 def codes():
-    """JLCPCB numbers to snapshot: (number, role)."""
+    """JLCPCB numbers to snapshot: (number, part id)."""
     seen = {}
     for part, d in PARTS.items():
         if d["lcsc"]:
-            seen.setdefault(d["lcsc"], f"採用 {part}")
-        for alt in d.get("alt_lcsc", []):
-            seen.setdefault(alt, f"代替 {part}")
+            seen.setdefault(d["lcsc"], part)
     return seen
 
 
-def fetch(code):
-    req = urllib.request.Request(DETAIL + code, headers={"User-Agent": AGENT})
+def stock():
+    with STOCK.open() as f:
+        return {r["lcsc"]: r for r in csv.DictReader(f)}
+
+
+def usd(row, quantity=1):
+    """Unit price at a quantity, from the tiers of a stock row."""
+    tiers = [t.split(":") for t in row["usd_tiers"].split()]
+    fits = [float(p) for start, p in tiers if int(start) <= quantity]
+    return fits[-1] if fits else float(tiers[0][1])
+
+
+def jlc_rows():
+    """What JLCPCB mounts on one panel, priced at the dearest tier."""
+    found = stock()
+    out = []
+    for r in rows():
+        if r["assembly"] != "PCBA":
+            continue
+        s = found[r["lcsc"]]
+        out.append(
+            {
+                "Comment": r["mpn"],
+                "Designator": ",".join(r["refs"].split()),
+                "Footprint": r["footprint"].split(":")[1],
+                "LCSC Part #": r["lcsc"],
+                "Quantity": r["qty"],
+                "Tier": s["tier"],
+                "Unit Price USD": usd(s),
+                "Ref Market USD": PARTS[r["part"]].get("market_usd", ""),
+                "Stock": s["stock"],
+                "MOQ": s["min_order"],
+                "Overage": max(int(s["loss"]), 1 if usd(s) >= 1 else 5),
+            }
+        )
+    return out
+
+
+def ask(url, body=None):
+    headers = {"User-Agent": AGENT, "Content-Type": "application/json"}
+    data = json.dumps(body).encode() if body else None
+    req = urllib.request.Request(url, data=data, headers=headers)
     with urllib.request.urlopen(req, timeout=40) as r:
-        d = json.loads(r.read())["data"]
-    library = d["componentLibraryType"]
-    if d.get("preferredComponentFlag"):
-        library += " preferred"
+        return json.loads(r.read())["data"]
+
+
+def tier(code):
+    """The feeder class. Only the search result says whether it is Preferred."""
+    body = {"keyword": code, "currentPage": 1, "pageSize": 10}
+    found = ask(SEARCH, body)["componentPageInfo"]["list"]
+    (part,) = [p for p in found if p["componentCode"] == code]
+    if part["componentLibraryType"] == "base":
+        return "Basic"
+    return "Preferred" if part["preferredComponentFlag"] else "Extended"
+
+
+def fetch(code):
+    d = ask(DETAIL + code)
     return {
         "mpn": d["componentModelEn"],
         "brand": d["componentBrandEn"],
         "package": d["componentSpecificationEn"],
-        "library": library,
+        "tier": tier(code),
         "stock": d["stockCount"],
-        "usd_each": d["initialPrice"],
+        "usd_tiers": " ".join(
+            f"{p['startNumber']}:{p['productPrice']}"
+            for p in sorted(d["prices"], key=lambda p: p["startNumber"])
+        ),
+        "min_order": d["minPurchaseNum"],
+        "loss": d["lossNumber"],
+        "xray": "yes" if d["xrayFlag"] else "no",
         "process": d["assemblyProcess"],
         "mode": d["assemblyMode"],
         "fetched_utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -123,11 +201,13 @@ def main():
     print(f"{BOM.name}: {sum(r['qty'] for r in rows())} parts in {len(rows())} lines")
     if "--fetch" in sys.argv:
         snapshot = []
-        for code, role in codes().items():
-            snapshot.append({"lcsc": code, "role": role, **fetch(code)})
+        for code, part in codes().items():
+            snapshot.append({"lcsc": code, "part": part, **fetch(code)})
             time.sleep(0.4)
         write(STOCK, STOCK_FIELDS, snapshot)
         print(f"{STOCK.name}: {len(snapshot)} parts")
+    write(JLC_BOM, JLC_FIELDS, jlc_rows())
+    print(f"{JLC_BOM.name}: {len(jlc_rows())} lines")
 
 
 if __name__ == "__main__":

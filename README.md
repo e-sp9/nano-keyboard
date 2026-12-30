@@ -6,7 +6,14 @@ nanoは4行12列のキーを格子状に並べた折りたたみ式のオーソ�
 
 v2 はキーの奥の余白をなくし、右奥のキーの下に USB-C を 1 口置きます。有線の構成 U から試作します。アルミ版の外形は開いて 206.6 × 70.6 mm、閉じるとゴム足を含めて厚さ 16.00 mm です。底面は平らで、4 本のネジはゴム足の下に隠れます。
 
-[設計と A1 mini 用の印刷手順](docs/v2-architecture.md)に、試験片と左右のケースの 3MF があります。まず試験片でプラグの机当たり、ヒンジの強度、左右をつなぐ FPC の動きを確かめます。以下の v1 の基板や印刷データはそのまま使えますが、v2 のケースには対応していません。
+[設計と A1 mini 用の印刷手順](docs/v2-architecture.md)に、試験片と左右のケースの 3MF があります。まず試験片でプラグの机当たり、ヒンジの強度、左右をつなぐ FPC の動きを確かめます。
+
+電子回路は、右の基板の RP2040 が 48 キーをすべて読む構成です。電池も無線もなく、書き込みは USB ケーブルだけでできます。回路図とファームウェアまでできていて、基板の配置と配線はこれからです。
+
+- [左右の基板の回路](pcb/README.md) ・ [設計書](pcb/DESIGN.md) ・ [初回通電の手順](pcb/BRINGUP.md)
+- [ファームウェア](firmware/README.md) ・ [書き込みと更新の手順](firmware/FLASHING.md) ・ [キーマップ](firmware/keymap/keymap.html)
+
+以下の v1 の基板や印刷データはそのまま使えますが、v2 のケースには対応していません。
 
 ## v1 のモックと実機設計
 
@@ -19,8 +26,8 @@ v2 はキーの奥の余白をなくし、右奥のキーの下に USB-C を 1 �
 
 実寸モック A をもとにした[実機の設計案と部品表（Step 1）](docs/hardware-architecture.md)をまとめました。開いたときは 216.0 × 76.4 mm です。左右で同じ基板を使い、電池交換や初回の書き込みができるように上からねじで固定します。
 
-- [左右共通基板の回路と配置・配線（Step 2-A）](pcb/README.md)
-- [ファームウェアとブートローダー（Step 2-C）](firmware/README.md) ・ [書き込みと更新の手順](firmware/FLASHING.md) ・ [キーマップ](firmware/keymap/keymap.html)
+- [左右共通基板の回路と配置・配線（Step 2-A）](https://github.com/e-sp9/nano-keyboard/blob/545c5ad/pcb/README.md)
+- [ファームウェアとブートローダー（Step 2-C）](https://github.com/e-sp9/nano-keyboard/blob/545c5ad/firmware/README.md) ・ [書き込みと更新の手順](https://github.com/e-sp9/nano-keyboard/blob/545c5ad/firmware/FLASHING.md)
 - [実機用ケースと公差試験片の印刷・組み立て（Step 2-B）](docs/printed-case.md) ・ [基板モックとケースの干渉検査](docs/board-fit.md)
 
 以下の印刷データは引き続き固定キーのモック用です。

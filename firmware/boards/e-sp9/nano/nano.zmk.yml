@@ -8,7 +8,3 @@ features:
   - keys
 outputs:
   - usb
-  - ble
-siblings:
-  - nano_left//zmk
-  - nano_right//zmk

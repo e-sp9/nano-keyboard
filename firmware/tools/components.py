@@ -1,14 +1,13 @@
 # SPDX-License-Identifier: MIT
 """Record which source projects went into each image, and copy their licenses.
 
-Runs inside the build container after the link (bootloader/build-inner.sh,
-west-build.sh). The answer comes from the build, not from a list kept by hand:
+Runs inside the build container after the link (west-build.sh). The answer
+comes from the build, not from a list kept by hand:
 
 1. The link map: every input section that the linker kept in a loaded output
    section with a non-zero size names the object it came from.
 2. The object's source and the headers it included: compile_commands.json and
-   `ninja -t deps` for ZMK; for the bootloader, `gcc -M` with the Makefile's
-   own flags (bootloader/deps.mk).
+   `ninja -t deps`.
 3. Each file belongs to the first listed project whose directory holds it.
 4. The license files (LICENSE*, COPYING*, NOTICE*) in the directory of each
    file and in each parent up to the project root are copied unchanged.
@@ -18,20 +17,15 @@ west-build.sh). The answer comes from the build, not from a list kept by hand:
    not in them (binary forms of MIT and BSD code must reproduce the notice;
    Apache-2.0 asks for the license and the NOTICE file, section 4).
 
-    python3 components.py <kind> <projects> <out> [--symbols name,...]
-        <image>=<inputs> ... [--merged <image>=<project>:<hex> ...]
-
-kind zmk:        <inputs> is the build directory (zephyr/zmk.map inside)
-kind bootloader: <inputs> is <link map>:<deps file>
+    python3 components.py <projects> <out> [--symbols name,...]
+        <image>=<build directory> ...
 
 <projects> has one "name root [license root|- [extra license file[=name] ...]]"
 per line; the first root that holds a path wins, so list nested projects
 first. An extra license file is copied as <name>, for a project whose files
 name a license that the project itself does not ship.
---merged names a hex file merged into the image after the link (SoftDevice,
-MBR); its project's license files come from the extra files. <out> receives
-record/<image>.components, record/<image>.linked and
-licenses/<kind>/<project>/..., the union over the images of one run.
+<out> receives record/<image>.components, record/<image>.linked and
+licenses/<project>/..., the union over the images of one run.
 """
 
 import argparse
@@ -108,13 +102,8 @@ def kept(map_path):
     return dict(objects), symbols
 
 
-def zmk_inputs(build, objects):
-    """object (as the map names it) -> [source, headers...]"""
-    build = Path(build)
-    commands = json.loads((build / "compile_commands.json").read_text())
-    by_output = {
-        os.path.normpath(c["output"]): c["file"] for c in commands if "output" in c
-    }
+def ninja_deps(build):
+    """output -> files the compiler read for it (ninja's dependency log)"""
     deps = defaultdict(list)
     target = None
     out = subprocess.run(
@@ -128,6 +117,24 @@ def zmk_inputs(build, objects):
             target = line.split(":")[0]
         elif line.startswith("    ") and target:
             deps[os.path.normpath(target)].append(line.strip())
+    return deps
+
+
+def second_stage(build):
+    """The RP2040's second stage bootloader is built in a directory of its own,
+    and Zephyr links it as a generated table of bytes. Its source and headers."""
+    ((_, files),) = ninja_deps(build / "bootloader").items()
+    return files
+
+
+def zmk_inputs(build, objects):
+    """object (as the map names it) -> [source, headers...]"""
+    build = Path(build)
+    commands = json.loads((build / "compile_commands.json").read_text())
+    by_output = {
+        os.path.normpath(c["output"]): c["file"] for c in commands if "output" in c
+    }
+    deps = ninja_deps(build)
     inputs = {}
     for obj in objects:
         m = re.fullmatch(r"(.*)\((.*)\)", obj)
@@ -163,29 +170,9 @@ def zmk_inputs(build, objects):
                 d if os.path.isabs(d) else os.path.join(build, d)
                 for d in deps.get(o, [])
             ]
+        if files[0].endswith("/bootloader/boot_stage2.S"):
+            files = second_stage(build)
         inputs[obj] = files
-    return inputs
-
-
-def bootloader_inputs(deps_file, objects):
-    """deps.mk writes gcc -M output: '_build/build-nano/x.o: src.c header.h ...'."""
-    text = Path(deps_file).read_text().replace("\\\n", " ")
-    rules = {}
-    for line in text.splitlines():
-        if ":" in line:
-            target, rest = line.split(":", 1)
-            rules[target.strip()] = rest.split()
-    inputs = {}
-    for obj in objects:
-        m = re.fullmatch(r"(.*)\((.*)\)", obj)
-        if m:
-            inputs[obj] = [m.group(1)]
-        elif obj in rules:
-            inputs[obj] = rules[obj]
-        elif os.path.isabs(obj):  # a prebuilt object from the toolchain (crtbegin.o)
-            inputs[obj] = [obj]
-        else:
-            raise SystemExit(f"no dependency rule for {obj}")
     return inputs
 
 
@@ -355,23 +342,12 @@ def write_licenses(union, projects, dest):
     return names
 
 
-def hex_bytes(path):
-    """Data bytes in an Intel HEX file."""
-    count = 0
-    for line in Path(path).read_text().splitlines():
-        if line.startswith(":") and line[7:9] == "00":
-            count += int(line[1:3], 16)
-    return count
-
-
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("kind", choices=("zmk", "bootloader"))
     parser.add_argument("projects", type=Path)
     parser.add_argument("out", type=Path)
     parser.add_argument("images", nargs="+")
     parser.add_argument("--symbols", default="")
-    parser.add_argument("--merged", action="append", default=[])
     args = parser.parse_args()
     projects = load_projects(args.projects)
     by_name = {p[0]: p for p in projects}
@@ -379,24 +355,11 @@ def main():
     union, images = defaultdict(new_project), {}
     for spec in args.images:
         name, _, where = spec.partition("=")
-        if args.kind == "zmk":
-            objects, symbols = kept(Path(where) / "zephyr" / "zmk.map")
-            inputs = zmk_inputs(where, objects)
-        else:
-            map_path, deps_file = where.split(":")
-            objects, symbols = kept(map_path)
-            inputs = bootloader_inputs(deps_file, objects)
+        objects, symbols = kept(Path(where) / "zephyr" / "zmk.map")
+        inputs = zmk_inputs(where, objects)
         image = defaultdict(new_project)
         collect(objects, inputs, projects, image)
         images[name] = (image, {s: symbols.get(s) for s in watched})
-    for spec in args.merged:
-        name, _, rest = spec.partition("=")
-        pname, _, hex_path = rest.partition(":")
-        p = images[name][0][pname]
-        p["bytes"] += hex_bytes(hex_path)
-        p["sources"][os.path.normpath(hex_path)] = hex_bytes(hex_path)
-        for lic in by_name[pname][3]:
-            p["licenses"].add(extra_license(lic))
     for image, _ in images.values():
         for pname, p in image.items():
             u = union[pname]
@@ -405,14 +368,14 @@ def main():
             u["sources"].update(p["sources"])
             u["tagged"].update(p["tagged"])
 
-    names = write_licenses(union, projects, args.out / "licenses" / args.kind)
+    names = write_licenses(union, projects, args.out / "licenses")
     (args.out / "record").mkdir(parents=True, exist_ok=True)
     for name, (image, symbols) in images.items():
         lines = [
             f"# {name}: projects whose code or data is in the image, from the link map and the",
-            "# compiler's dependency lists (merged hex files: the bytes of the hex).",
+            "# compiler's dependency lists.",
             "# bytes = loaded bytes of the objects whose source is in the project.",
-            f"# License files are in licenses/{args.kind}/<project>/. notice = the project root has a NOTICE file.",
+            "# License files are in licenses/<project>/. notice = the project root has a NOTICE file.",
             "# project | bytes | sources | headers | SPDX identifiers in those files | license files | notice",
         ]
         for pname, p in sorted(image.items()):

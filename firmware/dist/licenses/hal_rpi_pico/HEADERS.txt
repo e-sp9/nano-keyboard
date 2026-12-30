@@ -1,0 +1,538 @@
+Files: src/common/boot_picobin_headers/include/boot/picobin.h src/common/boot_picoboot_headers/include/boot/picoboot.h src/common/boot_picoboot_headers/include/boot/picoboot_constants.h src/common/pico_base_headers/include/pico.h src/common/pico_base_headers/include/pico/assert.h src/common/pico_base_headers/include/pico/config.h src/common/pico_base_headers/include/pico/error.h src/common/pico_base_headers/include/pico/types.h src/rp2040/pico_platform/include/pico/asm_helper.S src/rp2040/pico_platform/platform.c src/rp2_common/boot_bootrom_headers/include/boot/bootrom_constants.h src/rp2_common/hardware_base/include/hardware/address_mapped.h src/rp2_common/hardware_clocks/clocks.c src/rp2_common/hardware_clocks/include/hardware/clocks.h src/rp2_common/hardware_flash/flash.c src/rp2_common/hardware_flash/include/hardware/flash.h src/rp2_common/hardware_gpio/gpio.c src/rp2_common/hardware_gpio/include/hardware/gpio.h src/rp2_common/hardware_irq/include/hardware/irq.h src/rp2_common/hardware_pll/include/hardware/pll.h src/rp2_common/hardware_resets/include/hardware/resets.h src/rp2_common/hardware_sync/include/hardware/sync.h src/rp2_common/hardware_watchdog/include/hardware/watchdog.h src/rp2_common/hardware_watchdog/watchdog.c src/rp2_common/hardware_xosc/include/hardware/xosc.h src/rp2_common/hardware_xosc/xosc.c src/rp2_common/pico_bootrom/bootrom.c src/rp2_common/pico_bootrom/include/pico/bootrom.h src/rp2_common/pico_platform_compiler/include/pico/platform/compiler.h src/rp2_common/pico_platform_panic/include/pico/platform/panic.h src/rp2_common/pico_platform_sections/include/pico/platform/sections.h
+
+/*
+ * Copyright (c) 2020 Raspberry Pi (Trading) Ltd.
+ *
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+
+
+Files: src/rp2040/boot_stage2/asminclude/boot2_helpers/exit_from_boot2.S src/rp2040/boot_stage2/asminclude/boot2_helpers/read_flash_sreg.S src/rp2040/boot_stage2/asminclude/boot2_helpers/wait_ssi_ready.S
+
+/*
+ * Copyright (c) 2021 Raspberry Pi (Trading) Ltd.
+ *
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+
+
+Files: src/rp2040/boot_stage2/boot2_w25q080.S
+
+// ----------------------------------------------------------------------------
+// Second stage boot code
+// Copyright (c) 2019-2021 Raspberry Pi (Trading) Ltd.
+// SPDX-License-Identifier: BSD-3-Clause
+//
+// Device:      Winbond W25Q080
+//              Also supports W25Q16JV (which has some different SR instructions)
+//              Also supports AT25SF081
+//              Also supports S25FL132K0
+//
+// Description: Configures W25Q080 to run in Quad I/O continuous read XIP mode
+//
+// Details:     * Check status register 2 to determine if QSPI mode is enabled,
+//                and perform an SR2 programming cycle if necessary.
+//              * Use SSI to perform a dummy 0xEB read command, with the mode
+//                continuation bits set, so that the flash will not require
+//                0xEB instruction prefix on subsequent reads.
+//              * Configure SSI to write address, mode bits, but no instruction.
+//                SSI + flash are now jointly in a state where continuous reads
+//                can take place.
+//              * Jump to exit pointer passed in via lr. Bootrom passes null,
+//                in which case this code uses a default 256 byte flash offset
+//
+// Building:    * This code must be position-independent, and use stack only
+//              * The code will be padded to a size of 256 bytes, including a
+//                4-byte checksum. Therefore code size cannot exceed 252 bytes.
+// ----------------------------------------------------------------------------
+
+
+Files: src/rp2040/hardware_regs/include/hardware/platform_defs.h src/rp2_common/hardware_xip_cache/include/hardware/xip_cache.h
+
+/*
+ * Copyright (c) 2024 Raspberry Pi Ltd.
+ *
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+
+
+Files: src/rp2040/hardware_regs/include/hardware/regs/addressmap.h src/rp2040/hardware_regs/include/hardware/regs/intctrl.h src/rp2040/hardware_structs/include/hardware/structs/clocks.h src/rp2040/hardware_structs/include/hardware/structs/interp.h src/rp2040/hardware_structs/include/hardware/structs/io_bank0.h src/rp2040/hardware_structs/include/hardware/structs/io_qspi.h src/rp2040/hardware_structs/include/hardware/structs/m0plus.h src/rp2040/hardware_structs/include/hardware/structs/nvic.h src/rp2040/hardware_structs/include/hardware/structs/pads_bank0.h src/rp2040/hardware_structs/include/hardware/structs/pll.h src/rp2040/hardware_structs/include/hardware/structs/psm.h src/rp2040/hardware_structs/include/hardware/structs/resets.h src/rp2040/hardware_structs/include/hardware/structs/rosc.h src/rp2040/hardware_structs/include/hardware/structs/scb.h src/rp2040/hardware_structs/include/hardware/structs/sio.h src/rp2040/hardware_structs/include/hardware/structs/ssi.h src/rp2040/hardware_structs/include/hardware/structs/usb.h src/rp2040/hardware_structs/include/hardware/structs/vreg_and_chip_reset.h src/rp2040/hardware_structs/include/hardware/structs/watchdog.h src/rp2040/hardware_structs/include/hardware/structs/xosc.h
+
+// THIS HEADER FILE IS AUTOMATICALLY GENERATED -- DO NOT EDIT
+
+/**
+ * Copyright (c) 2024 Raspberry Pi Ltd.
+ *
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+
+
+Files: src/rp2040/hardware_regs/include/hardware/regs/clocks.h
+
+// THIS HEADER FILE IS AUTOMATICALLY GENERATED -- DO NOT EDIT
+
+/**
+ * Copyright (c) 2024 Raspberry Pi Ltd.
+ *
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+
+// =============================================================================
+// Register block : CLOCKS
+// Version        : 1
+// Bus type       : apb
+// =============================================================================
+
+
+Files: src/rp2040/hardware_regs/include/hardware/regs/io_bank0.h
+
+// THIS HEADER FILE IS AUTOMATICALLY GENERATED -- DO NOT EDIT
+
+/**
+ * Copyright (c) 2024 Raspberry Pi Ltd.
+ *
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+
+// =============================================================================
+// Register block : IO_BANK0
+// Version        : 1
+// Bus type       : apb
+// =============================================================================
+
+
+Files: src/rp2040/hardware_regs/include/hardware/regs/io_qspi.h
+
+// THIS HEADER FILE IS AUTOMATICALLY GENERATED -- DO NOT EDIT
+
+/**
+ * Copyright (c) 2024 Raspberry Pi Ltd.
+ *
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+
+// =============================================================================
+// Register block : IO_QSPI
+// Version        : 1
+// Bus type       : apb
+// =============================================================================
+
+
+Files: src/rp2040/hardware_regs/include/hardware/regs/m0plus.h
+
+// THIS HEADER FILE IS AUTOMATICALLY GENERATED -- DO NOT EDIT
+
+/**
+ * Copyright (c) 2024 Raspberry Pi Ltd.
+ *
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+
+// =============================================================================
+// Register block : M0PLUS
+// Version        : 1
+// Bus type       : ahbl
+// =============================================================================
+
+
+Files: src/rp2040/hardware_regs/include/hardware/regs/pads_bank0.h
+
+// THIS HEADER FILE IS AUTOMATICALLY GENERATED -- DO NOT EDIT
+
+/**
+ * Copyright (c) 2024 Raspberry Pi Ltd.
+ *
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+
+// =============================================================================
+// Register block : PADS_BANK0
+// Version        : 1
+// Bus type       : apb
+// =============================================================================
+
+
+Files: src/rp2040/hardware_regs/include/hardware/regs/pads_qspi.h
+
+// THIS HEADER FILE IS AUTOMATICALLY GENERATED -- DO NOT EDIT
+
+/**
+ * Copyright (c) 2024 Raspberry Pi Ltd.
+ *
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+
+// =============================================================================
+// Register block : PADS_QSPI
+// Version        : 1
+// Bus type       : apb
+// =============================================================================
+
+
+Files: src/rp2040/hardware_regs/include/hardware/regs/pll.h
+
+// THIS HEADER FILE IS AUTOMATICALLY GENERATED -- DO NOT EDIT
+
+/**
+ * Copyright (c) 2024 Raspberry Pi Ltd.
+ *
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+
+// =============================================================================
+// Register block : PLL
+// Version        : 1
+// Bus type       : apb
+// =============================================================================
+
+
+Files: src/rp2040/hardware_regs/include/hardware/regs/psm.h
+
+// THIS HEADER FILE IS AUTOMATICALLY GENERATED -- DO NOT EDIT
+
+/**
+ * Copyright (c) 2024 Raspberry Pi Ltd.
+ *
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+
+// =============================================================================
+// Register block : PSM
+// Version        : 1
+// Bus type       : apb
+// =============================================================================
+
+
+Files: src/rp2040/hardware_regs/include/hardware/regs/resets.h
+
+// THIS HEADER FILE IS AUTOMATICALLY GENERATED -- DO NOT EDIT
+
+/**
+ * Copyright (c) 2024 Raspberry Pi Ltd.
+ *
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+
+// =============================================================================
+// Register block : RESETS
+// Version        : 1
+// Bus type       : apb
+// =============================================================================
+
+
+Files: src/rp2040/hardware_regs/include/hardware/regs/rosc.h
+
+// THIS HEADER FILE IS AUTOMATICALLY GENERATED -- DO NOT EDIT
+
+/**
+ * Copyright (c) 2024 Raspberry Pi Ltd.
+ *
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+
+// =============================================================================
+// Register block : ROSC
+// Version        : 1
+// Bus type       : apb
+// =============================================================================
+
+
+Files: src/rp2040/hardware_regs/include/hardware/regs/sio.h
+
+// THIS HEADER FILE IS AUTOMATICALLY GENERATED -- DO NOT EDIT
+
+/**
+ * Copyright (c) 2024 Raspberry Pi Ltd.
+ *
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+
+// =============================================================================
+// Register block : SIO
+// Version        : 1
+// Bus type       : apb
+// Description    : Single-cycle IO block
+//                  Provides core-local and inter-core hardware for the two
+//                  processors, with single-cycle access.
+// =============================================================================
+
+
+Files: src/rp2040/hardware_regs/include/hardware/regs/ssi.h
+
+// THIS HEADER FILE IS AUTOMATICALLY GENERATED -- DO NOT EDIT
+
+/**
+ * Copyright (c) 2024 Raspberry Pi Ltd.
+ *
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+
+// =============================================================================
+// Register block : SSI
+// Version        : 1
+// Bus type       : apb
+// Description    : DW_apb_ssi has the following features:
+//                  * APB interface – Allows for easy integration into a
+//                  DesignWare Synthesizable Components for AMBA 2
+//                  implementation.
+//                  * APB3 and APB4 protocol support.
+//                  * Scalable APB data bus width – Supports APB data bus widths
+//                  of 8, 16, and 32 bits.
+//                  * Serial-master or serial-slave operation – Enables serial
+//                  communication with serial-master or serial-slave peripheral
+//                  devices.
+//                  * Programmable Dual/Quad/Octal SPI support in Master Mode.
+//                  * Dual Data Rate (DDR) and Read Data Strobe (RDS) Support -
+//                  Enables the DW_apb_ssi master to perform operations with the
+//                  device in DDR and RDS modes when working in Dual/Quad/Octal
+//                  mode of operation.
+//                  * Data Mask Support - Enables the DW_apb_ssi to selectively
+//                  update the bytes in the device. This feature is applicable
+//                  only in enhanced SPI modes.
+//                  * eXecute-In-Place (XIP) support - Enables the DW_apb_ssi
+//                  master to behave as a memory mapped I/O and fetches the data
+//                  from the device based on the APB read request. This feature
+//                  is applicable only in enhanced SPI modes.
+//                  * DMA Controller Interface – Enables the DW_apb_ssi to
+//                  interface to a DMA controller over the bus using a
+//                  handshaking interface for transfer requests.
+//                  * Independent masking of interrupts – Master collision,
+//                  transmit FIFO overflow, transmit FIFO empty, receive FIFO
+//                  full, receive FIFO underflow, and receive FIFO overflow
+//                  interrupts can all be masked independently.
+//                  * Multi-master contention detection – Informs the processor
+//                  of multiple serial-master accesses on the serial bus.
+//                  * Bypass of meta-stability flip-flops for synchronous clocks
+//                  – When the APB clock (pclk) and the DW_apb_ssi serial clock
+//                  (ssi_clk) are synchronous, meta-stable flip-flops are not
+//                  used when transferring control signals across these clock
+//                  domains.
+//                  * Programmable delay on the sample time of the received
+//                  serial data bit (rxd); enables programmable control of
+//                  routing delays resulting in higher serial data-bit rates.
+//                  * Programmable features:
+//                  - Serial interface operation – Choice of Motorola SPI, Texas
+//                  Instruments Synchronous Serial Protocol or National
+//                  Semiconductor Microwire.
+//                  - Clock bit-rate – Dynamic control of the serial bit rate of
+//                  the data transfer; used in only serial-master mode of
+//                  operation.
+//                  - Data Item size (4 to 32 bits) – Item size of each data
+//                  transfer under the control of the programmer.
+//                  * Configured features:
+//                  - FIFO depth – 16 words deep. The FIFO width is fixed at 32
+//                  bits.
+//                  - 1 slave select output.
+//                  - Hardware slave-select – Dedicated hardware slave-select
+//                  line.
+//                  - Combined interrupt line - one combined interrupt line from
+//                  the DW_apb_ssi to the interrupt controller.
+//                  - Interrupt polarity – active high interrupt lines.
+//                  - Serial clock polarity – low serial-clock polarity directly
+//                  after reset.
+//                  - Serial clock phase – capture on first edge of serial-clock
+//                  directly after reset.
+// =============================================================================
+
+
+Files: src/rp2040/hardware_regs/include/hardware/regs/sysinfo.h
+
+// THIS HEADER FILE IS AUTOMATICALLY GENERATED -- DO NOT EDIT
+
+/**
+ * Copyright (c) 2024 Raspberry Pi Ltd.
+ *
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+
+// =============================================================================
+// Register block : SYSINFO
+// Version        : 1
+// Bus type       : apb
+// =============================================================================
+
+
+Files: src/rp2040/hardware_regs/include/hardware/regs/tbman.h
+
+// THIS HEADER FILE IS AUTOMATICALLY GENERATED -- DO NOT EDIT
+
+/**
+ * Copyright (c) 2024 Raspberry Pi Ltd.
+ *
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+
+// =============================================================================
+// Register block : TBMAN
+// Version        : 1
+// Bus type       : apb
+// Description    : Testbench manager. Allows the programmer to know what
+//                  platform their software is running on.
+// =============================================================================
+
+
+Files: src/rp2040/hardware_regs/include/hardware/regs/usb.h
+
+// THIS HEADER FILE IS AUTOMATICALLY GENERATED -- DO NOT EDIT
+
+/**
+ * Copyright (c) 2024 Raspberry Pi Ltd.
+ *
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+
+// =============================================================================
+// Register block : USB
+// Version        : 1
+// Bus type       : ahbl
+// Description    : USB FS/LS controller device registers
+// =============================================================================
+
+
+Files: src/rp2040/hardware_regs/include/hardware/regs/vreg_and_chip_reset.h
+
+// THIS HEADER FILE IS AUTOMATICALLY GENERATED -- DO NOT EDIT
+
+/**
+ * Copyright (c) 2024 Raspberry Pi Ltd.
+ *
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+
+// =============================================================================
+// Register block : VREG_AND_CHIP_RESET
+// Version        : 1
+// Bus type       : apb
+// Description    : control and status for on-chip voltage regulator and chip
+//                  level reset subsystem
+// =============================================================================
+
+
+Files: src/rp2040/hardware_regs/include/hardware/regs/watchdog.h
+
+// THIS HEADER FILE IS AUTOMATICALLY GENERATED -- DO NOT EDIT
+
+/**
+ * Copyright (c) 2024 Raspberry Pi Ltd.
+ *
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+
+// =============================================================================
+// Register block : WATCHDOG
+// Version        : 1
+// Bus type       : apb
+// =============================================================================
+
+
+Files: src/rp2040/hardware_regs/include/hardware/regs/xosc.h
+
+// THIS HEADER FILE IS AUTOMATICALLY GENERATED -- DO NOT EDIT
+
+/**
+ * Copyright (c) 2024 Raspberry Pi Ltd.
+ *
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+
+// =============================================================================
+// Register block : XOSC
+// Version        : 1
+// Bus type       : apb
+// Description    : Controls the crystal oscillator
+// =============================================================================
+
+
+Files: src/rp2040/hardware_structs/include/hardware/structs/iobank0.h
+
+/**
+ * Copyright (c) 2024 Raspberry Pi Ltd.
+ *
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+
+// Support old header for compatibility (and if included, support old variable name)
+
+
+Files: src/rp2040/hardware_structs/include/hardware/structs/usb_dpram.h
+
+/**
+ * Copyright (c) 2024 Raspberry Pi (Trading) Ltd.
+ *
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+
+
+Files: src/rp2040/pico_platform/include/pico/platform.h
+
+/*
+ * Copyright (c) 2020 Raspberry Pi (Trading) Ltd.
+ *
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+
+/** \file platform.h
+ *  \defgroup pico_platform pico_platform
+ *
+ * \brief Macros and definitions (and functions when included by non assembly code) for the RP2 family device / architecture
+ * to provide a common abstraction over low level compiler / platform specifics
+ *
+ * This header may be included by assembly code
+ */
+
+
+Files: src/rp2040/pico_platform/include/pico/platform/cpu_regs.h
+
+/*
+ * Copyright (c) 2020 Raspberry Pi (Trading) Ltd.
+ *
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+
+/** \file platform.h
+ *  \defgroup pico_platform pico_platform
+ *
+ * \brief Macros and definitions for accessing the CPU registers
+ *
+ * This header may be included by assembly code
+ */
+
+
+Files: src/rp2_common/hardware_boot_lock/include/hardware/boot_lock.h src/rp2_common/hardware_sync_spin_lock/include/hardware/sync/spin_lock.h src/rp2_common/hardware_ticks/include/hardware/ticks.h src/rp2_common/hardware_ticks/ticks.c src/rp2_common/pico_bootrom/include/pico/bootrom/lock.h
+
+/*
+ * Copyright (c) 2024 Raspberry Pi (Trading) Ltd.
+ *
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+
+
+Files: src/rp2_common/hardware_pll/pll.c
+
+/*
+ * Copyright (c) 2020 Raspberry Pi (Trading) Ltd.
+ *
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+
+// For frequency and PLL definitions etc.
+
+
+Files: src/rp2_common/pico_bootrom/include/pico/bootrom_constants.h
+
+/*
+ * Copyright (c) 2020 Raspberry Pi (Trading) Ltd.
+ *
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+
+// new location; this file kept for backwards compatibility
+
+
+Files: src/rp2_common/pico_flash/include/pico/flash.h
+
+/*
+ * Copyright (c) 2023 Raspberry Pi (Trading) Ltd.
+ *
+ * SPDX-License-Identifier: BSD-3-Clause
+ */

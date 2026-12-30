@@ -3,7 +3,7 @@
 (firmware/keysim, record/keysim.txt), against the model in zmk_model.py, and
 what the scenarios send to the host.
 
-keysim compiles the pinned ZMK sources unchanged with nano_left's devicetree
+keysim compiles the pinned ZMK sources unchanged with nano's devicetree
 and Kconfig. A scenario that typed a stray Space, left a layer on, or lost
 the held Shift fails here, from the C code's own reports.
 """
@@ -18,7 +18,7 @@ import pytest
 from record import RECORD, dts, linked
 from zmk_model import Board, KeycodeEvent, Keymap, LayerEvent, PositionEvent
 
-KM = Keymap(dts("nano_left"))
+KM = Keymap(dts("nano"))
 SCENARIOS = {s["name"]: s for s in gs.scenarios()}
 LAYER = KM.layer
 SPACE = 0x2C
@@ -138,7 +138,7 @@ def test_readme_counts_the_scenarios():
 def test_keysim_calls_the_listeners_in_the_firmwares_order():
     """keysim links ZMK's listeners in the firmware's order (the addresses in
     the link map), which is the model's."""
-    symbols, _ = linked("nano_left")
+    symbols, _ = linked("nano")
     events = {
         "behavior_hold_tap": (
             "zmk_keycode_state_changed",
@@ -435,7 +435,7 @@ def test_a_shared_mod_morph_loses_the_second_key():
     back on the base layer's mod-morphs, the model refuses the second press
     with ZMK's error and types one character in all 24 JIS scenarios; US mode,
     which has no mod-morph, types both in all 24."""
-    km = Keymap(dts("nano_left"))
+    km = Keymap(dts("nano"))
     base, lower = km.layers[LAYER["JIS_BASE"]], km.layers[LAYER["JIS_LOWER"]]
     for _, char in gs.TWINS:
         lower[gs.lower(char)] = base[gs.base(char)]
@@ -457,7 +457,7 @@ def test_a_shared_mod_morph_loses_the_second_key():
 
 
 def actions(name):
-    """Behaviors keysim does not build: Bluetooth, outputs, reset, bootloader."""
+    """Behaviors keysim does not build: reset and bootloader."""
     modeled = {
         "key_press",
         "momentary_layer",

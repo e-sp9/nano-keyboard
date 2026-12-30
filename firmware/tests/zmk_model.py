@@ -3,7 +3,7 @@
 and a model of what ZMK does with it, event by event.
 
 The model is a line-by-line port of the pinned ZMK (603bc3c), app/src, for the
-parts the keymap uses on the left half (the central):
+parts the keymap uses:
 
   event_manager.c        listeners run in link order (Board.SUBSCRIPTIONS, from
                          the link map); a listener bubbles, handles or captures;
@@ -308,7 +308,7 @@ DECIDE = {
 
 
 class Board:
-    """The left half running the keymap. reports holds every HID report sent
+    """The keyboard running the keymap. reports holds every HID report sent
     to the host: (page, modifiers, keys) with the 6 HKRO slots as sent."""
 
     # event_manager.c walks the subscriptions in link order (record/*.linked)

@@ -1,28 +1,44 @@
 # SPDX-License-Identifier: MIT
-"""The bill of materials, the schematic and the stock snapshot must agree."""
+"""Bill of materials, stock snapshot, agreed budget and the cost guard."""
 
 import csv
+import hashlib
+import json
 import re
+import subprocess
+import sys
 import tomllib
 from collections import Counter
 from datetime import datetime
 
 import bom
+import landpattern as lp
+import pytest
 from netlist import ROOT, load
 
 N = load()
 PARTS = tomllib.loads((ROOT / "pcb" / "parts.toml").read_text())
 ROWS = list(csv.DictReader(bom.BOM.open()))
-STOCK = {r["lcsc"]: r for r in csv.DictReader(bom.STOCK.open())}
-CLASSES = {"PCBA", "HAND", "DNP", "PAD", "MECH"}
-BOARDS = 20  # ten keyboards
+JLC = list(csv.DictReader(bom.JLC_BOM.open()))
+STOCK = bom.stock()
+CONFIG = ROOT / "pcb" / "jlcpcb-budget.json"
+BUDGET = json.loads(CONFIG.read_text())
+GUARD = ROOT / "pcb" / "tools" / "jlcpcb_cost_guard.py"
+CLASSES = {"PCBA", "HAND", "PAD", "MECH"}
+KEYBOARDS = 20
+INCLUDED = {"Basic", "Preferred"}  # no feeder charge
 
 
-def test_bom_file_is_current_and_counts_match_the_schematic():
-    assert [{k: str(v) for k, v in r.items()} for r in bom.rows()] == ROWS
+def text(rows):
+    return [{k: str(v) for k, v in r.items()} for r in rows]
+
+
+def test_files_are_current_and_counts_match_the_schematic():
+    assert text(bom.rows()) == ROWS
+    assert text(bom.jlc_rows()) == JLC
     counted = Counter(c["Part"] for c in N.comps.values())
     assert {r["part"]: int(r["qty"]) for r in ROWS} == dict(counted)
-    assert sum(int(r["qty"]) for r in ROWS) == len(N.comps) == 107
+    assert sum(int(r["qty"]) for r in ROWS) == len(N.comps) == 164
     listed = [ref for r in ROWS for ref in r["refs"].split()]
     assert sorted(listed) == sorted(N.comps)
 
@@ -32,90 +48,110 @@ def test_every_part_has_a_procurement_class():
         d = PARTS[comp["Part"]]
         assert comp["Assembly"] == d["assembly"] and d["assembly"] in CLASSES, ref
         assert comp["LCSC"] == d["lcsc"] and comp["MPN"] == d["mpn"], ref
-        assert comp["footprint"] == d["footprint"], ref
-        assert comp["dnp"] == (d["assembly"] == "DNP"), ref
-        if d["assembly"] in ("PCBA", "HAND", "DNP"):
+        assert comp["footprint"] == d["footprint"] and not comp["dnp"], ref
+        if d["assembly"] in ("PCBA", "HAND"):
             assert re.fullmatch(r"C\d+", d["lcsc"]), ref
         else:
             assert d["lcsc"] == "", ref
-    by_class = Counter(c["Assembly"] for c in N.comps.values())
-    assert by_class == {"PCBA": 65, "HAND": 24, "DNP": 2, "PAD": 12, "MECH": 4}
+    # the factory gets exactly the PCBA parts
+    sent = {ref for r in JLC for ref in r["Designator"].split(",")}
+    assert sent == {r for r, c in N.comps.items() if c["Assembly"] == "PCBA"}
 
 
-def test_stock_snapshot_covers_every_number_and_names_the_same_part():
+def test_stock_snapshot_names_the_same_parts():
     assert set(STOCK) == set(bom.codes())
     for d in PARTS.values():
         if d["lcsc"]:
             row = STOCK[d["lcsc"]]
             assert row["mpn"] == d["mpn"], d["lcsc"]
-            assert row["library"].split()[0] in ("base", "expand")
-            assert row["process"] == "SMT" and float(row["usd_each"]) > 0
+            assert row["tier"] in INCLUDED | {"Extended"}
             datetime.strptime(row["fetched_utc"], "%Y-%m-%dT%H:%M:%SZ")
-    assert (
-        STOCK["C42372112"]["mode"] == "furnaceWeld"
-    )  # the key switch, unlike the rest
 
 
-def test_parts_changed_by_the_reviews_are_listed():
-    by_part = {r["part"]: r for r in ROWS}
-    gone = {"RT", "R_4K7", "R_6K2", "R_240K", "R_100K", "R_2R2", "Q1"}
-    assert not gone & (set(by_part) | set(PARTS))
-    expected = {
-        "Q_P": "Q1 Q2",
-        "Q_N": "Q3",
-        "R_0R": "R15 R16",
-        "R_1K": "R4 R17 R18",
-        "R_7K5": "R5",
-        "R_10K": "R8 R13",
-        "R_150K": "R11",
-        "R_220K": "R7",
-        "R_330K": "R9",
-        "R_3R9": "R3",
-        "R_1M": "R14",
-        "R_2M2": "R10",
-        "C_1U": "C5 C6 C7",
-        "C_2U2": "C1 C2",
-        "C_4U7": "C3",
-        "C_10U": "C8",
-        "JP_BRIDGED": "JP3",
-        "JP_OPEN": "JP4",
-        "TP": "TP1 TP2 TP3 TP4 TP5 TP6 TP7 TP8",
+def test_factory_parts_are_in_stock_and_need_no_special_process():
+    for r in JLC:
+        row = STOCK[r["LCSC Part #"]]
+        need = KEYBOARDS * int(r["Quantity"]) + int(r["Overage"])
+        assert int(row["stock"]) > 10 * need, r["Comment"]
+        assert row["process"] == "SMT" and row["xray"] == "no", r["Comment"]
+
+
+def test_passives_and_diodes_cost_no_feeder():
+    """Only the seven parts below need a paid feeder."""
+    paid = {r["Designator"] for r in JLC if r["Tier"] not in INCLUDED}
+    assert paid == {"U1", "U2", "U3", "Y1", "F1", "J1", "J2,J3"}
+    assert len(paid) <= BUDGET["limits"]["max_extended_feeders_total"] == 8
+
+
+def test_agreed_budget():
+    """The limits the owner approved. Changing one needs their approval."""
+    assert BUDGET["limits"] == {
+        "max_copper_layers": 2,
+        "min_via_drill_mm": 0.3,
+        "min_via_outer_mm": 0.45,
+        "allow_standard_pcba": False,
+        "allow_4plus_layers": False,
+        "allow_sub_030_via": False,
+        "max_extended_feeders_total": 8,
+        "max_extended_feeders_per_board": 8,
+        "max_separate_pcba_jobs": 1,
+        "max_proto_total_jpy": 22000,
+        "max_prod_unit_jpy": 3500,
+        "fail_on_unknown_tier": True,
+        "fail_on_missing_price": True,
     }
-    assert {k: by_part[k]["refs"] for k in expected} == expected
-    # every new JLCPCB number is in the stock snapshot with enough parts
-    for part in (
-        "Q_N",
-        "R_0R",
-        "R_7K5",
-        "R_150K",
-        "R_220K",
-        "R_330K",
-        "C_4U7",
-        "R_3R9",
-        "R_1M",
-        "C_2U2",
-    ):
-        row = STOCK[PARTS[part]["lcsc"]]
-        assert int(row["stock"]) > 1000 * BOARDS, part
-    # the three numbers of the last revision: two basic parts and one extended
-    library = {
-        p: STOCK[PARTS[p]["lcsc"]]["library"] for p in ("C_2U2", "R_1M", "R_3R9")
-    }
-    assert library == {"C_2U2": "base", "R_1M": "base", "R_3R9": "expand"}
-    assert STOCK["C377773"]["mpn"] == "CL21A225KBQNNNE"
-    assert "C472818" not in STOCK  # the X7R candidate was compared, not adopted
-    assert STOCK["C25100"]["mpn"] == "0402WGF270JTCE"  # the 27 ohm alternative
+    assert BUDGET["approved_exceptions"] == {}
+    assert (BUDGET["rates"]["proto_units"], BUDGET["rates"]["prod_units"]) == (2, 20)
+    (panel,) = BUDGET["boards"]
+    assert (panel["qty_per_unit"], panel["pcba_tier"]) == (1, "economic")
+    assert not panel["double_sided_smd"]
+    # Economic PCBA takes 0.8 mm boards only in green with HASL
+    assert (panel["solder_mask"], panel["surface_finish"]) == ("green", "hasl")
+    assert max(panel["width_mm"], panel["height_mm"]) <= 250
 
 
-def test_low_stock_parts_have_a_decided_fallback():
-    low = []
-    for r in ROWS:
-        if r["assembly"] not in ("PCBA", "HAND"):
-            continue
-        if int(STOCK[r["lcsc"]]["stock"]) < BOARDS * int(r["qty"]):
-            low.append(r["part"])
-            assert PARTS[r["part"]].get("alt"), r["part"]
-    assert low == ["U1", "KEY"]
-    assert (
-        int(STOCK["C5118826"]["stock"]) == 2 and int(STOCK["C42372112"]["stock"]) == 0
+def test_joint_count_in_the_budget():
+    try:
+        joints = sum(
+            sum(p.soldered for p in lp.pads(c["footprint"]))
+            for c in N.comps.values()
+            if c["Assembly"] == "PCBA"
+        )
+    except FileNotFoundError:
+        pytest.skip("KiCad footprint library not installed")
+    assert BUDGET["boards"][0]["smd_pad_joints"] == joints
+
+
+def test_cost_guard_passes_with_margin(tmp_path):
+    out = tmp_path / "cost.json"
+    run = subprocess.run(
+        [sys.executable, "-I", GUARD, "--config", CONFIG, "--json-out", out],
+        capture_output=True,
+        text=True,
+        check=False,
     )
+    assert run.returncode == 0, run.stdout + run.stderr
+    report = json.loads(out.read_text())
+    assert report["status"] == "PASS"
+    assert report["errors"] == report["warnings"] == []
+    got, limits = report["summary"], BUDGET["limits"]
+    assert got["proto_total_jpy"] < 0.7 * limits["max_proto_total_jpy"]
+    assert got["prod_unit_jpy"] < 0.6 * limits["max_prod_unit_jpy"]
+    assert got["extended_feeders_total"] == 7
+    # DESIGN.md quotes these three numbers
+    design = (ROOT / "pcb" / "DESIGN.md").read_text()
+    for number in (got["proto_total_jpy"], got["prod_unit_jpy"]):
+        assert f"{number:,} 円" in design
+
+
+def test_cost_guard_is_the_shared_one():
+    """The guard is a verbatim copy; its own tests still pass."""
+    run = subprocess.run(
+        [sys.executable, "-I", GUARD, "--self-test"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert run.returncode == 0, run.stdout + run.stderr
+    digest = hashlib.sha256(GUARD.read_bytes()).hexdigest()
+    assert digest in (ROOT / "pcb" / "LICENSES.md").read_text()

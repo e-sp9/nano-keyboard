@@ -19,16 +19,15 @@ def test_sources_and_container_are_pinned():
     assert len(lock) == 55 and all(
         re.fullmatch(r"[0-9a-f]{40}", v) for v in lock.values()
     )
-    assert lock["zephyr"] in README
+    assert lock["zephyr"] in README and lock["hal_rpi_pico"] in README
     assert 'diff -u "$MODULE/west.lock"' in INNER  # the build stops when a module moved
 
 
 def test_image_hashes_are_recorded():
     recorded = (FW / "dist" / "SHA256SUMS").read_text()
     rows = dict(reversed(line.split()) for line in recorded.splitlines())
-    assert {"nano_left.uf2", "nano_right.uf2", "settings_reset.uf2"} <= set(rows)
+    assert set(rows) == {"nano.uf2", "nano-logging.uf2"}
     assert all(re.fullmatch(r"[0-9a-f]{64}", v) and v in README for v in rows.values())
-    assert rows["nano_left.uf2"] != rows["nano_right.uf2"]
-    built = ROOT / ".scratch" / "out" / "SHA256SUMS"
+    built = ROOT / ".scratch" / "out" / "firmware" / "SHA256SUMS"
     if built.exists():  # a local build must reproduce the record
         assert built.read_text() == recorded

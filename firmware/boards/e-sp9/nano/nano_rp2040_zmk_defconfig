@@ -1,0 +1,26 @@
+# Copyright (c) 2026 e-sp9
+# SPDX-License-Identifier: MIT
+
+CONFIG_SYS_CLOCK_HW_CYCLES_PER_SEC=125000000
+CONFIG_RESET=y
+CONFIG_CLOCK_CONTROL=y
+CONFIG_GPIO=y
+
+CONFIG_USE_DT_CODE_PARTITION=y
+CONFIG_BUILD_OUTPUT_UF2=y
+
+# USB only. bMaxPower stays at the Zephyr default, 50 in units of 2 mA
+# (100 mA); the board takes at most 75 mA (pcb/circuit.py, supply()).
+CONFIG_ZMK_USB=y
+CONFIG_ZMK_BLE=n
+CONFIG_USB_DEVICE_REMOTE_WAKEUP=y
+
+# Matrix timing in microseconds, from pcb/pinmap.toml (before_read_us and
+# settle_us). pcb/circuit.py, matrix() has the numbers behind them.
+CONFIG_ZMK_KSCAN_MATRIX_WAIT_BEFORE_INPUTS=3
+CONFIG_ZMK_KSCAN_MATRIX_WAIT_BETWEEN_OUTPUTS=18
+
+# &bootloader: a flag in retained RAM, then the mask ROM's USB boot mode.
+CONFIG_RETAINED_MEM=y
+CONFIG_RETENTION=y
+CONFIG_RETENTION_BOOT_MODE=y
