@@ -1,11 +1,11 @@
-"""v2 concept A: one hinge axis, one USB-C, one MCU, no visible fastener. In mm.
+"""v2 concept A, zero bezel: 48 keys, a 1.5 mm rim and nothing else. In mm.
 
 Origin: the seam at x = 0, key rows centred on y = 0, case bottom at z = 0,
 open flat on the table. The axis is the line x = 0, z = h, where the two
 halves meet when closed. The right half is fixed; the left half folds over it.
 
-Everything that is taller than a diode lives in the band behind the keys, so
-neither the battery nor the module adds to the thickness. Run this file to
+All parts except the switches hang from the underside of the board. The USB-C
+shell under a rear key sets the thickness of both halves. Run this file to
 write the open and closed assemblies under .scratch/v2_proposal/solids/.
 """
 
@@ -13,7 +13,7 @@ import sys
 from dataclasses import dataclass
 from functools import cached_property
 from itertools import combinations
-from math import cos, radians, sin
+from math import atan2, cos, hypot, pi, radians, sin
 
 import numpy as np
 import trimesh
@@ -36,74 +36,67 @@ from step1_architecture import (
 OUT = ROOT / ".scratch" / "v2_proposal" / "solids"
 ANGLES = (0, 30, 60, 90, 135, 180)  # opening angle, 180 = flat on the table
 
-# Outline of the open keyboard.
-W, FRONT, REAR = 103.5, -39.6, 47.0
-CORNER_R, BOTTOM_R, TOP_R = 5.0, 1.2, 0.30
-SIDE_WALL, REAR_WALL = 1.5, 1.2
-XI, YI = W - SIDE_WALL, REAR - REAR_WALL  # inside faces
-KEYS_Y = 34.0  # half depth of the key window
-BLOCK = 5.2  # solid hinge block next to the seam
-WINDOW = 88.0  # right rear corner beyond this x is RF transparent
+# Plan view. The rim follows the largest measured cap (16.30) at 0.15.
+XI, YI = 101.80, 33.80  # inside faces of the rim
+CORNER_R, BOTTOM_R, TOP_R = 3.0, 1.0, 0.60
+STEP_Y = 33.0  # below the board the front wall is this thick
+TONGUE = (5.0, 98.5, 34.25)  # rear edge of the board, held under the rim
+GROOVE = (2.5, 98.8, 34.35)
 
 # Z stack, bottom up. KEY is the Kailh drawing value used by v1.
-FILM, PCB, HALF_GAP, FOOT = 0.15, 0.80, 0.251, 0.20
-BEAM = 0.80
-SPINE = 0.15  # stainless angle that hides the key sides when closed
-NOTCH = 3.0  # length of the tool notch at each end of it
+FLOOR, PCB, HALF_GAP, FOOT = 0.90, 0.80, 0.211, 0.20
+SHELL, SHELL_GAP, SOLDER = 3.16, 0.05, 0.05
+LABEL = 0.20  # stainless plate that closes the case under the USB shell
+BEAM, BEAM_TOP = 0.80, 2.50
+LEAF = 0.15  # black stainless angle, hides the key sides when closed
+RECESS = 0.10
 
-# Hinge. Owner, start, end along y; F is the FPC bay.
-PIN, SLEEVE = 2.0, 3.0
-STOP_WALL = 0.80  # blind end that holds the pin axially
-ENTRY = 1.20  # the board drops in this far forward, then slides back
-TILT = 0.20  # headroom in the front slot while the board is lowered
-LUGS = (
-    ("R", 34.0, 36.0),
-    ("F", 36.1, 43.0),
-    ("L", 43.1, 44.8),
-    ("R", 44.9, 46.9),
-    ("L", -35.8, -34.0),
-    ("R", -37.4, -35.9),
-    ("L", -39.5, -37.5),
-)
-PINS = ((34.8, 45.8), (-38.8, -34.8))
-PLUGS = ((45.8, 46.9), (-39.5, -38.8))
+# Hinge. The right lugs sit inside the left ones; both fit in the rim.
+PIN, LUG_WALL, RELIEF, SKIN = 1.60, 0.82, 0.15, 0.30
 
-# Flexible circuit: 12 cores, 0.5 pitch, single copper layer.
-CORES, FPC_W, FPC_T, GUARD = 12, 6.5, 0.12, 0.10
-FPC_Y = (36.1 + 43.0) / 2
-CHANNEL = (36.1, 43.0)
-R_WRAP = SLEEVE / 2 + FPC_T / 2  # neutral line on the sleeve
+# Flexible circuit: 10 cores, 0.5 pitch, two per slit strand, one layer.
+CORES, FPC_W, FPC_T, FPC_Y = 10, 5.5, 0.10, 27.0
+FPC_Z = FLOOR + 0.10
+SHOE_R = 1.50  # guides the ribbon round each case edge
+R_WRAP = SHOE_R + FPC_T / 2  # neutral line on the shoe
 R_MIN = 1.5
-ZIF_X, ZIF_L, ZIF_W, ZIF_H, ZIF_Z = 13.5, 5.5, 11.0, 2.0, 0.40
-LOOP_X = 20.0  # centre of the rolling loop when open
+SPINE_X = 0.16  # ribbon centre behind the closed spine
+STRANDS, STRAND_W, STRAND_P = 5, 0.80, 1.0
+STEM_X = 9.0  # centre of the strands half way through the travel
+ANCHOR = (-21.0, -23.0)  # bonded to a block under the board
+ZIF_Y, ZIF_L, ZIF_W, ZIF_H = -26.0, 4.5, 8.8, 1.0
+SLED = 5.0
+POST_X, SPRING_D = 36.0, 1.2
 
-# Fasteners: four identical M1.6 x 4 low heads, under the rear feet.
-SCREWS_X, SCREW_Y = (28.0, 80.4), 37.5
-THREAD, LENGTH, HEAD, HEIGHT = 1.6, 4.0, 3.0, 0.60
-INSERT, BOSS = 2.5, 2.4  # insert diameter, boss radius
-TAB = (-4.4, -0.8, -2.5, 0.8)  # cover tab beside each boss, holds the board
-FEET = {"rear": (3.5, 35.65, 87.0, 39.35), "front": (3.5, -37.95, 100.0, -34.25)}
-RECESS = 0.15
+# Fasteners: two M1.6 x 2.5 low heads per half, under the front foot.
+SCREWS = ((25.5, -30.3), (76.5, -30.3))
+THREAD, LENGTH, HEAD, HEIGHT = 1.6, 2.5, 3.0, 0.60
+NUT, SPIGOT, BOSS = 3.5, 2.2, 2.4
+SEAT, CLAMP = RECESS + HEIGHT + 0.10, 1.60
+FOOT_Y = (27.9, 32.7)
 
-# Magnets, all N52. Poles face the seam (open) or the closing plane (closed).
-SEAM_MAGNETS = ((35.6, 45.6), (-37.9, -34.9))  # y range, 2 x 2 section
-SHUT_FRONT = (96.5, -36.35, 3.0, 4.0)  # x, y, diameter, length
-SHUT_REAR = (80.4, 42.85, 4.0, 3.0)
-SKIN = 0.80
-SCOOP = (80.0, 1.0, 9.0, 1.1)  # x, depth, half length, height of the nail recess
+STARS = [(PITCH * i, PITCH * j) for i in range(1, 6) for j in (-1, 0, 1)]
+LOCATORS = ((42.5, -23.0), (93.5, -23.0))  # hidden under two switches
 
-USB_X = 71.0
-MOUTH = REAR - 0.10
-CELL = (31.5, 34.4, 63.9, 45.4, 3.5)
-MODULE = (85.1, 34.1, 100.6, 44.6, 2.25)
+# Magnets, all N52.
+OPEN_Y = ((-30.0, -20.0), (6.0, 16.0))  # 10 x 1.5 x 2 beside the seam
+OPEN_X, OPEN_Z = (0.10, 2.10), (0.95, 2.45)
+SHUT_X, SHUT_D, SHUT_L = 85.0, 1.5, 5.0  # upright, between four caps
+SHUT_Y = (-17.0, 17.0)
+
+USB_X, USB_Y = 76.5, 25.5  # the key above the connector
+MOUTH = 35.15
+CELL = (20.5, -15.0, 64.5, 15.0, 1.5)
+MODULE = (92.9, -4.0, 100.9, 4.0, 1.0)
+WINDOW = (95.0, 7.0, 3.3)  # x from, half width, height of the RF slot
 
 
 @dataclass(frozen=True)
 class Spec:
-    """`cnc` is 6061 with a moulded band cover. `print` is A1 mini PLA."""
+    """`cnc` is 6061. `print` is A1 mini PLA with a rim 0.2 mm thicker."""
 
     process: str = "cnc"
-    power: str = "W"  # W: BLE + cell, U: wired only
+    power: str = "U"  # U: wired only, W: BLE + cell
 
     def __post_init__(self):
         if self.process not in ("cnc", "print") or self.power not in ("W", "U"):
@@ -114,57 +107,55 @@ class Spec:
         return self.process == "print"
 
     @property
-    def floor(self):
-        return 1.20 if self.printed else 0.80
+    def rim(self):
+        return 1.70 if self.printed else 1.50
+
+    @property
+    def w(self):  # one half, seam to outer face
+        return XI + self.rim
+
+    @property
+    def d(self):  # half of the depth
+        return YI + self.rim
+
+    @property
+    def lugs(self):
+        """End faces along y: right lug, then left lug."""
+        a, b = (0.75, 0.85) if self.printed else (0.60, 0.70)
+        return (YI, YI + a), (YI + b, self.d)
 
     @property
     def bore(self):  # diameter; the printed hole closes by about 0.10
-        return 2.20 if self.printed else 2.06
+        return PIN + (0.20 if self.printed else 0.04)
 
     @property
     def lug(self):  # barrel radius
-        return self.bore / 2 + (1.20 if self.printed else 0.82)
+        return self.bore / 2 + LUG_WALL
 
     @property
     def relief(self):
-        return self.lug + (0.20 if self.printed else 0.15)
-
-    @property
-    def play(self):  # extra axial gap taken off each lug face
-        return 0.05 if self.printed else 0.0
-
-    @property
-    def cover(self):
-        return 1.20
-
-    @property
-    def base(self):
-        return self.floor + FILM
+        return self.lug + RELIEF
 
     @property
     def face(self):
-        return self.base + PCB
+        """Top of the board: the USB shell hangs from it down to the label."""
+        return round(LABEL + SHELL_GAP + SHELL + SOLDER, 6)
 
     @property
-    def clamp(self):
-        """Where the cover boss lands on the floor boss."""
-        return seat(self) + (1.20 if self.printed else 0.80)
+    def base(self):
+        return round(self.face - PCB, 6)
 
     @property
     def h(self):
         return round(self.face + KEY + HALF_GAP, 6)
 
     @property
-    def fpc_z(self):
-        return self.h - R_WRAP
-
-    @property
     def stack(self):
         """One half, outside of the foot to the closing plane."""
         return {
             "foot": FOOT,
-            "floor": self.floor,
-            "film": FILM,
+            "floor": FLOOR,
+            "parts": self.base - FLOOR,
             "pcb": PCB,
             "switch": KEY - 0.70,
             "keycap roof": 0.70,
@@ -180,183 +171,170 @@ def mirrored(p):
     return p.mirror((1, 0, 0))
 
 
-def corner_box(x, y, X, Y, r, z, Z):
-    """Box with only its outer rear corner rounded, to follow the case."""
-    flat = C([[(x, y), (X, y), (X, Y - r), (X - r, Y), (x, Y)]]) + C.circle(
-        r, 64
-    ).translate((X - r, Y - r))
-    return flat.extrude(Z - z).translate((0, 0, z))
+def slab(x, y, X, Y, z, Z, r):
+    """Box with its two outer corners rounded."""
+    flat = C([rounded(2 * X, Y - y, r)]) ^ C.square((X - x, Y - y)).translate(
+        (x, (y - Y) / 2)
+    )
+    return flat.extrude(Z - z).translate((0, (y + Y) / 2, z))
+
+
+def feet(s, side):
+    """Rubber strips. The rear right one leaves room for the USB label."""
+    a, b = FOOT_Y
+    strips = {"front": (3.5, -b, 99.0, -a)}
+    if side == "R":
+        strips["rear"] = (3.5, a, USB_X - 10.5, b)
+        strips["corner"] = (USB_X + 10.5, a, 99.0, b)
+    else:
+        strips["rear"] = (3.5, a, 99.0, b)
+    return strips
 
 
 def strip(area, z, Z, inset=0.0):
     x, y, X, Y = area
-    return rect(
-        (x + X) / 2,
-        (y + Y) / 2,
-        X - x - 2 * inset,
-        Y - y - 2 * inset,
-        z,
-        Z,
-        (Y - y) / 2 - inset - 1e-3,
-    )
+    r = (Y - y) / 2 - inset - 1e-3
+    size = X - x - 2 * inset, Y - y - 2 * inset
+    return rect((x + X) / 2, (y + Y) / 2, *size, z, Z, r)
 
 
 def outer(s):
     """The whole open case as one convex, soft-edged block."""
-    steps = [radians(a) for a in range(0, 91, 10)]
-    low = [(BOTTOM_R * (1 - cos(a)), BOTTOM_R * (1 - sin(a))) for a in steps]
+    low = [
+        (BOTTOM_R * (1 - cos(a)), BOTTOM_R * (1 - sin(a)))
+        for a in (radians(b) for b in range(0, 91, 10))
+    ]
     high = [
         (s.h - TOP_R * (1 - sin(a)), TOP_R * (1 - cos(a)))
-        for a in (radians(b) for b in range(0, 91, 15))
+        for a in (radians(b) for b in range(0, 91, 10))
     ]
-    return shell(0, (FRONT + REAR) / 2, 2 * W, REAR - FRONT, CORNER_R, low + high)
+    return shell(0, 0, 2 * s.w, 2 * s.d, CORNER_R, low + high)
 
 
-def lug_span(s, a, b):
-    """Printed lugs lose a little width, except on the faces nobody touches."""
-    outer_end = max(abs(a), abs(b)) > 46 or min(a, b) < -39
-    inner_end = KEYS_Y in (a, -b)
-    first = 0 if (inner_end if a > 0 else outer_end) else s.play
-    last = 0 if (outer_end if a > 0 else inner_end) else s.play
-    return a + first, b - last
+def pillars(s, side):
+    """Board supports. The cell of the wireless build displaces two."""
+    gone = ((34, 0), (51, 0)) if s.power == "W" and side == "R" else ()
+    return [p for p in STARS if p not in gone]
 
 
 def tray(s, side):
-    """Return the metal body and the RF corner, in +x coordinates."""
-    h, f = s.h, s.floor
-    solid = outer(s) ^ box(0, FRONT - 1, -1, W + 1, REAR + 1, h + 1)
+    """Return the metal body and the RF window, in +x coordinates."""
+    h, f = s.h, FLOOR
+    half = box(0, -99, -1, 200, 99, h + 1)
+    body = outer(s) ^ half
     edge = C.hull_points(
         np.array([(-1, -1), (0.25, -1), (0.25, 0), (0, 0.25), (-1, 0.25)])
     )
-    body = solid - along_y(edge, FRONT - 1, REAR + 1, 0)
+    body -= along_y(edge, -99, 99, 0)
 
-    # One pocket from above: key window, then the band behind it.
-    body -= box(-1, -KEYS_Y, s.face - SPINE, XI, KEYS_Y, h + 1)
-    body -= box(BEAM, -KEYS_Y, f, XI, KEYS_Y, h)
-    body -= corner_box(BLOCK, KEYS_Y - 0.1, XI, YI, 3.7, f, h + 1)
-    # The front edge of the board tucks under the front rail.
-    lip = -KEYS_Y - 0.7 - ENTRY
-    body -= box(6, lip, s.base, 94, -KEYS_Y + 0.1, s.face + TILT)
+    # One pocket, all of it open to the top.
+    body -= slab(-1, -YI, XI, YI, BEAM_TOP, h + 1, 1.5)
+    body -= slab(BEAM, -YI, XI, YI, f, h, 1.5)
+    room = slab(BEAM, -YI, XI, YI, f - 0.1, s.face, 1.5)
+    inside = box(3.0, -YI - 0.1, f - 0.1, 100.0, -STEP_Y, s.base + 0.65)
+    inside += box(3.0, -STEP_Y - 0.1, f - 0.1, 100.0, -STEP_Y + 0.7, s.base)
+    for x, y in pillars(s, side):
+        inside += cyl(x, y, 1.5, f - 0.1, s.base)
+    for x, y in LOCATORS:
+        inside += cyl(x, y, 1.5, f - 0.1, s.base)
+        inside += cyl(x, y, 0.75, s.base - 0.1, s.base + 0.60)
+    for x, y in SCREWS:
+        inside += cyl(x, y, BOSS, f - 0.1, CLAMP)
+    body += inside ^ room
+    # Slot under the rear rim. It holds the board down along its whole length.
+    x, X, Y = GROOVE
+    body -= box(x, YI - 0.1, s.base - 0.05, X, Y, s.face + 0.05)
 
-    x, y, X, Y = FEET["rear"]
-    body += box(BLOCK - 0.1, y - 0.4, f - 0.1, X + 0.4, Y + 0.4, s.base)
-    for u in SCREWS_X:
-        body += cyl(u, SCREW_Y, BOSS, f - 0.1, s.clamp)
-    for area in FEET.values():
+    for area in feet(s, side).values():
         body -= strip(area, -1, RECESS)
-    for u in SCREWS_X:
-        body -= cyl(u, SCREW_Y, HEAD / 2 + 0.1, 0, seat(s))
-        body -= cyl(u, SCREW_Y, THREAD / 2 + 0.1, 0, 5)
+    for x, y in SCREWS:
+        body -= cyl(x, y, HEAD / 2 + 0.1, -1, SEAT)
+        body -= cyl(x, y, THREAD / 2 + 0.1, 0, 5)
 
-    # Barrel. Each lug is a plain cylinder grown out of its own block.
-    for owner, a, b in LUGS:
-        if owner == side:
-            body += axis(0, h, s.lug, *lug_span(s, a, b))
-        else:
-            # The end lugs also clear the case face behind them.
-            far = 1.0 if max(abs(a), abs(b)) > 46 or min(a, b) < -39 else 0.1
-            lo, hi = (a - 0.1, b + far) if a > 0 else (a - far, b + 0.1)
-            body -= axis(0, h, s.relief, lo, hi)
-    body -= axis(0, h, s.bore / 2, PINS[0][0], REAR + 1)
-    body -= axis(0, h, s.bore / 2, FRONT - 1, PINS[1][1])
-    # Push-out holes behind each pin, reached from the key side.
-    body -= axis(0, h, 0.5, 33.0, 35.0) + axis(0, h, 0.5, -35.0, -33.0)
-    # FPC channel through the hinge block, open at the top for the cutter and
-    # for laying the ribbon in. A tongue of the cover closes it.
-    a, b = CHANNEL
-    body -= box(-0.1, a, s.fpc_z - FPC_T / 2 - GUARD - 0.17, BLOCK + 0.1, b, h + 1)
+    # Lugs, each grown out of the rim of its own half.
+    right, left = s.lugs
+    a, b = right if side == "R" else left
+    body += both(axis(0, h, s.lug, a, b))
+    middle = (right[1] + left[0]) / 2
+    a, b = (middle, 99) if side == "R" else (YI - 0.1, middle)
+    body -= both(axis(0, h, s.relief, a, b))
+    # The pin goes in from the key side; the outer lug is blind.
+    body -= both(axis(0, h, s.bore / 2, YI - 0.1, s.d - SKIN))
 
-    for a, b in SEAM_MAGNETS:
-        body -= box(-0.1, a - 0.05, 0.85, 2.15, b + 0.05, 2.95)
-    x, y, d, _ = SHUT_FRONT
-    body -= cyl(x, y, d / 2 + 0.05, 0, h - SKIN)
-    # Shallow crescent in the front edge, so a nail can open the closed case.
-    x, deep, reach, tall = SCOOP
-    r = (reach**2 + deep**2) / (2 * deep)
-    body -= M.cylinder(tall + 1, r, circular_segments=720).translate(
-        (x, FRONT + deep - r, h - tall)
-    )
+    # The ribbon and its shoe drop into this notch from above.
+    body -= box(-1, FPC_Y - 3.5, f, BEAM + 0.1, FPC_Y + 3.0, h)
+    for a, b in OPEN_Y:
+        body -= box(-1, a - 0.05, f, BEAM + 0.1, b + 0.05, h)
 
     window = M()
     if side == "R":
-        body -= usb_opening(s)
+        body = usb_bay(s, body)
         if s.window:
-            zone = box(WINDOW, KEYS_Y, -1, W + 1, REAR + 1, h + 1)
-            # The floor under the last key row belongs to the keep-out too.
-            zone += box(WINDOW, KEYS_Y - 0.9, -1, XI, KEYS_Y + 0.1, f + 0.01)
-            window = (body ^ zone) + (
-                # Bonding flange behind the metal wall.
-                box(WINDOW - 3.4, YI - 1.0, s.face + 0.1, WINDOW + 1, YI, h - 1.25)
-            )
+            x, y, z = WINDOW
+            zone = box(x, -y, -1, 200, y, z)
+            window = body ^ zone
             body -= zone
     return body, window
 
 
-def seat(s):
-    """Underside of the screw heads, 0.10 above the feet."""
-    return RECESS + HEIGHT + 0.10
-
-
 def usb_axis(s):
-    return s.face - 0.80 + 3.16 / 2
+    return LABEL + SHELL_GAP + SHELL / 2
+
+
+def label_area(s):
+    return box(USB_X - 9, 26.0, -1, USB_X + 9, 99, LABEL)
 
 
 def usb_opening(s):
+    """Rounded at the top. The label plate closes the bottom."""
+    y, Y, z = YI - 0.1, s.d + 1, usb_axis(s)
     slot = C([rounded(8.94 + 0.24, 3.16 + 0.24, 1.42)])
-    return along_y(slot, YI - 0.1, REAR + 1, usb_axis(s)).translate((USB_X, 0, 0))
+    hole = along_y(slot, y, Y, z).translate((USB_X, 0, 0))
+    return hole + box(USB_X - 4.59, y, -1, USB_X + 4.59, Y, z)
 
 
-def cover(s):
-    """Lid of the band. Two bosses take the screws, two ribs hold the board."""
-    h, low = s.h, s.h - s.cover
-    lid = corner_box(BLOCK + 0.05, KEYS_Y + 0.05, XI - 0.05, YI - 0.05, 3.65, low, h)
-    a, b = CHANNEL
-    lid += box(s.relief, a + 0.05, low, BLOCK + 0.1, b - 0.05, h)
-    bottom = s.clamp
-    for x in SCREWS_X:
-        lid += cyl(x, SCREW_Y, BOSS, bottom, low + 0.1)
-        # A tab in its own slot stops the board and takes the USB plug force.
-        u, v, U, V = TAB
-        lid += box(x + u, SCREW_Y + v, s.base + 0.1, x + U, SCREW_Y + V, low + 0.1)
-        lid += box(x + U - 0.1, SCREW_Y + v, bottom + 0.1, x, SCREW_Y + V, low + 0.1)
-        lid -= cyl(x, SCREW_Y, INSERT / 2, bottom - 0.1, bottom + 3.0)
-        lid -= cyl(x, SCREW_Y, THREAD / 2 + 0.1, bottom, seat(s) + LENGTH + 0.1)
-    for a, b in ((20.0, 24.5), (78.0, 84.0)):
-        lid += box(a, KEYS_Y + 0.1, s.face, b, KEYS_Y + 1.1, low + 0.1)
-    x, y, d, t = SHUT_REAR
-    lid += cyl(x, y, d / 2 + 0.85, h - SKIN - t, low + 0.1)
-    return lid - cyl(x, y, d / 2 + 0.05, 0, h - SKIN)
+def usb_bay(s, body):
+    pad = box(USB_X - 10, 25.5, FLOOR - 0.1, USB_X + 10, YI + 0.1, FLOOR + LABEL)
+    body += pad
+    body -= label_area(s)
+    body -= box(USB_X - 4.75, 27.8, -1, USB_X + 4.75, YI + 0.1, 2)
+    # Second pass of the slot cutter, for the solder tabs of the shell.
+    y, z = MOUTH - 1.10, s.base
+    body -= box(USB_X - 6.6, YI - 0.1, z - 1.15, USB_X + 6.6, y, z)
+    return body - usb_opening(s)
+
+
+def label(s):
+    """Engraved plate under the connector, flush with the case."""
+    return (outer(s) ^ label_area(s)) - box(-99, -99, -1, 200, 26.05, 1)
+
+
+def usb_slots(s, w=0.60, short=0.0):
+    for u in (-5.62, 5.62):
+        for setback, length in ((2.1, 1.8), (6.1, 1.4)):
+            yield USB_X + u, MOUTH - setback, w, length - short
 
 
 def board(s, side):
-    """Two layers, parts on the top face only."""
+    """Two layers. Factory parts below, switches above."""
     b, t = s.base, s.face
-    # The front corners stay clear of the rail while the board is forward.
-    front = -KEYS_Y + 0.1 + ENTRY
-    plate = box(BEAM + 0.05, front, b, 101.3, KEYS_Y + 1.2, t)
-    plate += box(6.1, -KEYS_Y - 0.6, b, 93.9, front + 0.1, t)
+    x, X, Y = TONGUE
+    plate = slab(0.90, -STEP_Y + 0.10, 101.65, YI - 0.15, b, t, 1.4)
+    plate += box(x, 30, b, X, Y, t)
     if side == "R":
-        plate += box(5.4, 35.0, b, 30.9, 45.4, t)
-        if s.power == "W":
-            plate -= box(30.9, KEYS_Y + 0.1, b - 1, 64.5, 50, t + 1)
-        else:
-            plate += box(30.0, 35.0, b, 65.0, 45.4, t)
-        plate += corner_box(64.5, 35.0, 101.3, 45.4, 3.6, b, t)
-        plate -= box(USB_X - 4.62, 40.2, b - 1, USB_X + 4.62, 50, t + 1)
-        for x in (USB_X - 5.62, USB_X + 5.62):
-            for y, length in ((MOUTH - 2.1, 1.8), (MOUTH - 6.1, 1.4)):
-                plate -= rect(x, y, 0.60, length, b - 1, t + 1, 0.295)
-    else:
-        plate += box(5.4, 35.0, b, ZIF_X + 0.5, 45.4, t)
-        for x in SCREWS_X:
-            plate += box(x - 5.6, 35.0, b, x + 3.8, 42.4, t)
-    plate -= box(-1, KEYS_Y - 0.1, b - 1, 5.4, 50, t + 1)
-    for x in SCREWS_X:
-        ends = [cyl(x, y, 2.7, b - 1, t + 1) for y in (SCREW_Y, SCREW_Y + ENTRY)]
-        plate -= union(ends).hull()
-        u, v, U, V = TAB
-        y, Y = SCREW_Y + v - 0.1, SCREW_Y + V + 0.1
-        plate -= box(x + u - 0.1, y, b - 1, x + U + 0.3, Y, t + 1)
+        plate -= box(USB_X - 4.62, MOUTH - 6.70, b - 1, USB_X + 4.62, 99, t + 1)
+        for slot in usb_slots(s):
+            plate -= rect(*slot, b - 1, t + 1, 0.295)
+    for x, y in SCREWS:
+        plate -= cyl(x, y, SPIGOT / 2 + 0.05, b - 1, t + 1)
+    for x, y in LOCATORS:
+        plate -= cyl(x, y, 0.80, b - 1, t + 1)
+    for y in SHUT_Y:
+        plate -= cyl(SHUT_X, y, SHUT_D / 2 + 0.03, b - 1, t + 1)
+    for (x, y), pegs in zip(seats(side), key_pegs(side)):
+        for u, v, r in pegs:
+            hole = cyl(x + u, y + v, r + 0.02, b - 1, t + 1)
+            plate -= hole if side == "R" else mirrored(hole)
     return plate
 
 
@@ -364,7 +342,14 @@ def seats(side):
     return [(x, y) for x, y, _ in centres(side == "L")]
 
 
-def switch(s, travel=0.0):
+def key_pegs(side):
+    """The peg beside a USB tab is cut off that one switch."""
+    for x, y in seats(side):
+        above_usb = side == "R" and (x, y) == (USB_X, USB_Y)
+        yield PEG[:1] if above_usb else PEG
+
+
+def switch(s, travel=0.0, pegs=PEG):
     """Kailh envelope with the largest measured cap, as in v1."""
     z = s.face
     return union(
@@ -373,142 +358,134 @@ def switch(s, travel=0.0):
             rect(0, 0, 13.31, 13, z + 1.4, z + KEY - 0.70 - travel),
             rect(0, 0, CAP, CAP, z + KEY - 2.25 - travel, z + KEY - travel, CORNER),
             lands(z),
-            *[cyl(u, v, r, z - 0.60, z + 0.1) for u, v, r in PEG],
+            *[cyl(u, v, r, z - 0.60, z + 0.1) for u, v, r in pegs],
         ]
     )
 
 
 def diodes(s, side):
-    """SOD-523 in the star between four caps, the rest under the band cover."""
-    z = s.face
-    spots = [(PITCH * i, PITCH * j) for i in range(1, 6) for j in (-1, 0, 1)]
-    row = {
-        "R": (7, 10, 26.2, 29.8, 65.8, 68.3, 70.8, 73.3, 75.8),
-        "L": (16, 18.4, 26.2, 29.8, 34, 40, 46, 52, 58),
-    }
-    spots += [(x, KEYS_Y + 0.65) for x in row[side]]
-    part = rect(0, 0, 2.0, 0.8, z, z + 0.70)
-    placed = union([part.translate((x, y, 0)) for x, y in spots])
-    assert len(spots) == 24
-    return placed if side == "R" else mirrored(placed)
+    """One SOD-523 per key, clear of the pillars, the cell and the ribbon."""
+    z, spots = s.base, []
+    for x, y in seats(side):
+        spots.append((x, np.sign(y) * (20.0 if abs(y) > 17 else 16.2)))
+    part = rect(0, 0, 2.0, 0.8, z - 0.70, z)
+    return union([part.translate((x, y, 0)) for x, y in spots])
 
 
 def zif(s):
-    """Generic 0.5 mm, 12 way, 2.0 high. The mouth faces -x."""
-    z = s.face
-    x, y = ZIF_X, FPC_Y
-    body = box(x, y - ZIF_W / 2, z, x + ZIF_L, y + ZIF_W / 2, z + ZIF_H)
-    return body - box(
-        x - 1,
-        y - FPC_W / 2 - 0.1,
-        z + ZIF_Z - 0.15,
-        x + 2.6,
-        y + FPC_W / 2 + 0.1,
-        z + ZIF_Z + 0.15,
+    """Generic 0.5 mm, 10 way, 1.0 high. The mouth faces the rear."""
+    z, y = s.base, ZIF_Y
+    body = rect(STEM_X, y - ZIF_L / 2, ZIF_W, ZIF_L, z - ZIF_H, z)
+    slot = z - ZIF_H / 2
+    return body - rect(
+        STEM_X, y - 1.0, FPC_W + 0.2, 3.0 + 1.0, slot - 0.15, slot + 0.15
     )
 
 
 def usb(s):
-    # SHOU HAN C2906289 p.6, drawn for a 0.80 board: shell sunk 0.80.
-    z = s.face
-    x = USB_X
-    shape = C([rounded(8.94, 3.16, 1.30)])
+    """SHOU HAN C2906289 hung from the underside, shell sunk 0.80."""
+    z, x, m = s.base - SOLDER, USB_X, MOUTH
+    shape = C([rounded(8.94, SHELL, 1.30)])
     parts = [
-        along_y(shape, MOUTH - 6.5, MOUTH, usb_axis(s)).translate((x, 0, 0)),
-        box(x - 3.52, MOUTH - 7.8, z, x + 3.52, MOUTH - 6.4, z + 0.25),
+        along_y(shape, m - 6.5, m, usb_axis(s)).translate((x, 0, 0)),
+        box(x - 3.52, m - 7.8, z - 0.25, x + 3.52, m - 6.4, z),
     ]
-    for u in (-5.62, 5.62):
-        for y, length in ((MOUTH - 2.1, 1.8), (MOUTH - 6.1, 1.4)):
-            parts.append(rect(x + u, y, 0.28, length - 0.6, z - 0.70, z + 0.3, 0.135))
-            parts.append(rect(x + u * 0.89, y, 1.65, length, z, z + 1.0))
+    for u, y, w, length in usb_slots(s, 0.28, 0.6):
+        parts.append(rect(u, y, w, length, z - 0.3, z + 0.70, 0.135))
+        inner = x + (u - x) * 0.89
+        parts.append(rect(inner, y, 1.65, length + 0.6, z - 1.0, z))
     return union(parts)
 
 
 def electronics(s):
-    z = s.face
-    parts = {"USB": usb(s), "ZIF": zif(s)}
+    z = s.base
+    parts = {"USB": usb(s), "esd": rect(USB_X, 23.6, 2.9, 2.8, z - 1.10, z)}
+    # Black polyimide between the shell and the switch frame above it.
+    x, y, z0 = USB_X, MOUTH - 6.4, s.face - 0.045
+    parts["tape"] = box(x - 4.4, y, z0, x + 4.4, YI, z0 + 0.04)
+    parts["regulator"] = rect(59.5, 26.0, 2.9, 2.8, z - 1.10, z)
     if s.power == "W":
         x, y, X, Y, t = CELL
-        parts["cell"] = box(x, y, s.base + 0.05, X, Y, s.base + 0.05 + t)
+        parts["cell"] = box(x, y, FLOOR + 0.05, X, Y, FLOOR + 0.05 + t)
         x, y, X, Y, t = MODULE
-        parts["module"] = box(x, y, z, X, Y, z + t)
-        for name, u in (("charger", 66.2), ("regulator", 69.5), ("esd", 72.8)):
-            parts[name] = rect(u, 37.2, 3.2, 3.2, z, z + 1.45)
+        parts["module"] = box(x, y, z - t, X, Y, z)
+        parts["charger"] = rect(76.5, 8.5, 3.2, 3.2, z - 1.0, z)
     else:
-        parts["mcu"] = rect(50, 40, 9.2, 9.2, z, z + 1.60)
-        parts["regulator"] = rect(60, 40, 3.2, 3.2, z, z + 1.40)
+        parts["mcu"] = rect(59.5, 8.5, 7.0, 7.0, z - 0.85, z)
     return parts
 
 
-def spine(s):
-    """Angle glued to the seam beam, level with the board and below the rim."""
-    x, y, low = 0.02, KEYS_Y - 0.1, s.face - SPINE
-    wall = box(x, -y, low, x + SPINE, y, s.h - 0.05)
-    # Notches at both ends let a bent 0.8 wire reach the push-out holes.
-    wall -= both(box(-1, y - NOTCH, s.h - 0.45, 1, y + 1, s.h))
-    return wall + box(x, -y, low, BEAM, y, s.face)
+def leaf(s):
+    """Angle bonded to the seam beam. Its ends keep the pins in."""
+    x, y, z = 0.02, YI - 0.20, s.base - LEAF
+    angle = box(x, -y, z, x + LEAF, y, s.h - 0.05) + box(x, -y, z, 2.2, y, s.base)
+    return angle - box(-1, FPC_Y - 3.6, 0, 3, FPC_Y + 3.1, 99)
 
 
-def fasteners(s):
+def shoe(s):
+    """Moulded guide under the board edge; the ribbon turns on its corner."""
+    x, z, X, Z = SPINE_X + FPC_T / 2, FPC_Z + FPC_T / 2, 3.0, s.base
+    t = np.radians(np.linspace(180, 270, 46))
+    curve = np.column_stack((np.cos(t), np.sin(t))) * SHOE_R
+    curve += [x + SHOE_R, z + SHOE_R]
+    flat = C([np.vstack(([(x, Z)], curve, [(X, z), (X, Z)]))])
+    return along_y(flat, FPC_Y - 2.9, FPC_Y + 2.9, 0)
+
+
+def carriers(s):
+    """What holds the ribbon to the board, so both go in together."""
+    a, b = ANCHOR
+    size = FPC_W, a - b, FPC_Z + FPC_T / 2, s.base
+    return {
+        "anchor": rect(STEM_X, (a + b) / 2, *size),
+        "post": cyl(POST_X, FPC_Y, 0.6, FPC_Z + 0.2, s.base),
+    }
+
+
+def fasteners(s, side):
     parts = {}
-    for i, x in enumerate(SCREWS_X):
-        z = seat(s)
-        parts[f"screw{i}"] = cyl(x, SCREW_Y, HEAD / 2, z - HEIGHT, z) + cyl(
-            x, SCREW_Y, THREAD / 2, z, z + LENGTH
+    for i, (x, y) in enumerate(SCREWS):
+        parts[f"screw{i}"] = cyl(x, y, HEAD / 2, SEAT - HEIGHT, SEAT) + cyl(
+            x, y, THREAD / 2, SEAT, SEAT + LENGTH
         )
-        low = s.clamp
-        parts[f"insert{i}"] = cyl(x, SCREW_Y, INSERT / 2, low, low + 3.0) - cyl(
-            x, SCREW_Y, THREAD / 2, low - 1, low + 4
-        )
-    for name, area in FEET.items():
+        top = s.face - 0.10
+        parts[f"nut{i}"] = (
+            cyl(x, y, NUT / 2, CLAMP, s.base) + cyl(x, y, SPIGOT / 2, CLAMP, top)
+        ) - cyl(x, y, THREAD / 2, 0, 9)
+    for name, area in feet(s, side).items():
         parts[f"foot_{name}"] = strip(area, -FOOT, RECESS, 0.05)
-    for i, (a, b) in enumerate(SEAM_MAGNETS):
-        parts[f"open{i}"] = box(0.10, a, 0.90, 2.10, b, 2.90)
+    x, X = OPEN_X
+    z, Z = OPEN_Z
+    for i, (a, b) in enumerate(OPEN_Y):
+        parts[f"open{i}"] = box(x, a, z, X, b, Z)
         # Black film over the magnet, just below the seam face.
-        parts[f"veil{i}"] = box(0.02, a, 0.90, 0.08, b, 2.90)
-    x, y, d, t = SHUT_FRONT
-    parts["shut0"] = cyl(x, y, d / 2, s.h - SKIN - t, s.h - SKIN)
-    x, y, d, t = SHUT_REAR
-    parts["shut1"] = cyl(x, y, d / 2, s.h - SKIN - t, s.h - SKIN)
+        parts[f"veil{i}"] = box(0.02, a, z, 0.08, b, Z)
+    for i, y in enumerate(SHUT_Y):
+        parts[f"shut{i}"] = cyl(SHUT_X, y, SHUT_D / 2, s.base, s.base + SHUT_L)
     return parts
 
 
 def half(s, side, travel=0.0):
     """All bodies that move with one half, at the open position."""
     body, window = tray(s, side)
-    parts = {"tray": body, "cover": cover(s), "pcb": board(s, side)}
-    parts |= {"spine": spine(s), **fasteners(s)}
+    parts = {"tray": body, "pcb": board(s, side), "leaf": leaf(s), "shoe": shoe(s)}
+    parts |= {"ZIF": zif(s), **carriers(s), **fasteners(s, side)}
     if side == "R":
-        parts |= electronics(s)
+        parts |= electronics(s) | {"label": label(s)}
         if s.window:
             parts["window"] = window
-        drills = parts["pcb"]
     else:
-        # Turned round: its mouth faces the loop, away from the seam.
-        parts["ZIF"] = mirrored(zif(s)).translate((2 * ZIF_X, 0, 0))
         parts = {k: mirrored(v) for k, v in parts.items()}
-        drills = parts["pcb"]
-    key = switch(s, travel)
-    pegs = union([cyl(u, v, r + 0.02, s.base - 1, s.face + 1) for u, v, r in PEG])
-    for i, (x, y) in enumerate(seats(side)):
-        parts[f"key{i:02}"] = key.translate((x, y, 0))
-        drills -= pegs.translate((x, y, 0))
-    parts["pcb"] = drills
+    for i, ((x, y), pegs) in enumerate(zip(seats(side), key_pegs(side))):
+        parts[f"key{i:02}"] = switch(s, travel, pegs).translate((x, y, 0))
     parts["diodes"] = diodes(s, side)
     return parts
 
 
 def shafts(s):
-    """Pins and blanking plugs. They stay with the right half."""
-    parts = {}
-    for i, ((a, b), (c, d)) in enumerate(zip(PINS, PLUGS)):
-        parts[f"pin{i}"] = axis(0, s.h, PIN / 2, a, b)
-        parts[f"plug{i}"] = axis(0, s.h, s.bore / 2 - 0.01, c, d)
-    a, b = LUGS[1][1:]
-    parts["sleeve"] = axis(0, s.h, SLEEVE / 2, a + 0.05, b - 0.05) - axis(
-        0, s.h, PIN / 2 + 0.01, a - 1, b + 1
-    )
-    return parts
+    """Two plain pins. The leaf ends and the blind lugs keep them in."""
+    pin = axis(0, s.h, PIN / 2, YI, s.d - SKIN - 0.02)
+    return {"pin0": pin, "pin1": pin.mirror((0, 1, 0))}
 
 
 def turn(part, s, opening):
@@ -524,7 +501,7 @@ def turn(part, s, opening):
 
 
 def arc(cx, cz, r, a, b, step=2.0):
-    """Chords tangent to the circle, so a ribbon never cuts the sleeve."""
+    """Chords tangent to the circle, so a ribbon never cuts the shoe."""
     n = max(2, int(abs(b - a) / step) + 2)
     r /= cos(radians(b - a) / (n - 1) / 2)
     t = np.radians(np.linspace(a, b, n))
@@ -547,7 +524,12 @@ def ess(x, z, X, Z, r):
 
 @dataclass(frozen=True)
 class Flex:
-    """Exact ribbon path. It only bends on the sleeve and rolls in the loop."""
+    """Exact ribbon shape. It is pulled taut round one shoe in each half.
+
+    Closing draws the ribbon out. Each half gives half of it: the stem moves
+    towards the seam and the slit strands behind it bend in their own plane,
+    so the slack never needs height.
+    """
 
     s: Spec
     opening: float
@@ -557,35 +539,28 @@ class Flex:
         return radians(180 - self.opening)
 
     @property
-    def low(self):
-        return self.s.base + 0.35  # return run of the loop
+    def centre(self):
+        """Right shoe, on the ribbon's neutral line."""
+        return SPINE_X + R_WRAP, FPC_Z + R_WRAP
+
+    def drawn(self, wrap):
+        x, z = self.centre
+        lever, lead = hypot(x, self.s.h - z), atan2(x, self.s.h - z)
+        return 2 * lever * sin(wrap / 2 + lead) + R_WRAP * wrap - 2 * x
 
     @property
-    def loop_r(self):
-        return (self.s.fpc_z - self.low) / 2
+    def travel(self):
+        """Stem movement of one half between open and closed."""
+        return self.drawn(pi) / 2
 
     @property
-    def loop_x(self):
-        # Closing draws R_WRAP * wrap from the loop, which rolls half as far.
-        return LOOP_X - R_WRAP * self.wrap / 2
+    def offset(self):
+        """Stem position from the middle of its travel, + away from the seam."""
+        return self.travel / 2 - self.drawn(self.wrap) / 2
 
-    @cached_property
-    def right(self):
-        z, end = self.s.fpc_z, self.s.face + ZIF_Z
-        return np.vstack(([(0, z)], ess(6.0, z, 12.6, end, 3.0), [(ZIF_X + 2.5, end)]))
-
-    @cached_property
-    def left(self):
-        """In the left half's own frame, from the sleeve to its connector."""
-        z, end = self.s.fpc_z, self.s.face + ZIF_Z
-        return np.vstack(
-            (
-                [(0, z)],
-                arc(-self.loop_x, z - self.loop_r, self.loop_r, 90, 270),
-                ess(-17.3, self.low, -13.9, end, 3.0),
-                [(-ZIF_X + 2.5, end)],
-            )
-        )
+    @property
+    def stem_end(self):
+        return STEM_X + (STRAND_P * (STRANDS - 1) + STRAND_W) / 2 + self.offset
 
     def fold(self, path):
         """Left frame to the right frame, about the axis."""
@@ -595,40 +570,94 @@ class Flex:
 
     @cached_property
     def path(self):
-        on = arc(0, self.s.h, R_WRAP, -90, -90 - np.degrees(self.wrap))
-        middle = on[1:-1] if self.wrap else on[:0]
-        joined = np.vstack((self.right[::-1], middle, self.fold(self.left)))
-        keep = np.r_[True, np.hypot(*np.diff(joined, axis=0).T) > 1e-6]
-        return joined[keep]
+        """From the right stem to the left stem, in the x-z plane."""
+        x, z = self.centre
+        if self.wrap:
+            on = arc(x, z, R_WRAP, -90, -90 - np.degrees(self.wrap) / 2)
+        else:
+            on = np.array([(x, z - R_WRAP)])
+        right = np.vstack(([(self.stem_end, FPC_Z)], on))
+        left = self.fold(right * [-1, 1])
+        return np.vstack((right, left[::-1]))
 
     @property
     def length(self):
-        chords = sum(
-            np.hypot(*np.diff(p, axis=0).T).sum() for p in (self.right, self.left)
-        )
-        return chords + R_WRAP * self.wrap
+        """Stem to stem along the neutral line."""
+        return 2 * self.stem_end + self.drawn(self.wrap)
+
+    def bow(self, y):
+        """Sideways shift of a strand, a beam clamped at both ends."""
+        root = FPC_Y - FPC_W / 2
+        t = np.clip((root - y) / (root - ANCHOR[0]), 0, 1)
+        return self.offset * (1 - 3 * t**2 + 2 * t**3)
 
     @property
-    def radii(self):
-        """Neutral line radius of each bend in the path."""
-        r = {"loop": self.loop_r, "to right ZIF": 3.0, "to left ZIF": 3.0}
-        return r | ({"sleeve": R_WRAP} if self.wrap else {})
+    def strain(self):
+        """Largest strain at the strand edge and at the copper edge."""
+        span = FPC_Y - FPC_W / 2 - ANCHOR[0]
+        edge = 3 * STRAND_W * abs(self.offset) / span**2
+        return edge, edge * 0.45 / STRAND_W  # two 0.15 traces, 0.15 apart
 
-    def solid(self):
-        return ribbon(self.path, FPC_T, FPC_W)
+    def flat(self):
+        """Strands, anchor and tail of one half, in +x coordinates."""
+        root, a, b = FPC_Y - FPC_W / 2, *ANCHOR
+        y = np.linspace(root, a, 40)
+        t, w = FPC_T / 2, STRAND_W / 2
+        plan = [C.square((FPC_W, a - b + 0.1)).translate((STEM_X - FPC_W / 2, b - 0.1))]
+        for i in range(STRANDS):
+            x = STEM_X + STRAND_P * (i - (STRANDS - 1) / 2) + self.bow(y)
+            for j in range(len(y) - 1):
+                k = j + 1
+                plan.append(
+                    C.hull_points(
+                        np.array(
+                            [
+                                (x[j] - w, y[j] + 0.01),
+                                (x[j] + w, y[j] + 0.01),
+                                (x[k] + w, y[k]),
+                                (x[k] - w, y[k]),
+                            ]
+                        )
+                    )
+                )
+        sheet = C.batch_boolean(plan, OpType.Add).extrude(FPC_T)
+        up = self.s.base - ZIF_H / 2
+        tail = np.vstack(
+            ([(b, FPC_Z)], ess(b, FPC_Z, ZIF_Y, up, 2.0), [(ZIF_Y - 2.3, up)])
+        )
+        side = along_y(ribbon(tail, FPC_T), -STEM_X - FPC_W / 2, -STEM_X + FPC_W / 2, 0)
+        return sheet.translate((0, 0, FPC_Z - t)) + side.rotate((0, 0, 90))
 
-    def guard(self):
-        """Loose film outside the ribbon: bonded right, sliding left."""
-        gap = (FPC_T + GUARD) / 2
-        r, z = R_WRAP + gap, self.s.fpc_z - gap
-        free = 12.0 - r * self.wrap
-        on = arc(0, self.s.h, r, -90, -90 - np.degrees(self.wrap))
-        tail = self.fold(np.array([(0, z), (-free, z)]))
-        p = np.vstack(([(BLOCK - 0.2, z)], on if self.wrap else [(0, z)], tail[1:]))
-        return ribbon(p, GUARD - 0.002, FPC_W)
+    def pull(self):
+        """Sled and extension spring of one half, in +x coordinates."""
+        top, end = FPC_Z + FPC_T / 2, self.stem_end
+        sled = box(end - SLED, FPC_Y - 2.6, top, end, FPC_Y + 2.6, top + 0.15)
+        sled += box(end - 0.8, FPC_Y - 0.4, top, end, FPC_Y + 0.4, top + 1.2)
+        z, r = top + 0.2 + SPRING_D / 2, SPRING_D / 2
+        coil = M.cylinder(POST_X - 0.6 - end, r, r, 24) - M.cylinder(
+            99, r - 0.15, r - 0.15, 24
+        )
+        return sled, coil.rotate((0, 90, 0)).translate((end, FPC_Y, z))
+
+    def parts(self):
+        """The one-piece circuit, both sleds and both springs, folded."""
+        s = self.s
+        place = {"R": lambda p: p, "L": lambda p: turn(mirrored(p), s, self.opening)}
+        band = along_y(
+            ribbon(self.path, FPC_T), FPC_Y - FPC_W / 2, FPC_Y + FPC_W / 2, 0
+        )
+        sled, coil = self.pull()
+        found = {}
+        for side, put in place.items():
+            band += put(self.flat())
+            found |= {f"{side}_sled": put(sled), f"{side}_spring": put(coil)}
+        return {"fpc": band, **found}
 
 
-def ribbon(path, t, w):
+def ribbon(path, t):
+    """Constant thickness band along a path, as a flat section."""
+    keep = np.r_[True, np.hypot(*np.diff(path, axis=0).T) > 1e-6]
+    path = path[keep]
     d = np.diff(path, axis=0)
     d /= np.hypot(*d.T)[:, None]
     n = np.column_stack((-d[:, 1], d[:, 0]))
@@ -639,8 +668,7 @@ def ribbon(path, t, w):
         a, b = path[i], path[i + 1]
         u, v = m[i] * t / 2, m[i + 1] * t / 2
         quads.append(C.hull_points(np.array([a - u, b - v, b + v, a + u])))
-    flat = C.batch_boolean(quads, OpType.Add)
-    return along_y(flat, FPC_Y - w / 2, FPC_Y + w / 2, 0)
+    return C.batch_boolean(quads, OpType.Add)
 
 
 # Assembly and checks --------------------------------------------------------
@@ -650,8 +678,7 @@ def assembly(s=Spec(), opening=180, travel=0.0, halves=None):
     right, left = halves or (half(s, "R", travel), half(s, "L", travel))
     parts = {f"R_{k}": v for k, v in (right | shafts(s)).items()}
     parts |= {f"L_{k}": turn(v, s, opening) for k, v in left.items()}
-    f = Flex(s, opening)
-    return parts | {"fpc": f.solid(), "guard": f.guard()}
+    return parts | Flex(s, opening).parts()
 
 
 def collisions(parts, floor=1e-6):
@@ -675,33 +702,34 @@ def closed_thickness(s):
     return 2 * sum(s.stack.values())
 
 
+def thickness_with(room):
+    """Closed thickness if the space under the board were `room` high."""
+    return 2 * (FOOT + FLOOR + room + PCB + KEY + HALF_GAP)
+
+
 # Grams per mm3. Switch and passives are estimates, the rest is volume.
-DENSITY = {"6061": 2.70e-3, "PA12": 1.02e-3, "PLA": 1.24e-3, "FR4": 1.85e-3}
+DENSITY = {"6061": 2.70e-3, "PLA": 1.24e-3, "FR4": 1.85e-3}
 SWITCH_G, CAP_G = 0.75, 0.42
 
 
 def mass(s):
     metal = DENSITY["PLA" if s.printed else "6061"]
-    lid = DENSITY["PLA" if s.printed else ("PA12" if s.power == "W" else "6061")]
     total = 48 * (SWITCH_G + CAP_G)
     for side in "RL":
-        p = half(s, side)
-        for k, v in p.items():
+        for k, v in half(s, side).items():
             if k == "tray":
                 total += v.volume() * metal
-            elif k in ("cover", "window"):
-                total += v.volume() * lid
             elif k == "pcb":
                 total += v.volume() * DENSITY["FR4"]
             elif k.startswith(("open", "shut")):
                 total += v.volume() * 7.5e-3
-            elif k.startswith(("screw", "insert", "spine")):
+            elif k.startswith(("screw", "nut", "leaf", "label", "post")):
                 total += v.volume() * 8.0e-3
-            elif k.startswith("foot"):
+            elif k.startswith(("foot", "shoe", "anchor", "window")):
                 total += v.volume() * 1.2e-3
             elif k == "cell":
                 total += v.volume() * 2.0e-3
-        total += 2.5  # connectors, module and passives per half
+        total += 2.0  # connectors, MCU, springs and passives per half
     return total + sum(v.volume() * 7.9e-3 for v in shafts(s).values())
 
 
@@ -722,16 +750,15 @@ def generate(s=Spec()):
         worst = max((v for *_, v in collisions(parts)), default=0.0)
         size = " x ".join(f"{v:.2f}" for v in high - low)
         print(f"{s.process} {s.power} {name:6} {size}  overlap {worst:.6f} mm3")
-    print(f"  mass about {mass(s):.0f} g, flex {Flex(s, 180).length:.2f} mm")
+    print(f"  mass about {mass(s):.0f} g, flex travel {Flex(s, 0).travel:.2f} mm")
     if s.printed:
         folder = OUT / "stl"
         folder.mkdir(parents=True, exist_ok=True)
         for side, parts in zip("RL", halves):
-            for name in ("tray", "cover"):
-                mesh(parts[name]).export(folder / f"{side}_{name}.stl")
+            mesh(parts["tray"]).export(folder / f"{side}_tray.stl")
 
 
 if __name__ == "__main__":
     chosen = [Spec(*a.split("-")) for a in sys.argv[1:]]
-    for spec in chosen or [Spec(), Spec("cnc", "U"), Spec("print", "W")]:
+    for spec in chosen or [Spec(), Spec("cnc", "W"), Spec("print", "U")]:
         generate(spec)

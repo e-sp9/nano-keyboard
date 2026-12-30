@@ -1,4 +1,4 @@
-"""Interference, pitch, stack, flex, wall and assembly checks for v2 concept A."""
+"""Outline, interference, stack, hinge, flex and assembly checks, v2 concept A."""
 
 from math import pi
 
@@ -7,12 +7,13 @@ import pytest
 import v2_concept_opus as v
 from manifold3d import CrossSection as C
 from manifold3d import Manifold as M
-from nano import box, mesh, union
-from step1_architecture import KEY, TRAVEL, Stack, axis, volume
+from nano import box, mesh, rounded, union
+from step1_architecture import CAP, KEY, LANDS, TRAVEL, Stack, axis, volume
 
 LIMIT = 1e-3  # mm3, the acceptance limit for shared volume
-SPECS = [v.Spec("cnc", "W"), v.Spec("cnc", "U"), v.Spec("print", "W")]
+SPECS = [v.Spec("cnc", "U"), v.Spec("cnc", "W"), v.Spec("print", "U")]
 V1_CLOSED = 2 * (Stack(2).h + 0.10)  # 17.60, feet included
+FACTORY = ("diodes", "ZIF", "USB", "esd", "regulator", "mcu", "module", "charger")
 
 
 @pytest.fixture(scope="module", params=SPECS, ids=lambda s: f"{s.process}-{s.power}")
@@ -24,6 +25,85 @@ def build(request):
 def middle(part):
     b = np.array(part.bounding_box()).reshape(2, 3)
     return b.mean(axis=0)
+
+
+# Seen from above ------------------------------------------------------------
+
+
+def test_zero_bezel_outline(build):
+    """48 keys and a hairline rim. No band, no frame, no hinge ears."""
+    s, halves = build
+    parts = v.assembly(s, 180, halves=halves)
+    low, high = v.extent(parts.values())
+    size = high - low
+    assert 205.5 <= size[0] <= 207.0 and 69.5 <= size[1] <= 71.0
+    if not s.printed:
+        assert size == pytest.approx([206.6, 70.6, s.h + s.lug + v.FOOT])
+    # The shadow of the whole assembly is one plain rounded rectangle.
+    shadow = union(list(parts.values())).project()
+    plain = C([rounded(size[0], size[1], v.CORNER_R)])
+    assert (shadow - plain).area() < 1e-3
+    assert (plain - shadow).area() < 0.05
+    # The same margin on all four sides, measured from the 17 mm grid.
+    margin = (size[:2] - [12 * 17, 4 * 17]) / 2
+    assert margin == pytest.approx([s.rim - 0.2] * 2)
+    assert margin.max() <= 1.5
+    # Keys reach the rim on every side: 0.15 to the largest measured cap.
+    caps = [p for k, p in parts.items() if "_key" in k]
+    a, b = v.extent(caps)
+    assert b[:2] - a[:2] == pytest.approx([11 * 17 + CAP, 3 * 17 + CAP])
+    assert (size[:2] - (b - a)[:2]) / 2 == pytest.approx([s.rim + 0.15] * 2)
+    # Smaller than the first mock-up (211 x 74) and round 1 (207 x 86.6).
+    assert size[0] < 211 and size[1] < 74
+
+
+def test_only_keys_and_rim_show_from_above(build):
+    s, halves = build
+    parts = v.assembly(s, 180, halves=halves)
+    inside = C([rounded(2 * v.XI, 2 * v.YI, 1.5)])
+    top = box(-200, -200, s.face + 2, 200, 200, 50)
+    for name, part in parts.items():
+        over = (part ^ top).project()
+        if "_key" in name or over.is_empty():
+            continue
+        kind = name[2:]
+        if kind == "tray":
+            # Nothing of the case reaches over the key field.
+            assert (over ^ inside).area() < 1e-3
+        elif kind == "leaf":
+            assert (over - C.square((0.36, 70), center=True)).area() < 1e-6
+        else:
+            # Black magnets between four caps, and the pins inside the lugs.
+            assert kind.startswith(("shut", "pin")), name
+            assert over.area() < 2.5
+
+
+def test_pitch(build):
+    s, halves = build
+    parts = v.assembly(s, 180, halves=halves)
+    spots = [middle(p)[:2].round(6) for k, p in parts.items() if "_key" in k]
+    assert len(spots) == 48
+    columns, rows = (np.unique(np.array(spots)[:, i]) for i in (0, 1))
+    assert len(columns) == 12 and len(rows) == 4
+    assert np.diff(columns) == pytest.approx(17.0, abs=1e-6)
+    assert np.diff(rows) == pytest.approx(17.0, abs=1e-6)
+    # Sixth to seventh column, across the hinge.
+    assert columns[6] - columns[5] == pytest.approx(17.0, abs=1e-6)
+
+
+def test_hinge_stays_in_the_rim(build):
+    s, halves = build
+    parts = v.assembly(s, 180, halves=halves)
+    above = box(-200, -200, s.h + 0.01, 200, 200, 50)
+    for name, part in parts.items():
+        over = part ^ above
+        if not over.is_empty():
+            for piece in over.decompose():
+                x, y, _, X, Y, _ = piece.bounding_box()
+                assert max(-x, X) <= s.lug + 1e-6, name
+                assert v.YI <= min(abs(y), abs(Y)), name
+                assert max(abs(y), abs(Y)) <= s.d + 1e-6, name
+    assert 2 * s.lug < 3.4 or s.printed  # mm along x, 1.5 along y
 
 
 # Motion ---------------------------------------------------------------------
@@ -41,19 +121,20 @@ def test_no_interference(build, opening):
     fixed = union([p for k, p in parts.items() if k.startswith("R_")])
     moving = union([p for k, p in parts.items() if k.startswith("L_")])
     assert volume(fixed ^ moving) < LIMIT
+    assert volume(parts["fpc"] ^ (fixed + moving)) < LIMIT
 
 
 def test_fine_sweep():
     s = v.Spec()
-    clip = box(-6, v.FRONT - 1, 0, 6, v.REAR + 1, 9)
+    clip = box(-16, -99, -1, 16, 99, 12)
     right = union([p ^ clip for p in (v.half(s, "R") | v.shafts(s)).values()])
     left = union([p ^ clip for p in v.half(s, "L").values()])
     for opening in np.arange(0, 180.1, 2.5):
-        assert volume(right ^ v.turn(left, s, opening)) < LIMIT, opening
-        ribbon = v.Flex(s, opening)
-        for part in (ribbon.solid(), ribbon.guard()):
-            assert volume(part ^ right) < LIMIT, opening
-            assert volume(part ^ v.turn(left, s, opening)) < LIMIT, opening
+        turned = v.turn(left, s, opening)
+        assert volume(right ^ turned) < LIMIT, opening
+        flex = union(list(v.Flex(s, opening).parts().values()))
+        assert volume(flex ^ right) < LIMIT, opening
+        assert volume(flex ^ turned) < LIMIT, opening
 
 
 def test_checker_can_fail(build):
@@ -62,49 +143,27 @@ def test_checker_can_fail(build):
     parts = v.assembly(s, 180, halves=halves)
     parts["L_tray"] = parts["L_tray"].translate((0.05, 0, 0))
     assert sum(x for *_, x in v.collisions(parts)) > 1
-    # No relief for the barrel, half open.
-    blunt = halves[1]["tray"] + v.mirrored(box(0, 34, 2, 4, 36, s.h))
-    assert volume(v.turn(blunt, s, 90) ^ halves[0]["tray"]) > 1
+    # No relief for the lug, half open.
+    blunt = halves[1]["tray"] + v.mirrored(box(0, 33.8, 6, 2, 34.4, s.h))
+    assert volume(v.turn(blunt, s, 90) ^ halves[0]["tray"]) > 0.5
 
 
-def test_full_stroke():
-    s = v.Spec()
+@pytest.mark.parametrize("opening", v.ANGLES)
+def test_full_stroke(build, opening):
+    """All keys held at the bottom of the stroke, folded or not."""
+    s = build[0]
     halves = v.half(s, "R", TRAVEL), v.half(s, "L", TRAVEL)
-    parts = v.assembly(s, 180, halves=halves)
+    parts = v.assembly(s, opening, halves=halves)
     assert sum(x for *_, x in v.collisions(parts)) < LIMIT
+    # The connector under one key: below its frame and its lowest skirt.
+    shell = halves[0]["USB"].bounding_box()[5]
     skirt = s.face + KEY - 2.25 - TRAVEL
-    assert skirt - s.face == pytest.approx(0.079)
+    assert s.face - shell == pytest.approx(0.05)
+    assert skirt - shell == pytest.approx(0.129)
+    assert halves[0]["USB"].min_gap(halves[0]["key04"], 1) >= 0.05 - 1e-6
 
 
-# Size -----------------------------------------------------------------------
-
-
-def test_open_size_and_pitch(build):
-    s, halves = build
-    parts = v.assembly(s, 180, halves=halves)
-    low, high = v.extent(parts.values())
-    assert high - low == pytest.approx([207.0, 86.6, s.h + s.lug + v.FOOT])
-    # The barrel is the only thing above the rim, and it is behind and in
-    # front of the keys, never between them.
-    above = box(-200, -200, s.h + 0.01, 200, 200, 50)
-    for name, part in parts.items():
-        over = part ^ above
-        if not over.is_empty():
-            x, y, _, X, Y, _ = over.bounding_box()
-            assert max(-x, X) <= s.lug + 1e-6, name
-            assert min(abs(y), abs(Y)) >= v.KEYS_Y - 1e-6, name
-
-    centre = np.array(
-        sorted(tuple(middle(p)[:2].round(6)) for k, p in parts.items() if "_key" in k)
-    )
-    assert len(centre) == 48
-    columns = np.unique(centre[:, 0])
-    rows = np.unique(centre[:, 1])
-    assert len(columns) == 12 and len(rows) == 4
-    assert np.diff(columns) == pytest.approx(17.0, abs=1e-6)
-    assert np.diff(rows) == pytest.approx(17.0, abs=1e-6)
-    # Sixth to seventh column, across the hinge.
-    assert columns[6] - columns[5] == pytest.approx(17.0, abs=1e-6)
+# Thickness ------------------------------------------------------------------
 
 
 def test_closed_thickness(build):
@@ -113,68 +172,126 @@ def test_closed_thickness(build):
     low, high = v.extent(parts.values())
     size = high - low
     assert size[2] == pytest.approx(v.closed_thickness(s), abs=1e-6)
-    assert size[2] == pytest.approx(2 * sum(s.stack.values()), abs=1e-6)
-    assert V1_CLOSED == pytest.approx(17.6)
-    assert size[2] < V1_CLOSED - 4.0
-    assert size[:2] == pytest.approx([103.5 + s.lug, 86.6])
-    if not s.printed:
-        assert size[2] == pytest.approx(12.66)
+    assert size[2] == pytest.approx(16.0, abs=1e-6)
+    assert size[2] < V1_CLOSED - 1.5
+    assert size[:2] == pytest.approx([s.w + s.lug, 2 * s.d])
     # Facing keys stay apart by the intended gap, with no spare air.
     pairs = [
         parts[f"R_key{r * 6 + c:02}"].min_gap(parts[f"L_key{r * 6 + 5 - c:02}"], 2)
         for r in range(4)
         for c in range(6)
     ]
-    assert pairs == pytest.approx([0.502] * 24, abs=1e-6)
+    assert pairs == pytest.approx([2 * v.HALF_GAP] * 24, abs=1e-6)
     assert 0.4 <= pairs[0] <= 0.6
 
 
-def test_power_choice_costs_no_thickness():
-    wireless, wired = v.Spec("cnc", "W"), v.Spec("cnc", "U")
-    assert v.closed_thickness(wireless) == v.closed_thickness(wired)
-    # Nothing taller than the switches sits under them.
-    for s in (wireless, wired):
-        right = v.half(s, "R")
-        for name in ("USB", "ZIF", "cell", "module", "charger", "regulator", "mcu"):
-            if name in right:
-                assert right[name].bounding_box()[1] >= v.KEYS_Y, name
-        room = s.h - s.cover - s.base
-        assert room == pytest.approx(3.98)
-    cell = v.half(wireless, "R")["cell"].bounding_box()
-    assert wireless.h - wireless.cover - cell[5] >= 0.1 * v.CELL[4]  # swelling
+def test_usb_sets_the_thickness():
+    s = v.Spec()
+    # Label, shell, solder and key leave nothing to take out in between.
+    column = v.LABEL + v.SHELL_GAP + v.SHELL + v.SOLDER + KEY + v.HALF_GAP
+    assert 2 * (v.FOOT + column) == pytest.approx(v.closed_thickness(s))
+    # Shell and key alone, with no case at all, are already above 14.2.
+    assert 2 * (v.SHELL + KEY) == pytest.approx(14.578)
+    # The space this leaves under the board, and what else it could hold.
+    assert s.base - v.FLOOR == pytest.approx(1.76)
+    assert v.thickness_with(1.76) == pytest.approx(16.0)
+    # Without a USB shell under a key: only the 1.0 connector for the ribbon,
+    # over 0.35 of ribbon and sled.
+    assert v.thickness_with(1.35) == pytest.approx(15.18)
+    # MDBT50Q-1MV2, 2.25 at most, plus 0.10.
+    assert v.thickness_with(2.35) == pytest.approx(17.18)
 
 
-def test_single_sided_board(build):
+def test_wireless_fits_the_same_case():
+    wired, wireless = v.Spec("cnc", "U"), v.Spec("cnc", "W")
+    assert v.closed_thickness(wired) == v.closed_thickness(wireless)
+    right = v.half(wireless, "R")
+    cell = right["cell"].bounding_box()
+    assert wireless.base - cell[5] >= 0.1 * v.CELL[4]  # swelling
+    # No metal below, beside or right above the end of the module.
+    x, y, z = v.WINDOW
+    zone = box(x, -y, 0, 120, y, z)
+    for name, part in right.items():
+        if name.startswith(("tray", "open", "shut", "screw", "nut", "USB")):
+            assert volume(zone ^ part) < LIMIT, name
+    assert volume(zone ^ right["module"]) > 10
+
+
+# Board ----------------------------------------------------------------------
+
+
+def test_factory_parts_are_on_one_side(build):
     s, halves = build
     for parts in halves:
-        # Only the USB shell and the cell sit in cut-outs, below the top face.
-        for name, part in parts.items():
-            if name in (
-                "diodes",
-                "ZIF",
-                "module",
-                "charger",
-                "regulator",
-                "esd",
-                "mcu",
-            ):
-                assert part.bounding_box()[2] >= s.face - 1e-9, name
-        pegs = parts["key00"].bounding_box()[2]
-        assert pegs - s.base == pytest.approx(0.20)  # 0.80 board, 0.60 pegs
         assert len(parts["pcb"].decompose()) == 1
+        x, y, _, X, Y, _ = parts["pcb"].bounding_box()
+        assert X - x < 101 and Y - y < 68
+        for name, part in parts.items():
+            if name in FACTORY:
+                z, Z = part.bounding_box()[2::3]
+                # Only the USB shell and its tabs enter the board.
+                assert Z <= s.base + 1e-9 or name == "USB", name
+                assert z >= v.FLOOR + 0.3 or name == "USB", name
+        # Pegs end inside the board, so the underside is free everywhere.
+        assert parts["key00"].bounding_box()[2] - s.base == pytest.approx(0.20)
+    # Before the switches, nothing stands on the upper face: one stencil pass.
+    above = box(-200, -99, s.face, 200, 99, 50)
+    for name in FACTORY:
+        if name in halves[0]:
+            assert (halves[0][name] ^ above).is_empty()
+
+
+def lost_pads(key, cuts):
+    """Share of each solder land of a switch that the cuts take away."""
+    for x, y, w, d in LANDS:
+        pad = C.square((w, d), center=True).translate((key[0] + x, key[1] + y))
+        yield 1 - (pad - cuts).area() / pad.area()
+
+
+def usb_cuts():
+    m = v.MOUTH
+    cut = [C.square((9.24, 40)).translate((v.USB_X - 4.62, m - 6.70))]
+    for x, y, w, d in v.usb_slots(None):
+        cut.append(C.square((w, d), center=True).translate((x, y)))
+    return union_flat(cut)
+
+
+def union_flat(parts):
+    total = parts[0]
+    for part in parts[1:]:
+        total = total + part
+    return total
+
+
+def test_switch_lands_around_the_connector():
+    cuts = usb_cuts()
+    lost = list(lost_pads((v.USB_X, v.USB_Y), cuts))
+    # Two mechanical corners lose a twentieth, both contacts stay whole.
+    assert sorted(lost)[-2:] == pytest.approx([0.05, 0.05], abs=0.01)
+    assert lost[4:] == pytest.approx([0, 0], abs=1e-6)
+    for x in (59.5, 93.5):
+        assert max(lost_pads((x, v.USB_Y), cuts)) == pytest.approx(0, abs=1e-6)
+    # In the gap between two rows at the side the cut would take whole lands.
+    side = cuts.translate((-v.USB_X, -v.MOUTH)).rotate(-90)
+    side = side.translate((v.Spec().w - 0.1, 17.0))
+    for y in (8.5, 25.5):
+        assert max(lost_pads((93.5, y), side)) > 0.9
 
 
 # Hinge ----------------------------------------------------------------------
 
 
-def test_flat_stop(build):
+def test_stops(build):
     s, halves = build
     right, left = halves
     touch = right["tray"].translate((-1e-3, 0, 0)) ^ left["tray"]
     area = volume(touch) / 1e-3
     assert area > 100  # mm2 of metal in contact at 180 degrees
-    z = middle(touch)[2]
-    assert s.h - z > 2.5  # lever arm below the axis
+    assert s.h - middle(touch)[2] > 3.5  # lever arm below the axis
+    # Closed, the rims meet all the way round.
+    over = v.turn(left["tray"], s, 0).translate((0, 0, -1e-3))
+    rim = volume(over ^ right["tray"]) / 1e-3
+    assert rim > 150
     # It cannot go past flat, nor past closed.
     assert volume(v.turn(left["tray"], s, 180.5) ^ right["tray"]) > 0.1
     assert volume(v.turn(left["tray"], s, -0.5) ^ right["tray"]) > 0.1
@@ -185,42 +302,46 @@ def test_flat_stop(build):
 
 def test_pins_are_captive(build):
     s, halves = build
-    solid = union([halves[0]["tray"], halves[1]["tray"]])
-    parts = v.shafts(s)
-    for i, inward in enumerate((-1, 1)):
-        pin = parts[f"pin{i}"]
-        assert volume(pin ^ solid) < LIMIT
-        assert volume(pin.translate((0, 0.05 * inward, 0)) ^ solid) > 0.05
-        assert volume(pin.translate((0, -0.05 * inward, 0)) ^ parts[f"plug{i}"]) > 0.05
-    # They slide in from the ends while the halves are apart from the plugs.
-    for reach in ((34.8, 70), (-70, -34.8)):
-        assert volume(axis(0, s.h, v.PIN / 2, *reach) ^ solid) < LIMIT
-    # A bent 0.8 wire reaches the inner end of each pin past caps and spine.
-    rest = union([p for h in halves for p in h.values()])
-    for reach in ((31.2, 34.79), (-34.79, -31.2)):
-        assert volume(axis(0, s.h, 0.4, *reach) ^ rest) < LIMIT
-    # Every lug has at least 0.8 mm of pin through it.
-    for owner, a, b in v.LUGS:
-        if owner != "F":
-            grip = max(min(b, hi) - max(a, lo) for lo, hi in v.PINS)
-            assert grip >= 0.8
+    trays = halves[0]["tray"] + halves[1]["tray"]
+    leaves = halves[0]["leaf"] + halves[1]["leaf"]
+    for i, out in enumerate((1, -1)):
+        pin = v.shafts(s)[f"pin{i}"]
+        assert volume(pin ^ trays) < LIMIT
+        # Outwards: the blind end of the outer lug. Inwards: the leaf ends.
+        assert volume(pin.translate((0, 0.10 * out, 0)) ^ trays) > 0.05
+        assert volume(pin.translate((0, -0.30 * out, 0)) ^ leaves) > 0.005
+        # Before the boards go in, the pin slides out towards the keys.
+        for reach in np.linspace(0, 1.4, 8):
+            moved = pin.translate((0, -reach * out, 0))
+            assert volume(moved ^ trays) < LIMIT
+    # Grip in both lugs, and no hole in the outer face.
+    y, Y = v.shafts(s)["pin0"].bounding_box()[1::3]
+    for a, b in s.lugs:
+        assert min(Y, b) - max(y, a) >= 0.45
+    outside = box(-3, s.d - 0.05, 0, 3, s.d + 1, 20)
+    assert volume(axis(0, s.h, 0.8, s.d - 0.05, s.d) - (trays ^ outside)) < LIMIT
 
 
-def test_closed_spine_hides_the_keys(build):
+def test_closed_spine(build):
     s, halves = build
     parts = v.assembly(s, 0, halves=halves)
-    strips = [parts["R_spine"], parts["L_spine"]]
+    leaves = [parts["R_leaf"], parts["L_leaf"]]
     for name, part in parts.items():
         if "_key" in name:
-            assert min(part.min_gap(p, 5) for p in strips) >= 0.15, name
+            assert min(part.min_gap(p, 5) for p in leaves) >= 0.15, name
+            assert part.min_gap(parts["fpc"], 5) >= 0.10, name
+    # The black ribbon lies behind the seam face, inside the outline.
+    assert parts["fpc"].bounding_box()[0] >= 0.10
     # Seen square on, only the parting line is left between the halves.
-    near = box(-3, -40, -1, 1, 40, 2 * s.h + 1)  # leave out the far walls
-    skin = union([parts["R_tray"], parts["L_tray"], *strips]) ^ near
+    near = box(-3, -40, -1, 1, 40, 2 * s.h + 1)
+    names = ("R_tray", "L_tray", "R_leaf", "L_leaf", "R_shoe", "L_shoe", "fpc")
+    names += tuple(k for k in parts if "_veil" in k)
+    skin = union([parts[k] for k in names]) ^ near
     seen = skin.rotate((0, 90, 0)).project()
-    back = C.square((2 * s.h, 67.6)).translate((0, -33.8))
-    notches = 2 * v.NOTCH * 0.8  # tool access to the pins
-    assert (back - seen).area() <= 0.101 * 67.6 + notches
-    assert strips[0].min_gap(strips[1], 1) == pytest.approx(0.10)
+    back = C.square((2 * s.h, 67.2)).translate((0, -33.6))
+    open_area = (back - seen).area()
+    slits = 0.101 * 67.2 + 2 * 1.2 * s.h  # parting line, ribbon sides
+    assert open_area <= slits + 10 * 2 * 0.25  # and round the magnets
 
 
 # Flexible circuit -----------------------------------------------------------
@@ -240,50 +361,51 @@ def bend_radius(path, reach=0.25):
     return size[0] * size[1] * size[2] / (2 * np.maximum(cross, 1e-9))
 
 
-@pytest.mark.parametrize("opening", v.ANGLES)
-def test_flex_path(build, opening):
+@pytest.mark.parametrize("opening", np.arange(0, 181, 15))
+def test_flex_path(opening):
+    s = v.Spec()
+    f = v.Flex(s, float(opening))
+    assert v.R_WRAP >= v.R_MIN
+    assert bend_radius(f.path).min() >= v.R_MIN
+    # One fixed length at every angle: the stems give what the fold takes.
+    assert f.length == pytest.approx(v.Flex(s, 180).length, abs=1e-9)
+    run = np.hypot(*np.diff(f.path, axis=0).T).sum()
+    assert run == pytest.approx(f.length, abs=0.01)
+    # The strands bend sideways within what copper and polyimide can repeat.
+    edge, copper = f.strain
+    assert edge < 0.005 and copper < 0.0025
+    assert f.travel == pytest.approx(5.97, abs=0.01)
+    assert abs(f.offset) <= f.travel / 2 + 0.01
+
+
+def test_flex_layout(build):
     s, halves = build
-    f = v.Flex(s, opening)
-    assert min(f.radii.values()) >= v.R_MIN
-    measured = bend_radius(f.path)
-    # Straight runs next to a bend give a larger circle, never a smaller one.
-    assert measured.min() >= v.R_MIN
-    assert measured.min() == pytest.approx(min(f.radii.values()), rel=0.02)
-    # One fixed length: the loop returns exactly what the sleeve takes.
-    assert f.length == pytest.approx(v.Flex(s, 180).length, abs=1e-6)
-    assert np.hypot(*np.diff(f.path, axis=0).T).sum() == pytest.approx(
-        f.length, abs=0.02
-    )
-    # The loop rolls inside its bay and never reaches the bend by the ZIF.
-    assert f.loop_x > 17.3
-    assert f.loop_x + f.loop_r < v.SCREWS_X[0] - v.BOSS
-
-    parts = v.assembly(s, opening, halves=halves)
-    ribbon, guard = parts.pop("fpc"), parts.pop("guard")
-    for name, part in parts.items():
-        if name == "R_sleeve":
-            continue
-        for flex in (ribbon, guard):
-            assert volume(flex ^ part) < LIMIT, name
-        if name.endswith(("tray", "cover")):
-            assert ribbon.min_gap(part, 1) >= 0.15, name
-
-
-def test_flex_stays_below_the_barrel(build):
-    s, halves = build
-    closed = v.assembly(s, 0, halves=halves)
-    reach = min(closed[k].bounding_box()[0] for k in ("fpc", "guard"))
-    assert -reach <= s.lug - 0.10
     assert v.FPC_W == pytest.approx((v.CORES + 1) * 0.5)
-    # With the cover off, the channel is open upward over its whole length:
-    # no slot has to be cut through the hinge block.
-    a, b = v.CHANNEL
-    floor = s.fpc_z - v.FPC_T / 2 - v.GUARD - 0.1
-    above = box(0.01, a + 0.01, floor, v.BLOCK, b - 0.01, s.h + 5)
-    assert volume(above ^ halves[0]["tray"]) == 0
-    assert volume(above ^ halves[0]["cover"]) > 10
-    # Flat on the table the ribbon is straight under the sleeve and unloaded.
-    assert "sleeve" not in v.Flex(s, 180).radii
+    for opening in v.ANGLES:
+        parts = v.Flex(s, opening).parts()
+        assert len(parts["fpc"].decompose()) == 1
+        # Ribbon and strands never leave the lowest 0.4 of the case, except
+        # at the seam and at the connectors.
+        flat = parts["fpc"] ^ box(3.1, -22, -1, 40, 40, 9)
+        assert flat.bounding_box()[5] <= v.FLOOR + 0.16
+        # The spring always pulls: longer when closed, never slack.
+        x, *_, X, _, _ = parts["R_sled"].bounding_box()
+        assert x >= 3.05 and X < 15.0
+        for name, part in halves[0].items():
+            if not name.startswith(("ZIF", "shoe", "anchor")):
+                assert parts["fpc"].min_gap(part, 1) >= 0.049, name
+    # A rolling loop of the same radius would need this much height.
+    assert 2 * v.R_WRAP + v.FPC_T == pytest.approx(3.2)
+    assert s.base - v.FLOOR < 3.2 - 1.4
+
+
+def test_ribbon_and_shoe_drop_in_from_above(build):
+    s, halves = build
+    y = v.FPC_Y
+    above = box(0, y - 2.75, v.FPC_Z - 0.06, 3.0, y + 2.75, s.h + 5)
+    for h in halves:
+        tray = h["tray"] if h is halves[0] else v.mirrored(h["tray"])
+        assert volume(above ^ tray) == 0
 
 
 # Walls ----------------------------------------------------------------------
@@ -324,49 +446,47 @@ def thickness(part, extra=2500):
     return at, found
 
 
-def usb_lip(at):
-    return (abs(at[:, 0] - v.USB_X) < 4.7) & (at[:, 1] > 45.7) & (at[:, 2] < 0.95)
-
-
 def test_wall_measurement():
     plate = M.cube((20, 10, 0.7))
     assert thickness(plate, 200)[1].min() == pytest.approx(0.7, abs=1e-4)
 
 
-@pytest.mark.parametrize("side", ["R", "L"])
-def test_machined_walls(side):
-    """6061 at 0.80 or more. The lip under the USB mouth is the one exception."""
-    s = v.Spec()
-    body, window = v.tray(s, side)
-    at, wall = thickness(body)
-    keep = ~usb_lip(at)
-    assert wall[keep].min() >= 0.80 - 0.005
-    assert wall.min() >= 0.50
-    for part in [v.cover(s)] + ([window] if s.window and side == "R" else []):
-        assert thickness(part)[1].min() >= 0.80 - 0.005
-    assert s.lug - s.bore / 2 >= 0.80
-
-
-# Places on the A1 mini version that stay under 1.2, and why they may.
-PRINT_THIN = {
-    "seam beam": lambda p: (p[:, 0] < 0.9) & (abs(p[:, 1]) < 34.1) & (p[:, 2] < 2.1),
-    "pin stop": lambda p: (abs(p[:, 0]) < 2.4) & (abs(p[:, 1]) < 34.9),
-    "seam magnets": lambda p: (p[:, 0] < 2.3) & (p[:, 2] < 4.2),
-    "front magnet": lambda p: (abs(p[:, 0] - 96.5) < 1.8) & (p[:, 1] < -33.9),
-    "usb lip": lambda p: (abs(p[:, 0] - v.USB_X) < 4.7) & (p[:, 1] > 45.7),
+# Places in the 6061 case under 0.80, and why they may be.
+THIN = {
+    # Two lugs share one rim: 0.60 and 0.80, the outer one with a 0.30 skin.
+    "hinge": lambda s, p: (
+        (p[:, 0] < s.relief + 0.05)
+        & (abs(p[:, 1]) > v.YI - 0.05)
+        & (p[:, 2] > s.h - s.relief - 0.05)
+    ),
 }
 
 
+@pytest.mark.parametrize("process", ["cnc", "print"])
 @pytest.mark.parametrize("side", ["R", "L"])
-def test_printed_walls(side):
-    s = v.Spec("print", "W")
-    assert s.floor == s.cover == v.REAR_WALL == 1.20 <= v.SIDE_WALL
-    assert s.lug - s.bore / 2 == pytest.approx(1.20)
+def test_case_walls(process, side):
+    s = v.Spec(process)
     at, wall = thickness(v.tray(s, side)[0])
     at[:, 0] = abs(at[:, 0])
-    listed = np.any([f(at) for f in PRINT_THIN.values()], axis=0)
-    assert wall[~listed].min() >= 1.20 - 0.01
-    assert wall[~usb_lip(at)].min() >= 0.80 - 0.005  # two 0.42 lines
+    listed = np.any([f(s, at) for f in THIN.values()], axis=0)
+    assert wall[~listed].min() >= 0.80 - 0.005
+    assert wall[listed].min() >= 0.30 - 0.005
+    assert s.lug - s.bore / 2 >= 0.80
+
+
+def test_pockets_open_to_the_top(build):
+    """One undercut in the whole case: the slot under the rear rim."""
+    s, _ = build
+    for side in "RL":
+        body, window = v.tray(s, side)
+        body = body + window
+        for z in np.arange(v.BOTTOM_R, s.h - 0.7, 0.10):
+            here, over = body.slice(z), body.slice(z + 0.10)
+            hidden = over - here
+            zone = C.square((200, 0.57)).translate((0, v.YI - 0.01))
+            lug = C.square((2 * s.lug + 0.02, 200), center=True)
+            mouth = C.square((9.4, 9)).translate((v.USB_X - 4.7, v.YI))
+            assert (hidden - zone - lug - mouth).area() < 0.02, (side, z)
 
 
 # Fasteners and assembly -----------------------------------------------------
@@ -377,108 +497,118 @@ def test_fasteners(build):
     screws = [p for h in halves for k, p in h.items() if k.startswith("screw")]
     assert len(screws) == 4
     assert len({round(p.volume(), 6) for p in screws}) == 1
-    grip = v.seat(s) + v.LENGTH - s.clamp
-    assert grip >= 1.7 * v.THREAD  # 2.8 or more in the insert or tapped boss
+    assert v.SEAT + v.LENGTH - v.CLAMP >= v.THREAD  # 1.70 of thread in steel
+    assert v.SEAT + v.LENGTH < s.face - 0.10  # and clear of the switch
     for h in halves:
-        foot = h["foot_rear"]
-        for i, x in enumerate(v.SCREWS_X):
+        for i in range(2):
             # Seen from below, the head is wholly behind the rubber foot.
-            head = h[f"screw{i}"] ^ box(-200, -99, 0, 200, 99, v.seat(s) - 0.01)
-            assert (head.project() - foot.project()).area() < 1e-6
+            head = h[f"screw{i}"] ^ box(-200, -99, 0, 200, 99, v.SEAT - 0.01)
+            assert (head.project() - h["foot_front"].project()).area() < 1e-6
             assert head.bounding_box()[2] >= v.RECESS + 0.09
-            hole = box(x - 3, v.SCREW_Y - 3, 0, x + 3, v.SCREW_Y + 3, 0.02)
-            assert volume(hole ^ h["cover"]) == 0
-    # No opening of any kind in the top, front or side faces.
-    top = halves[1]["cover"].slice(s.h - 0.05)
-    assert top.num_contour() == 1
+    # Outside, the case has one opening: the USB mouth.
+    for h, side in zip(halves, "RL"):
+        case = h["tray"] + h.get("window", M()) + h.get("label", M())
+        skin = v.outer(s) ^ box(-200, s.d - 0.20, 0.01, 200, 99, s.h)
+        half = box(2, -99, -1, 200, 99, 50)
+        if side == "L":
+            half = v.mirrored(half)
+        missing = (skin ^ half) - case
+        if side == "R":
+            mouth = box(v.USB_X - 4.6, 0, 0.1, v.USB_X + 4.6, 99, s.face + 0.08)
+            assert missing.volume() > 5
+            missing -= mouth
+        assert missing.volume() < LIMIT
+        front = v.outer(s) ^ box(-200, -99, 0.01, 200, -s.d + 0.20, s.h)
+        assert ((front ^ half) - case).volume() < LIMIT
 
 
-def pose(load, s, inside, tilt):
-    """Front edge this far under the rail, rear raised by tilt degrees."""
-    at_tip = load.translate((0, v.KEYS_Y + 0.6, -s.base)).rotate((tilt, 0, 0))
-    return at_tip.translate((0, -v.KEYS_Y - inside, s.base + 1e-4))
+def module(parts, side):
+    """What is lowered as one piece. The rear row of caps comes later."""
+    names = ("pcb", "shoe", "anchor", "post", "nut0", "nut1", "shut0", "shut1", "tape")
+    load = [parts[k] for k in (*names, *FACTORY) if k in parts]
+    rear = v.seats(side)[0][1]
+    for i, (x, y) in enumerate(v.seats(side)):
+        key = parts[f"key{i:02}"]
+        if y == rear:
+            key = key ^ box(x - 6.76, y - 7.4, 0, x + 6.76, y + 7.4, 99)
+            key = key ^ box(-200, -99, 0, 200, y + 7.01, 99)
+        load.append(key)
+    flex = v.Flex(v.Spec(), 180)
+    ribbon = [flex.flat(), *flex.pull()]
+    load += ribbon if side == "R" else [v.mirrored(p) for p in ribbon]
+    return union(load)
 
 
-def leaning(inside):
-    """Steepest tilt that the front slot allows at this depth, with reserve."""
-    return min(14.0, np.degrees(np.arctan(0.80 * v.TILT / inside)))
+def pose(load, s, tilt, back=0.0, lift=0.0):
+    """Turn about the rear edge of the board, front end up."""
+    y, z = v.TONGUE[2], (s.base + s.face) / 2
+    turned = load.translate((0, -y, -z)).rotate((-tilt, 0, 0))
+    return turned.translate((0, y - back, z + lift))
+
+
+def insertion():
+    """Tilt, distance forward of the slot, height above it."""
+    steep = 11.0
+    steps = [(steep, 1.7, z) for z in np.linspace(12, 0, 13)]
+    steps += [(steep, b, 0) for b in np.linspace(1.7, 0.4, 9)]
+    steps += [(a, 0.4, 0) for a in np.linspace(steep, 5, 9)]
+    steps += [(5, b, 0) for b in np.linspace(0.4, 0, 5)]
+    return steps + [(a, 0, 0) for a in np.linspace(5, 0, 21)]
 
 
 def test_board_goes_in(build):
-    """Tilt the front edge under the rail, lower, then slide back 1.2 mm.
-
-    The front row of caps is fitted afterwards; the bare switches clear.
-    """
+    """Rear edge down into the slot under the rim, then lower the front."""
     s, halves = build
     for side, parts in zip("RL", halves):
-        case = parts["tray"]
-        if "window" in parts:
-            case = case + parts["window"]
-        names = ("pcb", "USB", "ZIF", "module", "charger", "regulator", "esd", "mcu")
-        load = [parts[k] for k in names if k in parts]
-        bare = v.rect(0, 0, 13.5, 13, s.face, s.face + KEY - 0.70)
-        load += [bare.translate((x, y, 0)) for x, y in v.seats(side)]
-        load = union(load)
-        depth = 0.6 + v.ENTRY
-        steps = [(i, leaning(i)) for i in np.linspace(0.05, depth, 24)]
-        # The rear edge is still well above the USB opening here.
-        assert (v.REAR + v.KEYS_Y) * np.sin(np.radians(steps[-1][1])) > 5.0
-        steps += [(depth, a) for a in np.linspace(steps[-1][1], 0, 8)]
-        steps += [(i, 0) for i in np.linspace(depth, 0.6, 7)]
-        for step in steps:
+        case = parts["tray"] + parts["leaf"] + parts.get("window", M())
+        load = module(parts, side)
+        for step in insertion():
             assert volume(pose(load, s, *step) ^ case) < LIMIT, (side, step)
+        # The label goes on last, the shell passes its opening before.
+        if "label" in parts:
+            away = parts["label"].translate((0, 0, -0.5))
+            assert volume(away ^ union([case, load])) < LIMIT
 
 
-def test_cover_locks_the_board(build):
+def test_board_is_held(build):
     _, halves = build
     for parts in halves:
-        fixed = union(
-            [
-                p
-                for k, p in parts.items()
-                if k not in ("cover", "shut1") and not k.startswith(("insert", "screw"))
-            ]
-        )
-        for lift in np.linspace(0, 6, 13):
-            assert volume(parts["cover"].translate((0, 0, lift)) ^ fixed) < LIMIT
-        # USB insertion pushes the board forward. The tab stops it at once.
-        pushed = parts["pcb"].translate((0, -0.30, 0))
-        assert volume(pushed ^ parts["cover"]) > 0.05
-        assert volume(parts["pcb"].translate((0, 0, 0.3)) ^ parts["cover"]) > 0.5
+        case, plate = parts["tray"], parts["pcb"]
+        # Rear edge under the rim, front screws into steel nuts on the board.
+        assert volume(plate.translate((0, 0, 0.15)) ^ case) > 3
+        assert volume(plate.translate((0, 0, -0.10)) ^ case) > 3
+        # Plug forces: the slot bottom, the front step and the locators.
+        assert volume(plate.translate((0, 0.20, 0)) ^ case) > 3
+        assert volume(plate.translate((0, -0.20, 0)) ^ case) > 3
+        assert volume(plate.translate((0.20, 0, 0)) ^ case) > 0.05
+        assert volume(plate.translate((-0.20, 0, 0)) ^ case) > 0.05
+        for i in range(2):
+            nut = parts[f"nut{i}"]
+            assert volume(nut.translate((0, 0, -0.1)) ^ case) > 0.3
 
 
-def test_usb_and_antenna():
+def test_usb_mouth():
     s = v.Spec()
     right = v.half(s, "R")
-    mouth = v.usb_opening(s)
-    assert volume(mouth ^ right["USB"]) > 1
     assert right["USB"].min_gap(right["tray"], 1) >= 0.09
-    # Plug overmould up to 5.4 thick clears the table.
-    assert 2 * (v.usb_axis(s) + v.FOOT) == pytest.approx(5.46)
-    # No metal within the 12.4 x 3.8 keep-out of the module, floor to lid.
-    _, y, X, Y, _ = v.MODULE
-    zone = box(X - 3.8, (y + Y) / 2 - 6.2, 0, X, (y + Y) / 2 + 6.2, s.h)
-    metal = [k for k in right if k.startswith(("tray", "open", "shut", "screw", "USB"))]
-    for k in metal:
-        assert volume(zone ^ right[k]) < LIMIT, k
-        # The tray borders the zone on the key side; other metal is far away.
-        assert k == "tray" or zone.min_gap(right[k], 40) > 14, k
+    assert right["USB"].min_gap(right["label"], 1) == pytest.approx(0.05)
+    assert s.d - v.MOUTH == pytest.approx(0.15)
+    # On a table only a plug body up to 4.06 thick fits below its axis.
+    assert 2 * (v.usb_axis(s) + v.FOOT) == pytest.approx(4.06)
 
 
 def test_parts_fit_the_a1_mini():
-    s = v.Spec("print", "W")
+    s = v.Spec("print")
     for side in "RL":
-        parts = v.half(s, side)
-        for name in ("tray", "cover"):
-            b = np.array(parts[name].bounding_box()).reshape(2, 3)
-            size = np.sort((b[1] - b[0])[:2])
-            assert size[1] < 180 - 10 and size[0] < 180 - 10, name
-            assert len(parts[name].decompose()) == 1
-            solid = mesh(parts[name])
-            assert solid.is_volume
+        body = v.half(s, side)["tray"]
+        b = np.array(body.bounding_box()).reshape(2, 3)
+        size = np.sort((b[1] - b[0])[:2])
+        assert size[1] < 180 - 10 and size[0] < 180 - 10
+        assert len(body.decompose()) == 1
+        assert mesh(body).is_volume
     # Both trays on one plate with 5 mm between them.
-    assert 2 * 86.6 + 5 < 180
-    assert 103.5 + s.lug < 180
+    assert 2 * 71.0 + 5 < 180
+    assert s.w + s.lug < 180
 
 
 # Numbers quoted in the proposal ---------------------------------------------
@@ -514,38 +644,49 @@ def disc_pull(d, long, gap):
 def holding():
     """Moments about the axis in N mm, free space, no friction."""
     s = v.Spec()
-    opened = sum(bar_pull(b - a, 2.0, 2.0, 0.20) for a, b in v.SEAM_MAGNETS)
-    shut = [
-        (x, disc_pull(d, long, 2 * v.SKIN))
-        for x, _, d, long in (v.SHUT_FRONT, v.SHUT_REAR)
-    ]
+    gap = 2 * v.OPEN_X[0]
+    opened = sum(bar_pull(b - a, 1.5, 2.0, gap) for a, b in v.OPEN_Y)
+    apart = 2 * (s.h - s.base - v.SHUT_L)
     return {
-        "open": opened * (s.h - 1.90),
-        "shut": sum(x * f for x, f in shut),
-        "weight": v.mass(s) / 2 * 9.81e-3 * v.W / 2,
+        "open": opened * (s.h - sum(v.OPEN_Z) / 2),
+        "shut": len(v.SHUT_Y) * disc_pull(v.SHUT_D, v.SHUT_L, apart) * v.SHUT_X,
+        "weight": v.mass(s) / 2 * 9.81e-3 * s.w / 2,
     }
 
 
 def test_magnets_hold_both_ends():
     # The two formulas agree on magnets of equal face area.
-    assert disc_pull(4, 3, 1.6) == pytest.approx(1.76, abs=0.03)
     side = 4 * (pi / 4) ** 0.5
     assert bar_pull(side, side, 3, 1.6) == pytest.approx(disc_pull(4, 3, 1.6), rel=0.03)
     hold = holding()
-    assert hold["open"] > 15
-    assert hold["shut"] > 4 * hold["weight"]
+    assert hold["open"] > 50
+    assert hold["shut"] > 2 * hold["weight"]
 
 
-def test_strength_and_battery():
+def ribbon_pull():
+    """Tension that bends the ribbon fully onto the shoe, from its energy."""
+    stiffness = 4000 * v.FPC_W * v.FPC_T**3 / 12  # N mm2, polyimide 4 GPa
+    return stiffness / (2 * v.R_WRAP**2)
+
+
+def stop_arm(s):
+    """Distance from the axis to the resultant on the 180 degree stop."""
+    touch = v.half(s, "R")["tray"].translate((-1e-3, 0, 0)) ^ v.half(s, "L")["tray"]
+    z = np.arange(0.05, s.h, 0.05)
+    area = np.array([touch.slice(h).area() for h in z])
+    arm = s.h - z  # pressure grows with the distance from the axis
+    return (area * arm**2).sum() / (area * arm).sum()
+
+
+def test_strength():
     s = v.Spec()
     # 5 N pressed on the outer edge while the other half is held flat.
-    moment = 5 * v.W
-    touch = v.half(s, "R")["tray"].translate((-1e-3, 0, 0)) ^ v.half(s, "L")["tray"]
-    arm = s.h - middle(touch)[2]
-    pull = moment / arm  # N, shared by pins in tension against the stop
-    shear = pull / 2 / (pi * (v.PIN / 2) ** 2)
-    bearing = pull / 2 / (v.PIN * 1.3)
-    assert pull < 200 and shear < 40 and bearing < 80  # MPa, 6061-T6 yields at 275
-    # v1's own profile for a central: 530 uA for 3 h, 5.6 uA otherwise.
-    daily = 0.530 * 3 + 0.0056 * 21 + 100 * 0.05 / 30
-    assert 100 * 0.85 / daily == pytest.approx(45, abs=1)
+    pull = 5 * s.w / stop_arm(s) / 2  # N at each end
+    assert pull == pytest.approx(40, abs=1)
+    (a, b), (c, d) = s.lugs
+    grip = min(b - a, d - v.SKIN - c)
+    bearing = pull / (v.PIN * grip)
+    offset = (c + d - v.SKIN) / 2 - (a + b) / 2
+    bending = pull * offset / (2 * s.lug * (b - a) ** 2 / 6)
+    assert bearing < 60 and bending < 275 / 2  # MPa, 6061-T6 yields at 275
+    assert ribbon_pull() == pytest.approx(0.38, abs=0.01)
