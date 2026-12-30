@@ -1,0 +1,125 @@
+{
+  "board": {
+    "design_settings": {
+      "rules": {
+        "min_copper_edge_clearance": 0.2,
+        "min_clearance": 0.13,
+        "min_hole_clearance": 0.2,
+        "min_track_width": 0.13,
+        "min_via_diameter": 0.45,
+        "min_via_annular_width": 0.075,
+        "min_through_hole_diameter": 0.3,
+        "min_hole_to_hole": 0.2,
+        "min_silk_clearance": 0.1
+      },
+      "drc_exclusions": [
+        [
+          "npth_inside_courtyard|-25700000|30300000|e5713bbe-3ee7-5db3-8cc4-de36d4c061eb|b46d8c9f-b70b-5047-bdf8-31d237569552",
+          "Recessed fastener or locating post under the switch. See pcb/LAYOUT.md."
+        ],
+        [
+          "npth_inside_courtyard|-42700000|23000000|525ae2ed-0771-5224-94ea-f611befc7203|56be8f6f-6ef6-50ab-b4a2-14cb45d1a23e",
+          "Recessed fastener or locating post under the switch. See pcb/LAYOUT.md."
+        ],
+        [
+          "npth_inside_courtyard|-76700000|30300000|e09c62d2-b790-51fe-94a9-8a8462c723a9|da8916f7-f0a7-55e1-a38d-17e569be9a2d",
+          "Recessed fastener or locating post under the switch. See pcb/LAYOUT.md."
+        ],
+        [
+          "npth_inside_courtyard|-93700000|23000000|4b3af40b-ca14-5755-a464-eb3275f2717b|eb2dc159-135e-59ce-bc7f-345259fb8193",
+          "Recessed fastener or locating post under the switch. See pcb/LAYOUT.md."
+        ],
+        [
+          "npth_inside_courtyard|25500000|30300000|c17b44d8-20cd-5bd1-9f68-7405c688809e|a3ba6e1d-a67e-5b2e-aa31-708ef88af68f",
+          "Recessed fastener or locating post under the switch. See pcb/LAYOUT.md."
+        ],
+        [
+          "npth_inside_courtyard|42500000|23000000|2d0d67e7-1fe7-5c70-aae5-66f3296ed114|952c3692-8fb7-5b31-93ff-8f783cf73a13",
+          "Recessed fastener or locating post under the switch. See pcb/LAYOUT.md."
+        ],
+        [
+          "npth_inside_courtyard|76500000|30300000|8fb7f3f0-6a00-5e18-9530-5ee7ac5a0693|40907534-319a-5119-810b-25b25b6fbf35",
+          "Recessed fastener or locating post under the switch. See pcb/LAYOUT.md."
+        ],
+        [
+          "npth_inside_courtyard|93500000|23000000|8d0c5649-17ce-5a0b-aeb4-3ec1c783f231|cc46fd63-ad69-5774-aa6b-37bfc591cd0a",
+          "Recessed fastener or locating post under the switch. See pcb/LAYOUT.md."
+        ],
+        [
+          "pth_inside_courtyard|70880000|-29050000|6fd66e58-2a2a-516e-8b4e-4911324bb39b|5cdce388-8b02-5f1f-8233-9bfec9b6edea",
+          "J1 shell tab ends below SW5. See pcb/LAYOUT.md."
+        ],
+        [
+          "pth_inside_courtyard|70880000|-33050000|1693ab15-7464-5580-8705-6cdf4c1a29b5|5cdce388-8b02-5f1f-8233-9bfec9b6edea",
+          "J1 shell tab ends below SW5. See pcb/LAYOUT.md."
+        ],
+        [
+          "pth_inside_courtyard|82120000|-29050000|ecb1e490-be4b-5745-8fab-a65d1be7152f|5cdce388-8b02-5f1f-8233-9bfec9b6edea",
+          "J1 shell tab ends below SW5. See pcb/LAYOUT.md."
+        ],
+        [
+          "pth_inside_courtyard|82120000|-33050000|d6c03738-b44e-512a-bdf7-63b95a4c2ae1|5cdce388-8b02-5f1f-8233-9bfec9b6edea",
+          "J1 shell tab ends below SW5. See pcb/LAYOUT.md."
+        ]
+      ],
+      "rule_severities": {
+        "track_not_centered_on_via": "warning"
+      }
+    }
+  },
+  "erc": {
+    "erc_exclusions": [],
+    "meta": {
+      "version": 0
+    }
+  },
+  "libraries": {
+    "pinned_footprint_libs": [],
+    "pinned_symbol_libs": []
+  },
+  "meta": {
+    "filename": "nano.kicad_pro",
+    "version": 3
+  },
+  "net_settings": {
+    "classes": [
+      {
+        "name": "Default",
+        "clearance": 0.13,
+        "track_width": 0.15,
+        "via_diameter": 0.5,
+        "via_drill": 0.3
+      }
+    ],
+    "meta": {
+      "version": 4
+    }
+  },
+  "schematic": {
+    "legacy_lib_dir": "",
+    "legacy_lib_list": []
+  },
+  "sheets": [
+    [
+      "b7289506-9c24-5bca-af34-0a278ca9a59b",
+      "Root"
+    ],
+    [
+      "5fb179a5-4da6-579e-98cc-284dbe0bc5eb",
+      "power"
+    ],
+    [
+      "fbacfe82-2647-5069-a7bc-3193af96fcbc",
+      "mcu"
+    ],
+    [
+      "4f2acd44-5d96-5f06-86dc-4ecd345732fb",
+      "right"
+    ],
+    [
+      "ef6ee52a-ab66-5836-b4a1-294f87774c8f",
+      "left"
+    ]
+  ],
+  "text_variables": {}
+}

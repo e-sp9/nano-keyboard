@@ -114,17 +114,17 @@ def pg1316s(usb=False):
             smd(n, "3", "rect", x, y, 2.0, 2.0, i=i)
             for i, (x, y) in enumerate([(-6.35, -6), (6.35, -6), (-6.35, 6), (6.35, 6)])
         ],
-        npth(n, 1, -5.8, 2.75, 1.05),
+        npth(n, 1, -5.8, 2.75, 1.04),
     ]
     if not usb:
-        body.append(npth(n, 0, 5.8, -2.75, 1.25))
+        body.append(npth(n, 0, 5.8, -2.75, 1.24))
     body += box(n, "fab", "F.Fab", -6.75, -6.5, 6.75, 6.5)
     body += box(n, "crt", "F.CrtYd", -7.5, -7.15, 7.5, 7.15, 0.05)
     note = (
         "The 1.20 peg at (5.80, -2.75) is cut off this one switch, because the "
         "USB-C tab slot is there. The 1.00 peg still locates it."
         if usb
-        else "Locating holes 1.25 at (5.80, -2.75) and 1.05 at (-5.80, 2.75)."
+        else "Locating holes 1.24 at (5.80, -2.75) and 1.04 at (-5.80, 2.75)."
     )
     return n, footprint(
         n,

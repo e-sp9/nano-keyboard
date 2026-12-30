@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120mm" height="84mm" viewBox="0 0 120 84">
+<rect width="120" height="84" fill="white"/>
+<g transform="translate(23 74) scale(1 -1)">
+<polygon points="0.00000,58.35825 14.73737,58.35825 14.73737,52.85825 14.43737,52.85825 14.43737,7.60825 14.73737,7.60825 14.73737,0.00000 9.23737,0.00000 9.23737,7.60825 9.53737,7.60825 9.53737,52.85825 0.00000,52.85825 0.00000,52.85825 -9.53737,52.85825 -9.53737,7.60825 -9.23737,7.60825 -9.23737,0.00000 -14.73737,0.00000 -14.73737,7.60825 -14.43737,7.60825 -14.43737,52.85825 -14.73737,52.85825 -14.73737,58.35825 0.00000,58.35825" stroke="#183344" fill="#f9edb6" stroke-width="0.06" />
+<polygon points="-10.53737,7.60825 -10.43737,7.60825 -10.43737,52.85825 -10.53737,52.85825" stroke="#183344" fill="white" stroke-width="0.02" />
+<polygon points="-11.53737,7.60825 -11.43737,7.60825 -11.43737,52.85825 -11.53737,52.85825" stroke="#183344" fill="white" stroke-width="0.02" />
+<polygon points="-12.53737,7.60825 -12.43737,7.60825 -12.43737,52.85825 -12.53737,52.85825" stroke="#183344" fill="white" stroke-width="0.02" />
+<polygon points="-13.53737,7.60825 -13.43737,7.60825 -13.43737,52.85825 -13.53737,52.85825" stroke="#183344" fill="white" stroke-width="0.02" />
+<polygon points="10.43737,7.60825 10.53737,7.60825 10.53737,52.85825 10.43737,52.85825" stroke="#183344" fill="white" stroke-width="0.02" />
+<polygon points="11.43737,7.60825 11.53737,7.60825 11.53737,52.85825 11.43737,52.85825" stroke="#183344" fill="white" stroke-width="0.02" />
+<polygon points="12.43737,7.60825 12.53737,7.60825 12.53737,52.85825 12.43737,52.85825" stroke="#183344" fill="white" stroke-width="0.02" />
+<polygon points="13.43737,7.60825 13.53737,7.60825 13.53737,52.85825 13.43737,52.85825" stroke="#183344" fill="white" stroke-width="0.02" />
+<polyline points="9.73737,0.20000 9.73737,5.80825 9.89237,7.10825 9.89237,53.33325 9.71237,53.51325 -9.71237,53.51325 -9.89237,53.33325 -9.89237,7.10825 -9.73737,5.80825 -9.73737,0.20000" stroke="#b45409" fill="none" stroke-width="0.09" />
+<polyline points="-9.73737,0.20000 -9.73737,1.90000" stroke="#b45409" fill="none" stroke-width="0.3" />
+<polyline points="9.73737,0.20000 9.73737,1.90000" stroke="#b45409" fill="none" stroke-width="0.3" />
+<polyline points="10.23737,0.20000 10.23737,5.80825 10.08237,7.10825 10.08237,53.44325 9.82237,53.70325 -9.82237,53.70325 -10.08237,53.44325 -10.08237,7.10825 -10.23737,5.80825 -10.23737,0.20000" stroke="#b45409" fill="none" stroke-width="0.09" />
+<polyline points="-10.23737,0.20000 -10.23737,1.90000" stroke="#b45409" fill="none" stroke-width="0.3" />
+<polyline points="10.23737,0.20000 10.23737,1.90000" stroke="#b45409" fill="none" stroke-width="0.3" />
+<polyline points="10.73737,0.20000 10.73737,5.80825 10.89237,7.10825 10.89237,54.17325 10.55237,54.51325 -10.55237,54.51325 -10.89237,54.17325 -10.89237,7.10825 -10.73737,5.80825 -10.73737,0.20000" stroke="#b45409" fill="none" stroke-width="0.09" />
+<polyline points="-10.73737,0.20000 -10.73737,1.90000" stroke="#b45409" fill="none" stroke-width="0.3" />
+<polyline points="10.73737,0.20000 10.73737,1.90000" stroke="#b45409" fill="none" stroke-width="0.3" />
+<polyline points="11.23737,0.20000 11.23737,5.80825 11.08237,7.10825 11.08237,54.28325 10.66237,54.70325 -10.66237,54.70325 -11.08237,54.28325 -11.08237,7.10825 -11.23737,5.80825 -11.23737,0.20000" stroke="#b45409" fill="none" stroke-width="0.09" />
+<polyline points="-11.23737,0.20000 -11.23737,1.90000" stroke="#b45409" fill="none" stroke-width="0.3" />
+<polyline points="11.23737,0.20000 11.23737,1.90000" stroke="#b45409" fill="none" stroke-width="0.3" />
+<polyline points="11.73737,0.20000 11.73737,5.80825 11.89237,7.10825 11.89237,55.01325 11.39237,55.51325 -11.39237,55.51325 -11.89237,55.01325 -11.89237,7.10825 -11.73737,5.80825 -11.73737,0.20000" stroke="#b45409" fill="none" stroke-width="0.09" />
+<polyline points="-11.73737,0.20000 -11.73737,1.90000" stroke="#b45409" fill="none" stroke-width="0.3" />
+<polyline points="11.73737,0.20000 11.73737,1.90000" stroke="#b45409" fill="none" stroke-width="0.3" />
+<polyline points="12.23737,0.20000 12.23737,5.80825 12.08237,7.10825 12.08237,55.12325 11.50237,55.70325 -11.50237,55.70325 -12.08237,55.12325 -12.08237,7.10825 -12.23737,5.80825 -12.23737,0.20000" stroke="#b45409" fill="none" stroke-width="0.09" />
+<polyline points="-12.23737,0.20000 -12.23737,1.90000" stroke="#b45409" fill="none" stroke-width="0.3" />
+<polyline points="12.23737,0.20000 12.23737,1.90000" stroke="#b45409" fill="none" stroke-width="0.3" />
+<polyline points="12.73737,0.20000 12.73737,5.80825 12.89237,7.10825 12.89237,55.85325 12.23237,56.51325 -12.23237,56.51325 -12.89237,55.85325 -12.89237,7.10825 -12.73737,5.80825 -12.73737,0.20000" stroke="#b45409" fill="none" stroke-width="0.09" />
+<polyline points="-12.73737,0.20000 -12.73737,1.90000" stroke="#b45409" fill="none" stroke-width="0.3" />
+<polyline points="12.73737,0.20000 12.73737,1.90000" stroke="#b45409" fill="none" stroke-width="0.3" />
+<polyline points="13.23737,0.20000 13.23737,5.80825 13.08237,7.10825 13.08237,55.96325 12.34237,56.70325 -12.34237,56.70325 -13.08237,55.96325 -13.08237,7.10825 -13.23737,5.80825 -13.23737,0.20000" stroke="#b45409" fill="none" stroke-width="0.09" />
+<polyline points="-13.23737,0.20000 -13.23737,1.90000" stroke="#b45409" fill="none" stroke-width="0.3" />
+<polyline points="13.23737,0.20000 13.23737,1.90000" stroke="#b45409" fill="none" stroke-width="0.3" />
+<polyline points="13.73737,0.20000 13.73737,5.80825 13.89237,7.10825 13.89237,56.69325 13.07237,57.51325 -13.07237,57.51325 -13.89237,56.69325 -13.89237,7.10825 -13.73737,5.80825 -13.73737,0.20000" stroke="#b45409" fill="none" stroke-width="0.09" />
+<polyline points="-13.73737,0.20000 -13.73737,1.90000" stroke="#b45409" fill="none" stroke-width="0.3" />
+<polyline points="13.73737,0.20000 13.73737,1.90000" stroke="#b45409" fill="none" stroke-width="0.3" />
+<polyline points="14.23737,0.20000 14.23737,5.80825 14.08237,7.10825 14.08237,56.80325 13.18237,57.70325 -13.18237,57.70325 -14.08237,56.80325 -14.08237,7.10825 -14.23737,5.80825 -14.23737,0.20000" stroke="#b45409" fill="none" stroke-width="0.09" />
+<polyline points="-14.23737,0.20000 -14.23737,1.90000" stroke="#b45409" fill="none" stroke-width="0.3" />
+<polyline points="14.23737,0.20000 14.23737,1.90000" stroke="#b45409" fill="none" stroke-width="0.3" />
+</g><g font-family="Helvetica, sans-serif" fill="#173647">
+<text x="6" y="7" font-size="4">nano   /   Flex 10    ·    fabrication enquiry</text>
+<text x="8" y="78" font-size="2.6">J3</text>
+<text x="33" y="78" font-size="2.6">J2</text>
+<text x="46" y="78" font-size="2.3">10 mm</text>
+<path d="M46 74h10" stroke="#173647" stroke-width=".4"/>
+<text x="46" y="14.0" font-size="2.43" font-weight="700">01   FLAT PATTERN   /   1:1   /   mm</text>
+<text x="46" y="17.5" font-size="2.43" font-weight="400">Copper side up. See flex.json for XY.</text>
+<text x="46" y="21.0" font-size="2.43" font-weight="400">Leg centres 23.975 apart. Bridge 5.50 wide.</text>
+<text x="46" y="24.5" font-size="2.43" font-weight="400">Five 0.90 strips per leg on 1.00 pitch.</text>
+<text x="46" y="28.0" font-size="2.43" font-weight="400">Four 0.10 laser slots per leg, 45.25 long.</text>
+<text x="46" y="31.5" font-size="2.43" font-weight="700">02   STACK</text>
+<text x="46" y="35.0" font-size="2.43" font-weight="400">Single-sided PI, 18 µm Cu, yellow coverlay.</text>
+<text x="46" y="38.5" font-size="2.43" font-weight="400">Finished 0.070. No splices, folds or vias.</text>
+<text x="46" y="42.0" font-size="2.43" font-weight="400">0.090 traces, pair centres 0.190 apart.</text>
+<text x="46" y="45.5" font-size="2.43" font-weight="700">03   BOTH ENDS   /   FH34SRJ-10S</text>
+<text x="46" y="49.0" font-size="2.43" font-weight="400">Width 5.50 ±0.05. Gold fingers 0.30 ±0.03.</text>
+<text x="46" y="52.5" font-size="2.43" font-weight="400">Pitch 0.50, first centre 0.50 from side.</text>
+<text x="46" y="56.0" font-size="2.43" font-weight="400">Setback 0.20. Expose first 1.50 ±0.30.</text>
+<text x="46" y="59.5" font-size="2.43" font-weight="400">Reverse PI 2.50 ±0.30 long, 0.225 thick.</text>
+<text x="46" y="63.0" font-size="2.43" font-weight="400">Finished 0.295 (accept 0.27 to 0.33).</text>
+<text x="46" y="66.5" font-size="2.43" font-weight="400">R0.20 ±0.10 at insertion corners.</text>
+<text x="46" y="70.0" font-size="2.43" font-weight="400">Confirm slot kerf and dynamic life before fab.</text>
+</g></svg>

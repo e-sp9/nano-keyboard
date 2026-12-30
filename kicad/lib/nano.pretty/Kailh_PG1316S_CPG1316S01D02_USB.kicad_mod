@@ -13,7 +13,7 @@
 (pad "3" smd rect (at 6.35 -6) (size 2 2) (layers "F.Cu" "F.Mask" "F.Paste") (uuid "f21121c4-43cd-5242-ad44-0de31b3b1f91"))
 (pad "3" smd rect (at -6.35 6) (size 2 2) (layers "F.Cu" "F.Mask" "F.Paste") (uuid "4830ab11-c87a-52a6-9bf4-814c7719d800"))
 (pad "3" smd rect (at 6.35 6) (size 2 2) (layers "F.Cu" "F.Mask" "F.Paste") (uuid "846e2505-4632-59aa-b05f-5978edc6c750"))
-(pad "" np_thru_hole circle (at -5.8 2.75) (size 1.05 1.05) (drill 1.05) (layers "*.Cu" "*.Mask") (uuid "832e4fa8-caf5-5ff4-a297-4c905e764f3c"))
+(pad "" np_thru_hole circle (at -5.8 2.75) (size 1.04 1.04) (drill 1.04) (layers "*.Cu" "*.Mask") (uuid "832e4fa8-caf5-5ff4-a297-4c905e764f3c"))
 (fp_line (start -6.75 -6.5) (end 6.75 -6.5) (stroke (width 0.1) (type solid)) (layer "F.Fab") (uuid "5ed00c25-16ee-515d-9b94-d6bb6046c16b"))
 (fp_line (start 6.75 -6.5) (end 6.75 6.5) (stroke (width 0.1) (type solid)) (layer "F.Fab") (uuid "ffc22c9a-9021-5644-b728-640e5d8a3dc4"))
 (fp_line (start 6.75 6.5) (end -6.75 6.5) (stroke (width 0.1) (type solid)) (layer "F.Fab") (uuid "7f8df355-0bf7-53b3-b2c4-7c0161b9aa87"))

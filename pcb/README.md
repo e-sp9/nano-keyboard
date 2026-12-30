@@ -2,13 +2,17 @@
 
 右奥に USB-C が 1 口ある有線モデルの、左右の基板の回路です。右の基板の RP2040 が 48 キーをすべて読みます。左の基板はスイッチとダイオードだけで、10 芯の FPC で右につながります。
 
-今あるのは、回路図、部品表、フットプリント、ファームウェアです。**配置と配線、製造データはまだありません。** 次の段階で作ります。実物の基板はなく、実機での測定も済んでいません。
+左右の基板を 1 枚のパネルで作り、裏面の 94 点を工場で実装する設計です。スイッチ 48 個は分割後に手で付けます。実機での測定と工場への照会はまだです。試作を頼む前に[発注前の確認表](LAYOUT.md)を読んでください。
 
 ## 成果物
 
 | 内容 | 場所 |
 | --- | --- |
 | 回路図（KiCad 10.0.8） | [kicad/nano/nano.kicad_sch](../kicad/nano/nano.kicad_sch)、[PDF](nano-schematic.pdf) |
+| 配置と配線 | [左右の単板](../kicad/nano/nano.kicad_pcb)、[製造パネル](../kicad/nano/panel.kicad_pcb)、[検査と発注の条件](LAYOUT.md) |
+| 工場に渡すデータ | [ガーバーと穴](jlcpcb/nano-panel.zip)、[BOM](jlcpcb/BOM.csv)、[CPL](jlcpcb/CPL.csv) |
+| 特注 FPC の照会資料 | [等倍図](jlcpcb/flex.svg)、[外形・配線・積層の指定](jlcpcb/flex.json) |
+| 確認用の画像 | [回路図](images/schematic.png)、[表裏とパネル](images/board.png)、[外観と断面](images/assembly.png) |
 | シンボルとフットプリント | [kicad/lib](../kicad/lib) |
 | 端子割り当て（回路図とファームウェアの元） | [pinmap.toml](pinmap.toml) |
 | 部品の定義、部品表、在庫と価格 | [parts.toml](parts.toml)、[bom.csv](bom.csv)、[jlc_stock.csv](jlc_stock.csv) |
@@ -38,7 +42,9 @@
 | 検査 | 結果 |
 | --- | --- |
 | KiCad の ERC | エラー 0、警告 0、除外 0 |
-| 原価 | 試作 2 台で 13,286 円、20 台なら 1 台 1,681 円。上限は 22,000 円と 3,500 円 |
+| 単板とパネルの DRC | それぞれ有効違反 0、未配線 0、回路図との不一致 0。機構上の除外は各 12 件 |
+| ケースとの干渉 | アルミ版と印刷版の計 24 条件で 0.000 mm³ |
+| 原価 | 試作 2 台で 13,200 円、20 台なら 1 台 1,664 円。上限は 22,000 円と 3,500 円 |
 | 有料の部品枠 | 7 枠。上限は 8 枠 |
 | 左右の番号の対応 | ケースのモデル、フットプリント、回路図から求めた対応が端子割り当てと一致 |
 | 最悪値の計算 | 電源、挿した瞬間の電圧、行列の電圧と時間がすべて基準の内側 |
@@ -58,22 +64,10 @@ python firmware/gen_devicetree.py
 python pcb/bom.py
 mkdir -p .scratch
 kicad-cli sch erc --severity-all --exit-code-violations -o .scratch/erc.rpt kicad/nano/nano.kicad_sch
-python pcb/tools/jlcpcb_cost_guard.py --config pcb/jlcpcb-budget.json
+python kicad/layout/build.py --layout
+python pcb/tools/jlcpcb_cost_guard.py --config pcb/jlcpcb-budget.json --baseline pcb/v1-baseline.json
 python -m pytest -q
 ruff check . && ruff format --check .
 ```
 
-在庫と価格を取り直すときは `python pcb/bom.py --fetch`、PDF を作り直すときは次を実行します。
-
-```sh
-kicad-cli sch export pdf --output pcb/nano-schematic.pdf kicad/nano/nano.kicad_sch
-```
-
-## 次の段階で決めること
-
-| 項目 | 内容 |
-| --- | --- |
-| 配置と配線 | 2 層で DRC 0。FPC とスレッドが動く範囲に部品を置かない |
-| パネル | 左右を 1 枚にまとめ、ミシン目で割る。実際の寸法で原価を計算し直す |
-| FPC の図面 | 5 本の 1 本を 0.90 mm、切れ目を 0.10 mm にする案を、製造元に確かめる（[設計書](DESIGN.md#2-芯を幅-080-mm-に通せるか)） |
-| 外形の公差 | 高精度の ±0.1 mm を頼む。追加の費用は調べていない |
+在庫と価格は `python pcb/bom.py --fetch` で取り直せます。基板を作り直すには KiCad 付属の Python と標準フットプリントが必要です。macOS 以外では `KICAD_PYTHON` と `KICAD10_FOOTPRINT_DIR` で場所を指定します。`--layout` を省くと、保存済みの基板で DRC を実行し、製造データと PDF を再出力します。

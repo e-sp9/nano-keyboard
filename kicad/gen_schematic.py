@@ -491,11 +491,12 @@ class Sheet:
         self.used.add(sym)
         u = uid(self.key, "sym", ref)
         left = sym_justify(s)
+        assembly = "no" if fields.get("Assembly") in ("HAND", "PAD", "MECH") else "yes"
         out = [
             (
                 f"(symbol (lib_id {q('nano:' + sym)}) (at {mm(x)} {mm(y)} 0) (unit 1) "
-                f"(body_style 1) (exclude_from_sim no) (in_bom yes) (on_board yes) "
-                f"(in_pos_files yes) (dnp {'yes' if dnp else 'no'}) (uuid {q(u)})"
+                f"(body_style 1) (exclude_from_sim no) (in_bom {assembly}) (on_board yes) "
+                f"(in_pos_files {assembly}) (dnp {'yes' if dnp else 'no'}) (uuid {q(u)})"
             ),
             prop("Reference", ref, x + s.ref_at[0], y - s.ref_at[1], s.power, left),
             prop("Value", value, x + s.val_at[0], y - s.val_at[1], hide_value, left),

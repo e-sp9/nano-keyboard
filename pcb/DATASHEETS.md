@@ -36,25 +36,25 @@ Hirose のサイトは自動取得を断るので、LCSC が配布する同じ�
 
 | 部品 | 型番 | JLCPCB の番号 | 区分 | 1 台の数 | 1 個単価 | 在庫 |
 | --- | --- | --- | --- | ---: | ---: | ---: |
-| U1 | RP2040（Raspberry Pi） | [C2040](https://www.lcsc.com/product-detail/C2040.html) | Extended | 1 | $1.0864 | 61,364 |
-| U2 | W25Q16JVUXIQ（Winbond） | [C2843335](https://www.lcsc.com/product-detail/C2843335.html) | Extended | 1 | $1.4725 | 19,361 |
-| U3 | TLV76733DRVR（Texas Instruments） | [C2848334](https://www.lcsc.com/product-detail/C2848334.html) | Extended | 1 | $0.6839 | 46,086 |
-| Y1 | TX322512M4DBDE2T（YJX） | [C5310728](https://www.lcsc.com/product-detail/C5310728.html) | Extended | 1 | $0.075 | 3,755 |
-| F1 | SMD0805B050TF（Brightking） | [C269104](https://www.lcsc.com/product-detail/C269104.html) | Extended | 1 | $0.0241 | 1,679,359 |
+| U1 | RP2040（Raspberry Pi） | [C2040](https://www.lcsc.com/product-detail/C2040.html) | Extended | 1 | $1.0864 | 61,352 |
+| U2 | W25Q16JVUXIQ（Winbond） | [C2843335](https://www.lcsc.com/product-detail/C2843335.html) | Extended | 1 | $1.4725 | 19,357 |
+| U3 | TLV76733DRVR（Texas Instruments） | [C2848334](https://www.lcsc.com/product-detail/C2848334.html) | Extended | 1 | $0.6839 | 46,056 |
+| Y1 | TX322512M4DBDE2T（YJX） | [C5310728](https://www.lcsc.com/product-detail/C5310728.html) | Extended | 1 | $0.075 | 3,737 |
+| F1 | SMD0805B050TF（Brightking） | [C269104](https://www.lcsc.com/product-detail/C269104.html) | Extended | 1 | $0.0241 | 1,681,351 |
 | J1 | TYPE-C 16P CB0.8 073（SHOU HAN） | [C2906289](https://www.lcsc.com/product-detail/C2906289.html) | Extended | 1 | $0.1015 | 30,577 |
 | J2、J3 | FH34SRJ-10S-0.5SH(50)（Hirose） | [C324723](https://www.lcsc.com/product-detail/C324723.html) | Extended | 2 | $0.2023 | 43,694 |
-| U4 | SRV05-4-P-T7（ProTek Devices） | [C85364](https://www.lcsc.com/product-detail/C85364.html) | Preferred | 1 | $0.2037 | 187,378 |
-| D1〜D24、D101〜D124 | 1N4148WS（JCET） | [C2128](https://www.lcsc.com/product-detail/C2128.html) | Basic | 48 | $0.0099 | 3,384,747 |
-| R5、R6 | 0603WAF510KT5E（UNI-ROYAL） | [C25197](https://www.lcsc.com/product-detail/C25197.html) | Basic | 2 | $0.003 | 608,555 |
-| R3、R4 | 0402WGF220JTCE（UNI-ROYAL） | [C25092](https://www.lcsc.com/product-detail/C25092.html) | Basic | 2 | $0.001 | 6,676,353 |
-| R7、R9、R11〜R20 | 0402WGF1001TCE（UNI-ROYAL） | [C11702](https://www.lcsc.com/product-detail/C11702.html) | Basic | 12 | $0.0009 | 16,006,797 |
-| R1、R2 | 0402WGF5101TCE（UNI-ROYAL） | [C25905](https://www.lcsc.com/product-detail/C25905.html) | Basic | 2 | $0.0008 | 6,686,607 |
-| R8、R10 | 0402WGF1002TCE（UNI-ROYAL） | [C25744](https://www.lcsc.com/product-detail/C25744.html) | Basic | 2 | $0.0009 | 34,282,465 |
-| C16、C17 | 0402CG150J500NT（FH） | [C1548](https://www.lcsc.com/product-detail/C1548.html) | Basic | 2 | $0.0016 | 1,472,012 |
-| C4〜C13 | CL05B104KO5NNNC（Samsung） | [C1525](https://www.lcsc.com/product-detail/C1525.html) | Basic | 10 | $0.0021 | 38,815,101 |
-| C14、C15 | CL05A105KA5NQNC（Samsung） | [C52923](https://www.lcsc.com/product-detail/C52923.html) | Basic | 2 | $0.0039 | 14,847,062 |
-| C1、C2 | CL21B105KBFNNNE（Samsung） | [C28323](https://www.lcsc.com/product-detail/C28323.html) | Basic | 2 | $0.0163 | 3,848,515 |
-| C3 | CL10A106KP8NNNC（Samsung） | [C19702](https://www.lcsc.com/product-detail/C19702.html) | Basic | 1 | $0.0131 | 7,374,238 |
+| U4 | SRV05-4-P-T7（ProTek Devices） | [C85364](https://www.lcsc.com/product-detail/C85364.html) | Preferred | 1 | $0.2037 | 187,368 |
+| D1〜D24、D101〜D124 | 1N4148WS（JCET） | [C2128](https://www.lcsc.com/product-detail/C2128.html) | Basic | 48 | $0.0099 | 3,387,828 |
+| R5、R6 | 0603WAF510KT5E（UNI-ROYAL） | [C25197](https://www.lcsc.com/product-detail/C25197.html) | Basic | 2 | $0.003 | 610,297 |
+| R3、R4 | 0402WGF220JTCE（UNI-ROYAL） | [C25092](https://www.lcsc.com/product-detail/C25092.html) | Basic | 2 | $0.001 | 6,676,644 |
+| R7、R9、R11〜R20 | 0402WGF1001TCE（UNI-ROYAL） | [C11702](https://www.lcsc.com/product-detail/C11702.html) | Basic | 12 | $0.0009 | 16,007,646 |
+| R1、R2 | 0402WGF5101TCE（UNI-ROYAL） | [C25905](https://www.lcsc.com/product-detail/C25905.html) | Basic | 2 | $0.0008 | 6,684,542 |
+| R8、R10 | 0402WGF1002TCE（UNI-ROYAL） | [C25744](https://www.lcsc.com/product-detail/C25744.html) | Basic | 2 | $0.0009 | 34,272,597 |
+| C16、C17 | 0402CG150J500NT（FH） | [C1548](https://www.lcsc.com/product-detail/C1548.html) | Basic | 2 | $0.0016 | 1,471,883 |
+| C4〜C13 | CL05B104KO5NNNC（Samsung） | [C1525](https://www.lcsc.com/product-detail/C1525.html) | Basic | 10 | $0.0021 | 38,893,259 |
+| C14、C15 | CL05A105KA5NQNC（Samsung） | [C52923](https://www.lcsc.com/product-detail/C52923.html) | Basic | 2 | $0.0039 | 14,832,026 |
+| C1、C2 | CL21B105KBFNNNE（Samsung） | [C28323](https://www.lcsc.com/product-detail/C28323.html) | Basic | 2 | $0.0163 | 3,852,543 |
+| C3 | CL10A106KP8NNNC（Samsung） | [C19702](https://www.lcsc.com/product-detail/C19702.html) | Basic | 1 | $0.0131 | 7,377,059 |
 
 有料の Extended は 7 枠です。1 枠 $3 で、同じパネルなら台数によらず 1 回だけかかります。区分は、JLCPCB の部品検索が返す Basic、Preferred、Extended の印で決めました。印は変わることがあるので、発注の前に `python pcb/bom.py --fetch` で取り直してください。
 
@@ -94,7 +94,7 @@ RP2040 だけが相場より高く、差は 1 個 $0.39 です。JLCPCB の外�
 | --- | --- | --- |
 | USB-C | SHOU HAN p.6 の推奨ランド | 奥の長穴のまわりの銅箔を、基板の端の側だけ 0.25 mm から 0.10 mm に縮めた。長穴の表側は、穴の縁から 0.05 mm より外をレジストで覆った |
 | FH34SRJ | Hirose p.4 の推奨ランド | なし |
-| PG1316S | Kailh p.1 の推奨ランド | 位置決め穴を、ケースのモデルと同じ直径 1.25 mm と 1.05 mm にした。SW5 は太いほうの穴がない |
+| PG1316S | Kailh p.1 の推奨ランド | 位置決め穴をケースのモデルと同じ直径 1.24 mm と 1.04 mm にした。SW5 は太いほうの穴がない |
 
 ほかの部品は KiCad 10.0.8 の標準のフットプリントを使います。
 
@@ -103,7 +103,7 @@ RP2040 だけが相場より高く、差は 1 個 $0.39 です。JLCPCB の外�
 | 部品 | 1 台の数 | 入手 |
 | --- | ---: | --- |
 | Kailh PG1316S（CPG1316S01D02） | 48 | JLCPCB の在庫は 0 個。キーボード部品の販売店で買い、手で付ける |
-| FPC | 1 | 図面はまだない。条件は[設計書](DESIGN.md#左右をつなぐ-fpc) |
+| FPC | 1 | [照会図](jlcpcb/flex.svg)と[製造条件](DESIGN.md#左右をつなぐ-fpc) |
 | ポリイミドテープ、厚さ 0.04 mm | 少量 | USB-C のシェルの上に貼る |
 
 ## 照合できていないもの
