@@ -9,7 +9,6 @@ for name in (
     "firmware/keymap",
     "firmware/keysim",
     "firmware/tools",
-    "firmware/bootloader",
 ):
     path = str(ROOT / name)
     if path not in sys.path:

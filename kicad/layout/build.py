@@ -1,18 +1,21 @@
 # SPDX-License-Identifier: MIT
-"""Run at the repository root with the CAD venv. Only --layout rewrites the PCB."""
+"""Build both layouts, check parity and export the manufacturing files."""
 
 import csv
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
 import zipfile
-from collections import defaultdict
+from collections import Counter
 from pathlib import Path
 
-sys.path.insert(0, "pcb")
+if __name__ == "__main__":
+    sys.path[:0] = ["pcb", "cad", "kicad"]
+from layout import fit, fpc
 from netlist import kicad_cli, load
 
 CLI = kicad_cli()
@@ -21,126 +24,108 @@ KP = os.getenv(
     Path(CLI).resolve().parents[1]
     / "Frameworks/Python.framework/Versions/Current/bin/python3",
 )
-PCB = Path("kicad/nano/nano.kicad_pcb")
+DIR = Path("kicad/nano")
 TMP = Path(".scratch/a2")
 OUT = Path("pcb/jlcpcb")
-LAYERS = "F.Cu,In1.Cu,In2.Cu,B.Cu,F.Mask,B.Mask,Edge.Cuts"
-# Vendor pad axes relative to the library's mounting face. For anchors
-# use the hole rows (slide, USB) or all 61 radio pad centres.
-OFFSETS = {
-    "C202311": 180,
-    "C141606": 180,
-    "C5446": 180,
-    "C140921": 180,
-    "C7519": 270,
-    "C15127": 180,
-    "C20917": 180,
-    "C99010": 180,
-    "C2286": 0,
-    "C68948": 0,
-    "C2906289": 0,
-    "C431540": 0,
-    "C318884": 0,
-    "C187594": 0,
-    "C5118826": 0,
-}
-XSHIFT = {"C2906289": -4.71, "C431540": -0.55, "C5118826": -1.70}
+PANEL = DIR / "panel.kicad_pcb"
+SCH = DIR / "nano.kicad_sch"
+LAYERS = "F.Cu,B.Cu,F.Mask,B.Mask,B.Paste,F.Silkscreen,B.Silkscreen,Edge.Cuts"
 
 
 def run(*args, **kwargs):
     subprocess.run(args, check=True, **kwargs)
 
 
-def drc(pcb, name):
-    report = TMP / (name + ".json")
-    extra = ["--schematic-parity"] if pcb == PCB else []
-    if pcb != PCB or "--layout" in sys.argv:
-        extra.append("--save-board")
-    run(
-        CLI,
-        "pcb",
-        "drc",
-        "--severity-all",
-        "--format",
-        "json",
-        "--refill-zones",
-        *extra,
-        "-o",
-        report,
-        pcb,
-    )
-    data = json.loads(report.read_text())
-    if (
-        data["unconnected_items"]
-        or data["schematic_parity"]
-        or sorted(
-            v["type"] if v.get("excluded") else "ERROR" for v in data["violations"]
+def drc(panel, save):
+    pcb = PANEL if panel else DIR / "nano.kicad_pcb"
+    report = TMP / ("pdrc.json" if panel else "drc.json")
+    TMP.mkdir(exist_ok=True, parents=True)
+    # KiCad looks for a same-stem schematic. Run on an identical project copy.
+    with tempfile.TemporaryDirectory(dir=TMP) as tmp:
+        dest = Path(tmp) / "kicad"
+        shutil.copytree(
+            "kicad", dest, ignore=shutil.ignore_patterns("__pycache__", "*.kicad_prl")
         )
-        != ["lib_footprint_mismatch", "npth_inside_courtyard"]
-    ):
-        raise ValueError(report)
+        test = dest / "nano/nano.kicad_pcb"
+        if panel:
+            for ext in (".kicad_pcb", ".kicad_pro"):
+                shutil.copyfile(pcb.with_suffix(ext), test.with_suffix(ext))
+        run(
+            CLI,
+            "pcb",
+            "drc",
+            "--severity-all",
+            "--schematic-parity",
+            "--refill-zones",
+            *(["--save-board"] if save else []),
+            "--format",
+            "json",
+            "-o",
+            report,
+            test,
+        )
+        d = json.loads(report.read_text())
+        if (
+            d["unconnected_items"]
+            or d["schematic_parity"]
+            or Counter(
+                v["type"] if v.get("excluded") else "active" for v in d["violations"]
+            )
+            != Counter(npth_inside_courtyard=8, pth_inside_courtyard=4)
+        ):
+            raise ValueError(report)
+        if save:
+            shutil.copyfile(test, pcb)
+    print(pcb, "0 active, 12 mechanical exclusions, 0 open, 0 parity issues")
 
 
-def tables():
-    (ox, oy), inv = json.loads((TMP / "placement.json").read_text())
-    bom = defaultdict(list)
-    placements = []
-    sch = load()
-    assert set(inv) == set(sch.comps)
-    for ref, part in sorted(inv.items()):
-        symbol = sch.comps[ref]
-        for field in ["Assembly", "LCSC", "MPN", "footprint", "value", "dnp"]:
-            assert part[field.lower()] == symbol.get(field, ""), (ref, field)
-        if part["assembly"] != "PCBA":
+def cpl():
+    n = load()
+    rows = []
+    for r, part in sorted(n.comps.items()):
+        fp = fit.components("panel")[r]
+        if part["Assembly"] != "PCBA":
             continue
-        assert not part["dnp"] and part["bottom"]
-        code = part["lcsc"]
-        package = part["footprint"].split(":")[1]
-        bom[part["mpn"], package, code].append(ref)
-        delta = 0 if ref[0] in "RC" else OFFSETS[code]
-        angle = (180 - part["angle"] + delta) % 360
-        x = part["x"] + XSHIFT.get(code, 0) - ox
-        placements.append(
-            [ref, f"{x:.5f}", f"{part['y'] - oy:.5f}", "Bottom", f"{angle:.2f}"]
+        assert fit.get(fp, "layer") == ["B.Cu"]
+        x, y, angle = fit.pose(fp)
+        # EasyEDA's zero orientation relative to the mounting-side library.
+        delta = {"C2843335": -90, "C85364": 180}.get(part["LCSC"], 0)
+        if r == "J1":
+            y -= 4.74
+        rows.append(
+            [
+                r,
+                f"{x + 101.85:.5f}",
+                f"{y + 32.9:.5f}",
+                "Bottom",
+                int(180 - angle + delta) % 360,
+            ]
         )
-    with (OUT / "BOM.csv").open("w", newline="") as file:
-        w = csv.writer(file, lineterminator="\n")
-        w.writerow(["Comment", "Designator", "Footprint", "LCSC Part #"])
-        for (mpn, fp, code), refs in sorted(bom.items()):
-            w.writerow([mpn, ",".join(refs), fp, code])
-    with (OUT / "CPL.csv").open("w", newline="") as file:
+    return rows
+
+
+def export(out):
+    out.mkdir(exist_ok=True, parents=True)
+    shutil.copyfile("pcb/jlcpcb_bom.csv", out / "BOM.csv")
+    with (out / "CPL.csv").open("w", newline="") as file:
         w = csv.writer(file, lineterminator="\n")
         w.writerow(["Designator", "Mid X", "Mid Y", "Layer", "Rotation"])
-        w.writerows(placements)
-
-
-def export():
-    OUT.mkdir(exist_ok=True)
-    panel = TMP / "panel.kicad_pcb"
-    run(KP, "kicad/layout/panel.py")
-    drc(panel, "pdrc")
-    tables()
+        w.writerows(cpl())
+    TMP.mkdir(exist_ok=True, parents=True)
     with tempfile.TemporaryDirectory(dir=TMP) as folder:
-        for board, layers in [
-            (panel, LAYERS),
-            (
-                TMP / "stencil" / "panel.kicad_pcb",
-                "F.Paste,B.Paste,F.Silkscreen,B.Silkscreen",
-            ),
-        ]:
-            run(
-                CLI,
-                "pcb",
-                "export",
-                "gerbers",
-                "--use-drill-file-origin",
-                "--no-protel-ext",
-                "--layers",
-                layers,
-                "-o",
-                folder + "/",
-                board,
-            )
+        run(
+            CLI,
+            "pcb",
+            "export",
+            "gerbers",
+            "--use-drill-file-origin",
+            "--no-protel-ext",
+            "--layers",
+            LAYERS,
+            "-o",
+            folder + "/",
+            PANEL,
+        )
         run(
             CLI,
             "pcb",
@@ -153,22 +138,31 @@ def export():
             "route",
             "-o",
             folder + "/",
-            panel,
+            PANEL,
         )
-        with zipfile.ZipFile(OUT / "nano-panel.zip", "w") as z:
+        with zipfile.ZipFile(out / "nano-panel.zip", "w") as z:
             for file in sorted(Path(folder).iterdir()):
                 if file.suffix not in (".gbr", ".drl"):
                     continue
-                name = re.sub("^(paste|panel)-", "nano-", file.name)
-                contents = re.sub(
+                data = re.sub(
                     r"(?m)^(?:G04 Created by|G04 #@! TF.CreationDate|%TF.CreationDate|; #@! TF.CreationDate|; DRILL file|; Created by).*\n",
                     "",
                     file.read_text(),
                 )
                 z.writestr(
-                    zipfile.ZipInfo(name), contents, compress_type=zipfile.ZIP_DEFLATED
+                    zipfile.ZipInfo(file.name), data, compress_type=zipfile.ZIP_DEFLATED
                 )
-            assert len(z.namelist()) == 13, z.namelist()
+            assert len(z.namelist()) == 10, z.namelist()
+        pdf = Path(folder) / "out.pdf"
+        run(CLI, "sch", "export", "pdf", "-o", pdf, SCH)
+        # Preserve byte offsets in the PDF cross-reference table.
+        data = re.sub(
+            rb"/CreationDate \(D:[0-9:]+\)",
+            lambda m: b" " * len(m[0]),
+            pdf.read_bytes(),
+        )
+        (out.parent / "nano-schematic.pdf").write_bytes(data)
+    fpc.write(out)
 
 
 def main():
@@ -177,7 +171,8 @@ def main():
         "KICAD10_FOOTPRINT_DIR",
         str(Path(CLI).resolve().parents[1] / "SharedSupport/footprints"),
     )
-    if "--layout" in sys.argv:
+    layout = "--layout" in sys.argv
+    if layout:
         run(
             sys.executable,
             "kicad/layout/plan.py",
@@ -192,24 +187,13 @@ def main():
             "kicadxml",
             "-o",
             TMP / "nano.xml",
-            PCB.with_suffix(".kicad_sch"),
+            SCH,
         )
-        run(KP, "kicad/layout/board.py")
-    drc(PCB, "drc")
-    export()
-    run(
-        CLI,
-        "pcb",
-        "export",
-        "step",
-        "--force",
-        "--board-only",
-        "--user-origin",
-        "0x0mm",
-        "-o",
-        TMP / "nano.step",
-        PCB,
-    )
+    for panel in (False, True):
+        if layout:
+            run(KP, "kicad/layout/board.py", *(["--panel"] if panel else []))
+        drc(panel, layout)
+    export(OUT)
 
 
 if __name__ == "__main__":

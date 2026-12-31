@@ -42,40 +42,31 @@ build() {
     cp "$WS/build/$name/zephyr/.config" "$OUT/record/$name.config"
 }
 
-build nano_left nano_left//zmk "" ""
-build nano_right nano_right//zmk "" ""
-# One image for both halves: the board is the same, and the image only
-# erases the settings partition. It does not use USB (settings_reset.conf).
-build settings_reset nano_left//zmk "" "-DSHIELD=settings_reset -DEXTRA_CONF_FILE=$MODULE/settings_reset.conf"
-# For the bring-up day: the same firmware that also logs over USB. The right
-# half's logging image is the one right-half image that enumerates.
-build nano_left-logging nano_left//zmk "-S zmk-usb-logging" "-DEXTRA_CONF_FILE=$MODULE/logging.conf"
-build nano_right-logging nano_right//zmk "-S zmk-usb-logging" "-DEXTRA_CONF_FILE=$MODULE/logging.conf"
+build nano nano//zmk "" ""
+# The same firmware that also logs over USB, for finding a fault.
+build nano-logging nano//zmk "-S zmk-usb-logging" ""
 
 # The key scenarios (keysim/scenarios.txt) through ZMK's own keymap code,
-# compiled for this host with nano_left's devicetree and Kconfig: what each
+# compiled for this host with nano's devicetree and Kconfig: what each
 # key sends, event by event. tests/test_keysim.py compares the trace with the
 # model in tests/zmk_model.py.
-sh "$MODULE/keysim/build-keysim.sh" "$WS/zmk" "$WS/build/nano_left" "$WS/keysim/keysim"
+sh "$MODULE/keysim/build-keysim.sh" "$WS/zmk" "$WS/build/nano" "$WS/keysim/keysim"
 "$WS/keysim/keysim" "$MODULE/keysim/scenarios.txt" >"$OUT/record/keysim.txt"
 
 # Which projects' code each image holds, from the link map and the compiler's
 # dependency lists, with their license files (tools/components.py). Nested
-# west projects come first. hal_nordic's MDK files are Apache-2.0, which
-# hal_nordic does not ship; Zephyr's LICENSE is that text.
-CC_PATH=$(sed -n 's/^CMAKE_C_COMPILER:[A-Z]*=//p' "$WS/build/nano_left/CMakeCache.txt")
+# west projects come first.
+CC_PATH=$(sed -n 's/^CMAKE_C_COMPILER:[A-Z]*=//p' "$WS/build/nano/CMakeCache.txt")
 SDK=$(cd "$(dirname "$CC_PATH")/.." && pwd)
 {
     echo "nano $MODULE"
     west list -f "{abspath} {name}" | grep -v ' manifest$' | awk '{ print length($1), $2, $1 }' |
-        sort -k1,1nr -k2,2 | cut -d' ' -f2- |
-        sed "s|^hal_nordic .*|& - $WS/zmk/zephyr/LICENSE=Apache-2.0.txt|"
+        sort -k1,1nr -k2,2 | cut -d' ' -f2-
     echo "zmk $WS/zmk/app $WS/zmk"
     echo "zephyr $WS/build $WS/zmk/zephyr"
     echo "zephyr-sdk-picolibc $SDK/picolibc $SDK/share/licenses/picolibc"
     echo "zephyr-sdk-gcc $SDK/lib/gcc $SDK/share/licenses/gcc"
 } >"$WS/projects.txt"
-rm -rf "$OUT/licenses/zmk"
 # The listener symbols record the order ZMK hands an event to its listeners:
 # a key press to hold-tap, then combos, then the keymap; a key code to
 # hold-tap, combos, then hid_listener (tests/test_keymap_dts.py and
@@ -84,7 +75,5 @@ LISTENERS=zmk_event_sub_behavior_hold_tapzmk_keycode_state_changed,zmk_event_sub
 LISTENERS=$LISTENERS,zmk_event_sub_combozmk_keycode_state_changed,zmk_event_sub_combozmk_position_state_changed
 LISTENERS=$LISTENERS,zmk_event_sub_conditional_layerzmk_layer_state_changed
 LISTENERS=$LISTENERS,zmk_event_sub_hid_listenerzmk_keycode_state_changed,zmk_event_sub_keymapzmk_position_state_changed
-python3 "$MODULE/tools/components.py" zmk "$WS/projects.txt" "$OUT" --symbols "usb_enable,$LISTENERS" \
-    nano_left="$WS/build/nano_left" nano_right="$WS/build/nano_right" \
-    settings_reset="$WS/build/settings_reset" nano_left-logging="$WS/build/nano_left-logging" \
-    nano_right-logging="$WS/build/nano_right-logging"
+python3 "$MODULE/tools/components.py" "$WS/projects.txt" "$OUT" --symbols "usb_enable,$LISTENERS" \
+    nano="$WS/build/nano" nano-logging="$WS/build/nano-logging"

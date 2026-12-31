@@ -1,0 +1,51 @@
+{
+  "project": "nano-v2-wired",
+  "notes": [
+    "1 台は左右の基板を 1 枚にまとめたパネル 1 枚なので、qty_per_unit は 1。",
+    "部品の区分、単価、在庫は pcb/bom.py --fetch が jlcpcb_bom.csv に書く。単価は 1 個買いの最も高い段階。",
+    "外形、層、ビア、実装面は製造パネルから読む。BOM.csv は工場実装の対象だけを収録。",
+    "キースイッチ 48 個、FPC、ケースは PCBA に含まれず、この上限の外。"
+  ],
+  "rates": {
+    "usd_jpy": 158.0,
+    "consumption_tax_rate": 0.1,
+    "proto_units": 2,
+    "prod_units": 20,
+    "shipping_proto_usd": 24.0,
+    "shipping_prod_usd": 38.0
+  },
+  "limits": {
+    "max_copper_layers": 2,
+    "min_via_drill_mm": 0.3,
+    "min_via_outer_mm": 0.45,
+    "allow_standard_pcba": false,
+    "allow_4plus_layers": false,
+    "allow_sub_030_via": false,
+    "max_extended_feeders_total": 8,
+    "max_extended_feeders_per_board": 8,
+    "max_separate_pcba_jobs": 1,
+    "max_proto_total_jpy": 22000,
+    "max_prod_unit_jpy": 3500,
+    "fail_on_unknown_tier": true,
+    "fail_on_missing_price": true
+  },
+  "approved_exceptions": {},
+  "boards": [
+    {
+      "name": "panel_lr",
+      "qty_per_unit": 1,
+      "pcba": true,
+      "pcba_tier": "economic",
+      "solder_mask": "green",
+      "surface_finish": "hasl",
+      "width_mm": 203.5,
+      "height_mm": 67.15,
+      "min_via_drill_mm": 0.3,
+      "min_via_outer_mm": 0.5,
+      "smd_pad_joints": 299,
+      "double_sided_smd": false,
+      "bom": "jlcpcb/BOM.csv",
+      "pcb": "../kicad/nano/panel.kicad_pcb"
+    }
+  ]
+}

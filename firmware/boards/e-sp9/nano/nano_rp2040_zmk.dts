@@ -1,0 +1,90 @@
+/*
+ * Copyright (c) 2026 e-sp9
+ * SPDX-License-Identifier: MIT
+ *
+ * nano v2, wired: one RP2040 on the right board scans all 48 keys. The left
+ * board holds only switches and diodes and hangs on the FPC.
+ */
+
+/dts-v1/;
+
+#include <freq.h>
+
+#include <raspberrypi/rpi_pico/rp2040.dtsi>
+#include <arm/raspberrypi/rp2040-boot-mode-retention.dtsi>
+#include <zephyr/dt-bindings/regulator/rpi_pico.h>
+
+#include <dt-bindings/zmk/matrix_transform.h>
+
+#include "nano-layouts.dtsi"
+#include "nano-pins.dtsi"
+
+&physical_layout0 {
+    transform = <&matrix_transform0>;
+};
+
+/ {
+    model = "nano";
+    compatible = "e-sp9,nano";
+
+    chosen {
+        zephyr,sram = &sram0;
+        zephyr,flash = &flash0;
+        zephyr,flash-controller = &ssi;
+        zephyr,code-partition = &code_partition;
+        zmk,physical-layout = &physical_layout0;
+        zmk,kscan = &kscan0;
+    };
+};
+
+/*
+ * U2 is 2 MB. Nothing is written at run time (no settings partition), so
+ * pulling the cable at any moment cannot damage the image.
+ */
+&flash0 {
+    reg = <0x10000000 DT_SIZE_M(2)>;
+
+    partitions {
+        compatible = "fixed-partitions";
+        #address-cells = <1>;
+        #size-cells = <1>;
+
+        second_stage_bootloader: partition@0 {
+            label = "second_stage_bootloader";
+            reg = <0x00000000 0x100>;
+            read-only;
+        };
+
+        code_partition: partition@100 {
+            label = "code-partition";
+            reg = <0x100 (DT_SIZE_M(2) - 0x100)>;
+            read-only;
+        };
+    };
+};
+
+/* 64 ms for Y1 to settle instead of 1 ms (pcb/DESIGN.md, 水晶). */
+&xosc {
+    startup-delay-multiplier = <64>;
+};
+
+&gpio0 {
+    status = "okay";
+};
+
+&timer {
+    status = "okay";
+};
+
+&wdt0 {
+    status = "okay";
+};
+
+zephyr_udc0: &usbd {
+    status = "okay";
+};
+
+&vreg {
+    regulator-always-on;
+    regulator-allowed-modes = <REGULATOR_RPI_PICO_MODE_NORMAL>;
+};

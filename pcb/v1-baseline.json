@@ -1,0 +1,12 @@
+{
+  "source": "v1 historical estimate supplied for the wired redesign. Unit prices and feeder classification are absent from the archived production BOM.",
+  "summary": {
+    "proto_total_jpy": 67954,
+    "prod_unit_jpy": 16608,
+    "unique_parts_total": null,
+    "extended_feeders_total": null,
+    "min_via_drill_mm": 0.2,
+    "max_copper_layers": 4,
+    "pcba_tiers": ["standard"]
+  }
+}

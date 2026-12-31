@@ -1,89 +1,73 @@
-# Step 2　左右共通基板の回路と配置・配線
+# nano v2 有線基板
 
-[Step 1 の構成](../docs/hardware-architecture.md)を KiCad の回路図に起こし、未定だった定数、端子割り当て、部品の調達区分を決めました。左右の ZMK ファームウェアが、この端子割り当てでビルドできることも確かめています。
+右奥に USB-C が 1 口ある有線モデルの、左右の基板の回路です。右の基板の RP2040 が 48 キーをすべて読みます。左の基板はスイッチとダイオードだけで、10 芯の FPC で右につながります。
 
-回路は 2 系統の独立したレビューを 2 回受けました。2 回とも「配置と配線の前に修正が必要」という判定で、この内容は 2 回目の指摘まで反映したものです。1 回目は、電池の温度監視、充電電流、USB から取る電流、挿入時の過渡、逆接の遮断、通電手順を直しました。2 回目は、この試作が何を回路で守り、何を手順で守り、何に対応しないかを[設計書の表](DESIGN.md#守る範囲)に定めたうえで、回路の構成を確定しています。指摘ごとの対応は [1 回目の記録](REVIEW_R2.md)と [2 回目の記録](REVIEW_R3.md)にあります。
-
-2 回目に変えた部品は 5 つです。電池をつなぐジャンパー JP4 を出荷時に開とし、極性を測ってからつなぐようにしました。充電 IC の入力と出力のコンデンサは 2.2 µF の 0805 に、モジュールの前の抵抗は 3.9 Ω に、逆接の検出の抵抗は 1.0 MΩ に替えています。電池のパッドには、NTC のリード用の GND を 1 個足しました。
-
-**[配置と配線、製造データ、費用、発注前の確認表](LAYOUT.md)** を追加しました。回路の最後の差分を 2 系統で確認したあと、端子割り当てと Step 1 の外形を保って配線しました。安全レビューと実機の測定はこれからです。測る順序と合格値は[手順](BRINGUP.md)にあります。
-
-![回路図の PDF は 4 ページ。図はモジュールの端子と割り当てたネット](pin_diagram.png)
+左右の基板を 1 枚のパネルで作り、裏面の 94 点を工場で実装する設計です。スイッチ 48 個は分割後に手で付けます。実機での測定と工場への照会はまだです。試作を頼む前に[発注前の確認表](LAYOUT.md)を読んでください。
 
 ## 成果物
 
 | 内容 | 場所 |
 | --- | --- |
 | 回路図（KiCad 10.0.8） | [kicad/nano/nano.kicad_sch](../kicad/nano/nano.kicad_sch)、[PDF](nano-schematic.pdf) |
+| 配置と配線 | [左右の単板](../kicad/nano/nano.kicad_pcb)、[製造パネル](../kicad/nano/panel.kicad_pcb)、[検査と発注の条件](LAYOUT.md) |
+| 工場に渡すデータ | [ガーバーと穴](jlcpcb/nano-panel.zip)、[BOM](jlcpcb/BOM.csv)、[CPL](jlcpcb/CPL.csv) |
+| 特注 FPC の照会資料 | [等倍図](jlcpcb/flex.svg)、[外形・配線・積層の指定](jlcpcb/flex.json) |
+| 確認用の画像 | [回路図](images/schematic.png)、[表裏とパネル](images/board.png)、[外観と断面](images/assembly.png) |
 | シンボルとフットプリント | [kicad/lib](../kicad/lib) |
 | 端子割り当て（回路図とファームウェアの元） | [pinmap.toml](pinmap.toml) |
-| 部品の定義、部品表、在庫の取得結果 | [parts.toml](parts.toml)、[bom.csv](bom.csv)、[jlc_stock.csv](jlc_stock.csv) |
-| 決定と根拠 | [回路の設計書](DESIGN.md) |
-| 回路レビューの指摘と対応 | [1 回目](REVIEW_R2.md)、[2 回目](REVIEW_R3.md) |
-| 原典のページ番号と部品表 | [一次資料と部品表](DATASHEETS.md) |
-| 配置と配線の条件 | [A2 への引き継ぎ](HANDOVER_A2.md) |
-| 測る順序と合格値 | [初回通電と測定の手順](BRINGUP.md) |
-| ZMK のボード定義とビルドの記録 | [firmware](../firmware/README.md) |
+| 部品の定義、部品表、在庫と価格 | [parts.toml](parts.toml)、[bom.csv](bom.csv)、[jlc_stock.csv](jlc_stock.csv) |
+| 原価の上限と、JLCPCB 用の部品表 | [jlcpcb-budget.json](jlcpcb-budget.json)、[jlcpcb_bom.csv](jlcpcb_bom.csv) |
+| 決めたことと根拠 | [回路の設計書](DESIGN.md) |
+| 読んだ資料、価格、在庫 | [一次資料と部品表](DATASHEETS.md) |
+| テスターだけで進める立ち上げ | [初回通電と確認の手順](BRINGUP.md) |
+| ファームウェアと書き込み | [firmware](../firmware/README.md) |
 | 出所とライセンス | [LICENSES.md](LICENSES.md) |
 
-## 回路を確定した時点の検証結果
+左右共通だった無線の v1 の基板は、配線と製造データも含めて [v1 のコミット](https://github.com/e-sp9/nano-keyboard/tree/545c5ad/pcb)に残しています。
+
+## 回路図の構成
+
+1 つのプロジェクトに左右の両方が入っています。左右は 1 枚のパネルで作るので、部品表も 1 つです。
+
+| シート | 内容 |
+| --- | --- |
+| 1 | シートの一覧 |
+| 2 | USB-C、静電気保護、過電流の保護、3.3 V（右） |
+| 3 | RP2040、フラッシュ、水晶、BOOT と RESET のランド（右） |
+| 4 | 右の 24 キー、FPC コネクタ J2、右の基板の穴 |
+| 5 | 左の 24 キー、FPC コネクタ J3、左の基板の穴 |
+
+## 検査の結果
 
 | 検査 | 結果 |
 | --- | --- |
-| KiCad 10.0.8 の ERC | エラー 0、警告 0、除外 0。KiCad が既定で無効にしている 4 項目のほかに、止めた検査はない |
-| 回路図 | 4 シート、部品 107 個、ネット 71 本と未接続の端子 37 本 |
-| ネットリストの接続規則 | 28 項目が合格。充電電流を切り替える部品がないこと、基板に NTC がないこと、逆接の検出が GND 基準であること、JP4 が開で電池と VBAT がつながらないことを含む |
-| 最悪条件の検算 | 39 項目が合格。電池温度は −10〜60 °C を公差込みで調べる。直す前の値で同じ検査が失敗することも確かめる。逆接は定常の状態だけを扱う |
-| フットプリントの照合 | 5 項目が合格。J2 と J3 のパッドの位置、形、番号を、生成スクリプトを使わずに Step 1 の立体と照合する |
-| 端子割り当て、回路図、デバイスツリーの一致 | 7 項目が合格。左右 48 キーが 4 行 × 12 列に 1 個ずつ入る |
-| ZMK のビルド | 左右とも成功。2 回のビルドで同じ SHA-256。2 回目のレビューでは、ファームウェアに関わるファイルを変えていない |
-| 部品表 | 107 個すべてに区分。JLCPCB 実装 65、手はんだか支給 24、未実装 2、銅箔だけ 12、穴 4 |
-| 裏面の空きと高さ | 置き場のない部品 79.3 mm² に対し、外端側の空きは 1,254 mm²。足した部品の高さは最大 1.40 mm |
-| Step 1 の既存テスト | 53 項目が引き続き合格 |
+| KiCad の ERC | エラー 0、警告 0、除外 0 |
+| 単板とパネルの DRC | それぞれ有効違反 0、未配線 0、回路図との不一致 0。機構上の除外は各 12 件 |
+| ケースとの干渉 | アルミ版と印刷版の計 24 条件で 0.000 mm³ |
+| 原価 | 試作 2 台で 13,200 円、20 台なら 1 台 1,664 円。上限は 22,000 円と 3,500 円 |
+| 有料の部品枠 | 7 枠。上限は 8 枠 |
+| 左右の番号の対応 | ケースのモデル、フットプリント、回路図から求めた対応が端子割り当てと一致 |
+| 最悪値の計算 | 電源、挿した瞬間の電圧、行列の電圧と時間がすべて基準の内側 |
+| 部品の高さ | 工場で付ける部品はすべて 1.56 mm 以下（はんだと反りの 0.10 mm を含む） |
+| USB-C とスイッチの穴 | ケースのモデルと 0.01 mm 以内で一致 |
+| ファームウェア | 固定したソースからビルドし、2 回とも同じ SHA-256 |
 
-テストは合わせて 143 項目です。1 回目のあとの 154 項目から減ったのは、逆接の検査を、しきい値の組み合わせごとの過渡の計算から、定常の状態の検算にまとめ直したためです。数値の内訳は[設計書](DESIGN.md)に、ビルドのハッシュは[ファームウェアの記録](../firmware/README.md)にあります。
-
-## 検証の再現手順
+## 再現の手順
 
 リポジトリのルートで実行します。KiCad 10.0.8 の `kicad-cli` が必要です。
 
 ```sh
-python -m pip install -r requirements-test.txt pillow==13.0.0 ruff
-python kicad/gen_schematic.py
+python -m pip install -r requirements-test.txt ruff==0.17.7
 python kicad/gen_footprints.py
+python kicad/gen_schematic.py
 python firmware/gen_devicetree.py
+python pcb/bom.py
 mkdir -p .scratch
 kicad-cli sch erc --severity-all --exit-code-violations -o .scratch/erc.rpt kicad/nano/nano.kicad_sch
-python -m pytest -q cad pcb
+python kicad/layout/build.py --layout
+python pcb/tools/jlcpcb_cost_guard.py --config pcb/jlcpcb-budget.json --baseline pcb/v1-baseline.json
+python -m pytest -q
 ruff check . && ruff format --check .
 ```
 
-[回路図の生成](../kicad/gen_schematic.py)と[デバイスツリーの生成](../firmware/gen_devicetree.py)は `pinmap.toml` と `parts.toml` を読みます。テストは `kicad-cli` でネットリストを書き出して検査し、生成物がリポジトリの内容と同じであることも確かめます。
-
-PDF、端子の図、部品表を作り直すときは次を実行します。`--fetch` を付けると JLCPCB から在庫を取得し直します。
-
-```sh
-kicad-cli sch export pdf --output pcb/nano-schematic.pdf kicad/nano/nano.kicad_sch
-python kicad/pin_diagram.py
-python pcb/bom.py --fetch
-```
-
-ファームウェアは Docker でビルドします。手順とハッシュは [firmware/README.md](../firmware/README.md) にあります。
-
-```sh
-sh firmware/build.sh
-```
-
-## 実機で測る前に
-
-基板のレビューで見てほしい点は [A2 の確認表](LAYOUT.md#基板安全レビューと発注前の確認表) にまとめました。持ち主が買うものと確かめることは、次のとおりです。
-
-| 買うもの、確かめること | 内容 |
-| --- | --- |
-| 電池に貼る NTC を買う | TDK B57861S0103F040 を、左右と予備で 4 個。電気的に独立した 2 本リードの品。B 定数の違う品は充電できる温度の範囲が変わるので使わない |
-| 最初の試作の電池の仕様を確かめる | [使える電池の条件](DESIGN.md#使える電池の条件)の表の全部の行。保護回路つきでリード 2 本、4.23 V までの充電、80 mA 以上の充電と短い約 100 mA、充電温度 0〜45 °C、寸法。満たさない電池と、NTC を内蔵した 3 線式の電池はつながない |
-| 測定の道具をそろえる | [手順の表](BRINGUP.md#用意するもの)のとおり。オシロスコープがなければ、実物の電池をつなぐ段階へ進めない。持っていなければ借りる |
-| サスペンド時の電流の制限に対応しないこと | PC につないでも充電できるが、PC のスリープ中は USB の規格の制限を超える。気になる場合は充電器かモバイルバッテリーを使う |
-| USB を挿したまま電池をつながない、外さない | 手順で禁止している。つないだ瞬間は回路で守れない |
-| 状態表示 LED を載せるか | ランドだけ残し、最初の試作では載せない。必要になれば手で付けられる |
-| MDBT50Q-1MV2 の確保（在庫 2 個） | JLCPCB の取り寄せか支給を、基板の発注より先に手配する |
+在庫と価格は `python pcb/bom.py --fetch` で取り直せます。基板を作り直すには KiCad 付属の Python と標準フットプリントが必要です。macOS 以外では `KICAD_PYTHON` と `KICAD10_FOOTPRINT_DIR` で場所を指定します。`--layout` を省くと、保存済みの基板で DRC を実行し、製造データと PDF を再出力します。

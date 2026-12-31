@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: MIT
-"""Recreate the product from the netlist, Step 1 slices and reviewed track vertices."""
+"""Recreate the product from the netlist, CAD contours and reviewed track vertices."""
 
 import json
 import os
+import sys
 import uuid
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -10,19 +11,17 @@ from pathlib import Path
 import pcbnew as p
 
 base = Path(".scratch/a2")
-edge, pos, comps, nets, ant, contacts, thickness, heads = json.loads(
-    (base / "data.json").read_text()
-)
+edge, pos, comps, nets = json.loads((base / "data.json").read_text())
 b = p.BOARD()
-b.SetCopperLayerCount(4)
-b.GetDesignSettings().SetBoardThickness(p.FromMM(thickness))
+b.SetCopperLayerCount(2)
+b.GetDesignSettings().SetBoardThickness(p.FromMM(0.8))
 
 
 def pt(x, y):
     return p.VECTOR2I(round(1e6 * x), round(-1e6 * y))
 
 
-for u, v in zip(edge, edge[1:]):  # noqa: RUF007 - KiCad bundles Python 3.9
+def outline_line(u, v):
     l = p.PCB_SHAPE(b)
     l.SetShape(p.SHAPE_T_SEGMENT)
     l.SetStart(pt(*u))
@@ -30,6 +29,55 @@ for u, v in zip(edge, edge[1:]):  # noqa: RUF007 - KiCad bundles Python 3.9
     l.SetLayer(p.Edge_Cuts)
     l.SetWidth(p.FromMM(0.05))
     b.Add(l)
+
+
+panel = "--panel" in sys.argv
+if panel:
+    b.GetDesignSettings().SetAuxOrigin(pt(-101.85, -32.9))
+
+
+def shift(x):
+    return x - 0.2 if panel and x < 0 else x
+
+
+tabs = (-25, -4, 15)
+for sign, points in zip((1, -1), edge):
+    for a, c in zip(points, points[1:] + points[:1]):
+        if panel and a[0] == c[0] == 0.9:
+            cuts = [-32.9] + [y + d for y in tabs for d in (-3.6, 3.6)] + [33.65]
+            for y, Y in zip(cuts[::2], cuts[1::2]):
+                outline_line((shift(sign * 0.9), y), (shift(sign * 0.9), Y))
+        else:
+            outline_line((shift(sign * a[0]), a[1]), (shift(sign * c[0]), c[1]))
+if panel:
+    for i, y in enumerate(tabs):
+        for k in (-1, 1):
+            l = p.PCB_SHAPE(b)
+            l.SetShape(p.SHAPE_T_ARC)
+            Y = y + k * 3.6
+            l.SetArcGeometry(pt(-1.1, Y), pt(-0.1, Y - k), pt(0.9, Y))
+            l.SetLayer(p.Edge_Cuts)
+            l.SetWidth(p.FromMM(0.05))
+            b.Add(l)
+        f = p.FOOTPRINT(b)
+        f.SetReference("MH" + str(i + 1))
+        f.SetBoardOnly(True)
+        f.SetExcludedFromBOM(True)
+        f.SetExcludedFromPosFiles(True)
+        f.Reference().SetVisible(False)
+        f.Value().SetVisible(False)
+        b.Add(f)
+        f.SetPosition(pt(-0.1, y))
+        for x in (-0.88, 0.68):
+            for j in range(-3, 4):
+                a = p.PAD(f)
+                a.SetAttribute(p.PAD_ATTRIB_NPTH)
+                a.SetShape(p.PAD_SHAPE_CIRCLE)
+                a.SetSize(pt(0.5, -0.5))
+                a.SetDrillSize(pt(0.5, -0.5))
+                a.SetLayerSet(p.PAD.UnplatedHoleMask())
+                a.SetPosition(pt(x, y + j * 0.78))
+                f.Add(a)
 parts = {e.get("ref"): e for e in ET.parse(base / "nano.xml").find("components")}
 net = {}
 pins = {}
@@ -59,28 +107,21 @@ for ref, (x, y, rot) in pos.items():
         f.GetField(field.get("name")).SetVisible(False)
     f.SetValue(comps[ref]["value"])
     f.SetDNP(comps[ref]["dnp"])
-    f.SetExcludedFromBOM(False)
-    f.SetExcludedFromPosFiles(False)
+    f.SetExcludedFromBOM(comps[ref]["Assembly"] != "PCBA")
+    f.SetExcludedFromPosFiles(comps[ref]["Assembly"] != "PCBA")
     f.SetSheetfile(comps[ref]["Sheetfile"])
     f.SetSheetname(comps[ref]["Sheetname"])
     f.Reference().SetVisible(False)
     f.Value().SetVisible(False)
-    f.SetPosition(pt(x, y))
-    if not (ref.startswith("H") or ref.startswith("SW") and int(ref[2:]) <= 24):
+    f.SetPosition(pt(shift(x), y))
+    if not ref.startswith("SW"):
         f.Flip(f.GetPosition(), p.FLIP_DIRECTION_LEFT_RIGHT)
-    f.Rotate(f.GetPosition(), p.EDA_ANGLE(rot, p.DEGREES_T))
-    if ref == "U1":
-        for graphic in list(f.GraphicalItems()):
-            if (
-                graphic.GetLayer() == p.B_SilkS
-                and graphic.GetBoundingBox().GetRight() > p.FromMM(106)
-            ):
-                f.Remove(graphic)
+    f.Rotate(f.GetPosition(), p.EDA_ANGLE(-rot, p.DEGREES_T))
     for a in f.Pads():
         k = (ref, a.GetNumber())
         if k in pins:
             a.SetNet(pins[k])
-layers = [p.B_Cu, p.In2_Cu, p.F_Cu, p.In1_Cu]
+layers = [p.B_Cu, p.F_Cu]
 
 
 def rect(x, y, X, Y):
@@ -96,16 +137,14 @@ def zone(i, points, name="", keep=False, priority=0, gap=0.16):
         z.SetDoNotAllowFootprints(False)
         z.SetDoNotAllowTracks(True)
         z.SetDoNotAllowVias(True)
-        z.SetDoNotAllowPads(name not in ("Chassis", "Screw head"))
+        z.SetDoNotAllowPads(False)
         z.SetDoNotAllowZoneFills(True)
     else:
         z.SetNet(net[name])
         z.SetAssignedPriority(priority)
         z.SetMinThickness(p.FromMM(0.12))
         z.SetLocalClearance(p.FromMM(gap))
-        z.SetPadConnection(
-            p.ZONE_CONNECTION_THERMAL if i == 2 else p.ZONE_CONNECTION_FULL
-        )
+        z.SetPadConnection(p.ZONE_CONNECTION_FULL)
         z.SetThermalReliefGap(p.FromMM(0.23))
         z.SetThermalReliefSpokeWidth(p.FromMM(0.35))
         z.SetIslandRemovalMode(p.ISLAND_REMOVAL_MODE_ALWAYS)
@@ -115,39 +154,24 @@ def zone(i, points, name="", keep=False, priority=0, gap=0.16):
     b.Add(z)
 
 
-for i in range(4):
-    zone(i, rect(ant[0], ant[1], ant[3], ant[4]), "Antenna", True)
-    zone(i, rect(0, -34, 109, 34), "GND", gap=0.4 if i == 0 else 0.16)
-for ring in contacts:
-    zone(0, ring[:-1], "Chassis", True)
-for ring in heads:
-    zone(2, ring[:-1], "Screw head", True)
-guard = [
-    (85.45, -2.93),
-    (85.45, -1.94),
-    (86, -1.94),
-    (86, -0.6),
-    (87.4, -0.6),
-    (87.4, 0.68),
-    (91.53, 0.68),
-    (91.53, -4.48),
-    (85.95, -4.48),
-    (85.95, -2.93),
-]
-zone(0, guard, "BAT_S", priority=3, gap=0.13)
-zone(1, rect(85.98, -4.48, 91.48, 0.64), "BAT_S", priority=3)
-zone(0, rect(90.7, -30, 102.4, -19.24), "GND", priority=2, gap=0.12)
-# Epson FC-135, p.4: the space between the two lands stays bare.
-x, y, _ = pos["Y1"]
-zone(0, rect(x - 0.75, y - 0.9, x + 0.75, y + 0.9), "Crystal", True)
+for i in range(2):
+    for sign, name in [(1, "GND"), (-1, "L_FRAME")]:
+        zone(
+            i,
+            rect(shift(sign * (2.35 if i == 0 else 1.2)), -33, shift(sign * 102), 34.3),
+            name,
+        )
+        for x in (25.5, 76.5):
+            x = shift(sign * x)
+            zone(i, rect(x - 2, -32.3, x + 2, -28.3), "Nut", True)
 
 
 def trace(n, i, w, *pts):
     for u, v in zip(pts, pts[1:]):  # noqa: RUF007 - KiCad bundles Python 3.9
         t = p.PCB_TRACK(b)
         t.SetLayer(layers[i])
-        t.SetStart(pt(*u))
-        t.SetEnd(pt(*v))
+        t.SetStart(pt(shift(u[0]), u[1]))
+        t.SetEnd(pt(shift(v[0]), v[1]))
         t.SetWidth(p.FromMM(w))
         t.SetNet(net[n])
         b.Add(t)
@@ -155,9 +179,9 @@ def trace(n, i, w, *pts):
 
 def via(n, x, y):
     t = p.PCB_VIA(b)
-    t.SetPosition(pt(x, y))
-    t.SetWidth(p.FromMM(0.45))
-    t.SetDrill(p.FromMM(0.2))
+    t.SetPosition(pt(shift(x), y))
+    t.SetWidth(p.FromMM(0.50))
+    t.SetDrill(p.FromMM(0.3))
     t.SetLayerPair(p.F_Cu, p.B_Cu)
     t.SetNet(net[n])
     b.Add(t)
@@ -178,42 +202,14 @@ def legend(x, y, label, angle=0, size=1):
     obj.SetTextSize(pt(size * 0.8, -size))
     obj.SetTextThickness(p.FromMM(0.15))
     obj.SetTextAngleDegrees(angle)
-    obj.SetPosition(pt(x, y))
+    obj.SetPosition(pt(shift(x), y))
     b.Add(obj)
 
 
-for row in [
-    (46, 13, "nano   2A2", 0, 2),
-    (52, 7.6, "USB OFF   /   CHECK BAT+ AND JP4 BAT >= +3.0V"),
-    (52, 3.94, "VERIFY POLARITY BEFORE BRIDGING JP4"),
-    (58, 1.55, "LAY WIRES TO CELL  >>   SOLDER <=1.3mm"),
-    (74, 1.6, "BAT+"),
-    (74, -0.3, "TS"),
-    (74, -2.15, "NTC-"),
-    (82, -1.5, "BAT-"),
-    (76.1, -4.84, "1 SWDIO"),
-    (76.1, -7.38, "SWDCLK"),
-    (70, -9.92, "VDD MEASURE ONLY"),
-    (76.1, -12.46, "GND"),
-    (70, -15, "RESET NO 3V3 DRIVE"),
-    (93.1, 3.25, "BAT"),
-    (88.85, 4.95, "JP4", 90),
-    (92.5, 21.1, "JP3 CUT"),
-    (92.5, 22.9, "TO METER"),
-    (95, 8.3, "1   7"),
-    (90, 10.1, "2"),
-    (94.3, 15.1, "3"),
-    (100.2, 15.4, "4"),
-    (84.1, 12.6, "5"),
-    (86.55, -12.7, "6"),
-    (83.55, -12.7, "8"),
-    (48, -4.18, "TP1 VBUS     TP2 VBAT     TP3 VSW     TP4 EN"),
-    (48, -8, "TP5 ISET     TP6 VBUS_NRF     TP7 GND     TP8 GND"),
-    (94, 26, "AUTO"),
-    (94, 24.25, "OFF"),
-    (7, 0, "nano    /    REV 2A2", 90, 1.6),
-]:
-    legend(*row)
+for ref, (x, y, rot) in pos.items():
+    if ref.startswith(("TP", "JP")):
+        legend(x, y - 2, {"JP1": "BOOT", "JP2": "RUN"}.get(ref, ref))
+legend(44, -14, "nano  /  v2", size=1.6)
 
 
 def stable(obj, key):
@@ -238,24 +234,5 @@ for tag, items in [
 ]:
     for idx, item in enumerate(items):
         stable(item, f"{tag}/{idx}")
-p.SaveBoard("kicad/nano/nano.kicad_pcb", b)
-# JLC04101H-3313. The factory tables round the finished thickness to 1.00.
-boardfile = Path("kicad/nano/nano.kicad_pcb")
-stack = """(stackup
-(layer "F.SilkS" (type "Top Silk Screen"))
-(layer "F.Paste" (type "Top Solder Paste"))
-(layer "F.Mask" (type "Top Solder Mask") (color "Black") (thickness 0.01524))
-(layer "F.Cu" (type "copper") (thickness 0.035))
-(layer "dielectric 1" (type "prepreg") (thickness 0.0994) (material "3313 RC57%"))
-(layer "In1.Cu" (type "copper") (thickness 0.0152))
-(layer "dielectric 2" (type "core") (thickness 0.7000) (material "NP-155F"))
-(layer "In2.Cu" (type "copper") (thickness 0.0152))
-(layer "dielectric 3" (type "prepreg") (thickness 0.0994) (material "3313 RC57%"))
-(layer "B.Cu" (type "copper") (thickness 0.035))
-(layer "B.Mask" (type "Bottom Solder Mask") (color "Black") (thickness 0.01524))
-(layer "B.Paste" (type "Bottom Solder Paste"))
-(layer "B.SilkS" (type "Bottom Silk Screen"))
-(copper_finish "ENIG") (dielectric_constraints yes))"""
-boardfile.write_text(
-    boardfile.read_text().replace("(setup\n", "(setup\n" + stack + "\n", 1)
-)
+
+p.SaveBoard("kicad/nano/" + ("panel" if panel else "nano") + ".kicad_pcb", b)

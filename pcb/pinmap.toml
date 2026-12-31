@@ -1,146 +1,144 @@
-# nano 左右共通基板　nRF52840（Raytac MDBT50Q-1MV2）の端子割り当て
+# nano v2 有線基板　RP2040 と FPC の端子割り当て
 #
 # このファイルが端子割り当ての正です。回路図（kicad/gen_schematic.py）と
 # ZMK のデバイスツリー（firmware/gen_devicetree.py）はここから生成します。
 # 変更したら両方を再生成し、python -m pytest -q pcb を実行してください。
 
-schema = 1
-module = "MDBT50Q-1MV2"
-module_ref = "U1"
-source = "Raytac MDBT50Q-1MV2 Approval Sheet Ver.L p.14-17"
+schema = 2
+mcu = "RP2040"
+mcu_ref = "U1"
+source = "RP2040 Datasheet p.12（図 3）、p.588-590（表 636-641）"
 
-# 行と列は基板ローカルの番号です。行 0 は後ろ（Y = +25.5）、列 0 は合わせ目側
-# （X = 8.5）。cad/step1_architecture.py の SEATS と同じ並びで、
-# キー SW(i+1) は行 i // 6、列 i % 6 です。
+# 48 キーを 4 行 × 12 列の 1 つの行列として読みます。行 0 は奥（y = +25.5）です。
+# 列 0-5 は左の基板（x = -93.5 から -8.5）、列 6-11 は右の基板（x = 8.5 から 93.5）。
+# SW1-SW24 が右、SW101-SW124 が左で、番号は行 * 6 + その基板の中の列 + 1（左は + 100）です。
 [matrix]
 rows = 4
-cols = 6
+cols = 12
 diode_direction = "col2row"
-row_pins = ["P0.06", "P0.05", "P0.26", "P0.27"]
-col_pins = ["P0.12", "P0.11", "P1.09", "P1.08", "P0.08", "P0.07"]
+row_nets = ["ROW0", "ROW1", "ROW2", "ROW3"]
+row_pins = ["GPIO19", "GPIO18", "GPIO17", "GPIO16"]
+col_nets = [
+  "LCOL0", "LCOL1", "LCOL2", "LCOL3", "LCOL4", "LCOL5",
+  "RCOL0", "RCOL1", "RCOL2", "RCOL3", "RCOL4", "RCOL5",
+]
+col_pins = [
+  "GPIO20", "GPIO21", "GPIO22", "GPIO23", "GPIO24", "GPIO25",
+  "GPIO15", "GPIO14", "GPIO13", "GPIO12", "GPIO11", "GPIO10",
+]
+# 列を High にしてから行を読むまでと、列を Low に戻してから次の列へ移るまでに置く時間（µs）。
+# pcb/circuit.py の matrix() で検算します。
+before_read_us = 3
+settle_us = 18
 
-# 行列以外で GPIO に入る信号。ain は SAADC の入力番号です。
-[signals.VBAT_SENSE]
-pin = "P0.04"
-ain = 2
-top_ohms = 2200000
-bottom_ohms = 150000
-top_ref = "R10"
-bottom_ref = "R11"
-note = "遮断後の電池電圧を 2.2 MΩ / 150 kΩ で分圧。端子の電圧は 0.3 V を超えない"
-
-[signals.STAT_LED]
-pin = "P0.15"
-note = "状態表示 LED 用の未実装ランド。載せるかは持ち主が決める"
+# 左右をつなぐ FPC。芯 k は、右の脚では x = 6.75 + 0.5k、左の脚では x = -(6.75 + 0.5k) にあります。
+# 平らな U 字を折り返さずに使うので、内側の芯は左右とも内側のままです。
+# 同じ向きに置いた同じコネクタの番号は、右が 10 - k、左が 1 + k となり、和が必ず 11 になります。
+[fpc]
+connector_right = "J2"
+connector_left = "J3"
+cores = ["ROW3", "ROW2", "ROW1", "ROW0", "LCOL0", "LCOL1", "LCOL2", "LCOL3", "LCOL4", "LCOL5"]
+pitch = 0.5
+core0_x = 6.75
+strands = 5
+series_ohms = 1000
 
 # 機能が端子に固定されていて入れ替えられないもの。
 [fixed]
-XL1 = "P0.00"
-XL2 = "P0.01"
-RESET = "P0.18"
-SWDIO = "SWDIO"
-SWDCLK = "SWDCLK"
-USB_DP = "D+"
-USB_DM = "D-"
-VBUS_NRF = "VBUS"
-VDD = ["VDD", "VDDH"]
-GND = "GND"
+XIN = "XIN"
+XOUT = "XOUT"
+RUN = "RUN"
+SWCLK = "SWCLK"
+SWDIO = "SWD"
+USB_DP = "USB_DP"
+USB_DM = "USB_DM"
+QSPI_SS = "QSPI_SS"
+QSPI_SCLK = "QSPI_SCLK"
+QSPI_SD0 = "QSPI_SD0"
+QSPI_SD1 = "QSPI_SD1"
+QSPI_SD2 = "QSPI_SD2"
+QSPI_SD3 = "QSPI_SD3"
+"+3V3" = ["IOVDD", "USB_VDD", "ADC_AVDD", "VREG_VIN"]
+"+1V1" = ["DVDD", "VREG_VOUT"]
+GND = ["GND", "TESTEN"]
 
-# A2（配置・配線）が入れ替えてよい範囲。
-# 行列 10 本と STAT_LED は gpio_pool の中で入れ替えられます。
-# pad_notes の low_freq に挙げた端子は、標準駆動で 10 kHz 以下の信号だけに使えます。
-# 行列と点灯だけの STAT_LED はこの条件に収まります。PWM、SPI、I2C、UART は置けません。
-# VBAT_SENSE は ain_pool の中だけです。reserved は使いません。
+# 配置・配線で入れ替えてよい範囲。
+# 行列 16 本は gpio_pool の中で自由に入れ替えられます。変えたら回路図とデバイスツリーを再生成します。
+# FPC の芯の順（fpc.cores）も入れ替えられますが、左右の和が 11 になる関係は形で決まり、変えられません。
+# SRV05-4 の I/O 4 本（1、3、4、6 番）は電気的に同じなので入れ替えられます。
 [swap]
 gpio_pool = [
-  "P0.02", "P0.03", "P0.04", "P0.05", "P0.06", "P0.07", "P0.08",
-  "P0.11", "P0.12", "P0.13", "P0.14", "P0.15", "P0.16", "P0.17",
-  "P0.19", "P0.20", "P0.21", "P0.22", "P0.23", "P0.24", "P0.25",
-  "P0.26", "P0.27", "P0.28", "P0.29", "P0.30", "P0.31",
-  "P1.00", "P1.01", "P1.02", "P1.03", "P1.04", "P1.05", "P1.06",
-  "P1.07", "P1.08", "P1.09", "P1.10", "P1.11", "P1.12", "P1.13",
-  "P1.14", "P1.15",
+  "GPIO0", "GPIO1", "GPIO2", "GPIO3", "GPIO4", "GPIO5", "GPIO6", "GPIO7",
+  "GPIO8", "GPIO9", "GPIO10", "GPIO11", "GPIO12", "GPIO13", "GPIO14", "GPIO15",
+  "GPIO16", "GPIO17", "GPIO18", "GPIO19", "GPIO20", "GPIO21", "GPIO22", "GPIO23",
+  "GPIO24", "GPIO25",
 ]
-ain_pool = ["P0.02", "P0.03", "P0.04", "P0.05", "P0.28", "P0.29", "P0.30", "P0.31"]
-reserved = ["P0.00", "P0.01", "P0.09", "P0.10", "P0.18"]
-unused_policy = "未接続。ファームウェアでは設定せず、リセット時の入力切り離し状態のままにする"
+reserved = ["GPIO26", "GPIO27", "GPIO28", "GPIO29"]
+unused_policy = "未接続。リセット時の内蔵プルダウンのままにする（RP2040 Datasheet 表 636）"
 
-# SAADC の入力番号（nRF52840 Product Specification v1.11 p.926-929）。
-[ain]
-"P0.02" = 0
-"P0.03" = 1
-"P0.04" = 2
-"P0.05" = 3
-"P0.28" = 4
-"P0.29" = 5
-"P0.30" = 6
-"P0.31" = 7
+[esd]
+ref = "U4"
+CC1 = 1
+USB_DP = 3
+USB_DM = 4
+CC2 = 6
 
-# モジュールの全 61 端子。Raytac の承認書 Ver.L p.14-17 の番号と名前です。
-# low_freq は「標準駆動、10 kHz 以下の信号だけ」と指定された端子です。
+# RP2040 の全 57 端子（56 本と裏面パッド）。番号と名前は上の出典のとおりです。
 [pads]
-1 = "GND"
-2 = "GND"
-3 = "P1.10"
-4 = "P1.11"
-5 = "P1.12"
-6 = "P1.13"
-7 = "P1.14"
-8 = "P1.15"
-9 = "P0.03"
-10 = "P0.29"
-11 = "P0.02"
-12 = "P0.31"
-13 = "P0.28"
-14 = "P0.30"
-15 = "GND"
-16 = "P0.27"
-17 = "P0.00"
-18 = "P0.01"
-19 = "P0.26"
-20 = "P0.04"
-21 = "P0.05"
-22 = "P0.06"
-23 = "P0.07"
-24 = "P0.08"
-25 = "P1.08"
-26 = "P1.09"
-27 = "P0.11"
-28 = "VDD"
-29 = "P0.12"
-30 = "VDDH"
-31 = "DCCH"
-32 = "VBUS"
-33 = "GND"
-34 = "D-"
-35 = "D+"
-36 = "P0.14"
-37 = "P0.13"
-38 = "P0.16"
-39 = "P0.15"
-40 = "P0.18"
-41 = "P0.17"
-42 = "P0.19"
-43 = "P0.21"
-44 = "P0.20"
-45 = "P0.23"
-46 = "P0.22"
-47 = "P1.00"
-48 = "P0.24"
-49 = "P0.25"
-50 = "P1.02"
-51 = "SWDIO"
-52 = "P0.09"
-53 = "SWDCLK"
-54 = "P0.10"
-55 = "GND"
-56 = "P1.04"
-57 = "P1.06"
-58 = "P1.07"
-59 = "P1.05"
-60 = "P1.03"
-61 = "P1.01"
-
-[pad_notes]
-low_freq = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 50, 52, 54, 56, 57, 58, 59, 60, 61]
-no_connect = { DCCH = "REG0 の DC/DC を使わないため未接続（承認書 Ver.L p.40）" }
+1 = "IOVDD"
+2 = "GPIO0"
+3 = "GPIO1"
+4 = "GPIO2"
+5 = "GPIO3"
+6 = "GPIO4"
+7 = "GPIO5"
+8 = "GPIO6"
+9 = "GPIO7"
+10 = "IOVDD"
+11 = "GPIO8"
+12 = "GPIO9"
+13 = "GPIO10"
+14 = "GPIO11"
+15 = "GPIO12"
+16 = "GPIO13"
+17 = "GPIO14"
+18 = "GPIO15"
+19 = "TESTEN"
+20 = "XIN"
+21 = "XOUT"
+22 = "IOVDD"
+23 = "DVDD"
+24 = "SWCLK"
+25 = "SWD"
+26 = "RUN"
+27 = "GPIO16"
+28 = "GPIO17"
+29 = "GPIO18"
+30 = "GPIO19"
+31 = "GPIO20"
+32 = "GPIO21"
+33 = "IOVDD"
+34 = "GPIO22"
+35 = "GPIO23"
+36 = "GPIO24"
+37 = "GPIO25"
+38 = "GPIO26"
+39 = "GPIO27"
+40 = "GPIO28"
+41 = "GPIO29"
+42 = "IOVDD"
+43 = "ADC_AVDD"
+44 = "VREG_VIN"
+45 = "VREG_VOUT"
+46 = "USB_DM"
+47 = "USB_DP"
+48 = "USB_VDD"
+49 = "IOVDD"
+50 = "DVDD"
+51 = "QSPI_SD3"
+52 = "QSPI_SCLK"
+53 = "QSPI_SD0"
+54 = "QSPI_SD2"
+55 = "QSPI_SD1"
+56 = "QSPI_SS"
+57 = "GND"

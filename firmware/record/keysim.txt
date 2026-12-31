@@ -10520,9 +10520,9 @@ scenario key-us-adjust-plain-p1
 1230 layer 4 on
 1230 layer 5 on
 1350 press 1
-1350 invoke bluetooth 0x3 0x0 down
+1350 invoke none 0x0 0x0 down
 1400 release 1
-1400 invoke bluetooth 0x3 0x0 up
+1400 invoke none 0x0 0x0 up
 1500 release 41
 1500 invoke lt_spc 0x2 0x7002c up
 1500 invoke momentary_layer 0x2 0x0 up
@@ -10549,9 +10549,9 @@ scenario key-us-adjust-plain-p2
 1230 layer 4 on
 1230 layer 5 on
 1350 press 2
-1350 invoke bluetooth 0x3 0x1 down
+1350 invoke none 0x0 0x0 down
 1400 release 2
-1400 invoke bluetooth 0x3 0x1 up
+1400 invoke none 0x0 0x0 up
 1500 release 41
 1500 invoke lt_spc 0x2 0x7002c up
 1500 invoke momentary_layer 0x2 0x0 up
@@ -10578,9 +10578,9 @@ scenario key-us-adjust-plain-p3
 1230 layer 4 on
 1230 layer 5 on
 1350 press 3
-1350 invoke bluetooth 0x3 0x2 down
+1350 invoke none 0x0 0x0 down
 1400 release 3
-1400 invoke bluetooth 0x3 0x2 up
+1400 invoke none 0x0 0x0 up
 1500 release 41
 1500 invoke lt_spc 0x2 0x7002c up
 1500 invoke momentary_layer 0x2 0x0 up
@@ -10607,9 +10607,9 @@ scenario key-us-adjust-plain-p4
 1230 layer 4 on
 1230 layer 5 on
 1350 press 4
-1350 invoke bluetooth 0x3 0x3 down
+1350 invoke none 0x0 0x0 down
 1400 release 4
-1400 invoke bluetooth 0x3 0x3 up
+1400 invoke none 0x0 0x0 up
 1500 release 41
 1500 invoke lt_spc 0x2 0x7002c up
 1500 invoke momentary_layer 0x2 0x0 up
@@ -10636,9 +10636,9 @@ scenario key-us-adjust-plain-p5
 1230 layer 4 on
 1230 layer 5 on
 1350 press 5
-1350 invoke bluetooth 0x3 0x4 down
+1350 invoke none 0x0 0x0 down
 1400 release 5
-1400 invoke bluetooth 0x3 0x4 up
+1400 invoke none 0x0 0x0 up
 1500 release 41
 1500 invoke lt_spc 0x2 0x7002c up
 1500 invoke momentary_layer 0x2 0x0 up
@@ -11053,9 +11053,9 @@ scenario key-us-adjust-plain-p18
 1230 layer 4 on
 1230 layer 5 on
 1350 press 18
-1350 invoke outputs 0x1 0x0 down
+1350 invoke none 0x0 0x0 down
 1400 release 18
-1400 invoke outputs 0x1 0x0 up
+1400 invoke none 0x0 0x0 up
 1500 release 41
 1500 invoke lt_spc 0x2 0x7002c up
 1500 invoke momentary_layer 0x2 0x0 up
@@ -11082,9 +11082,9 @@ scenario key-us-adjust-plain-p19
 1230 layer 4 on
 1230 layer 5 on
 1350 press 19
-1350 invoke outputs 0x2 0x0 down
+1350 invoke none 0x0 0x0 down
 1400 release 19
-1400 invoke outputs 0x2 0x0 up
+1400 invoke none 0x0 0x0 up
 1500 release 41
 1500 invoke lt_spc 0x2 0x7002c up
 1500 invoke momentary_layer 0x2 0x0 up
@@ -11111,9 +11111,9 @@ scenario key-us-adjust-plain-p20
 1230 layer 4 on
 1230 layer 5 on
 1350 press 20
-1350 invoke outputs 0x0 0x0 down
+1350 invoke none 0x0 0x0 down
 1400 release 20
-1400 invoke outputs 0x0 0x0 up
+1400 invoke none 0x0 0x0 up
 1500 release 41
 1500 invoke lt_spc 0x2 0x7002c up
 1500 invoke momentary_layer 0x2 0x0 up
@@ -11279,9 +11279,9 @@ scenario key-us-adjust-plain-p25
 1230 layer 4 on
 1230 layer 5 on
 1350 press 25
-1350 invoke bluetooth 0x0 0x0 down
+1350 invoke none 0x0 0x0 down
 1400 release 25
-1400 invoke bluetooth 0x0 0x0 up
+1400 invoke none 0x0 0x0 up
 1500 release 41
 1500 invoke lt_spc 0x2 0x7002c up
 1500 invoke momentary_layer 0x2 0x0 up
@@ -12057,9 +12057,9 @@ scenario key-us-adjust-shift-p1
 1300 invoke key_press 0x700e1 0x0 down
 1300 report 07 mods=02 00.00.00.00.00.00
 1350 press 1
-1350 invoke bluetooth 0x3 0x0 down
+1350 invoke none 0x0 0x0 down
 1400 release 1
-1400 invoke bluetooth 0x3 0x0 up
+1400 invoke none 0x0 0x0 up
 1450 release 24
 1450 invoke transparent 0x0 0x0 up
 1450 invoke transparent 0x0 0x0 up
@@ -12098,9 +12098,9 @@ scenario key-us-adjust-shift-p2
 1300 invoke key_press 0x700e1 0x0 down
 1300 report 07 mods=02 00.00.00.00.00.00
 1350 press 2
-1350 invoke bluetooth 0x3 0x1 down
+1350 invoke none 0x0 0x0 down
 1400 release 2
-1400 invoke bluetooth 0x3 0x1 up
+1400 invoke none 0x0 0x0 up
 1450 release 24
 1450 invoke transparent 0x0 0x0 up
 1450 invoke transparent 0x0 0x0 up
@@ -12139,9 +12139,9 @@ scenario key-us-adjust-shift-p3
 1300 invoke key_press 0x700e1 0x0 down
 1300 report 07 mods=02 00.00.00.00.00.00
 1350 press 3
-1350 invoke bluetooth 0x3 0x2 down
+1350 invoke none 0x0 0x0 down
 1400 release 3
-1400 invoke bluetooth 0x3 0x2 up
+1400 invoke none 0x0 0x0 up
 1450 release 24
 1450 invoke transparent 0x0 0x0 up
 1450 invoke transparent 0x0 0x0 up
@@ -12180,9 +12180,9 @@ scenario key-us-adjust-shift-p4
 1300 invoke key_press 0x700e1 0x0 down
 1300 report 07 mods=02 00.00.00.00.00.00
 1350 press 4
-1350 invoke bluetooth 0x3 0x3 down
+1350 invoke none 0x0 0x0 down
 1400 release 4
-1400 invoke bluetooth 0x3 0x3 up
+1400 invoke none 0x0 0x0 up
 1450 release 24
 1450 invoke transparent 0x0 0x0 up
 1450 invoke transparent 0x0 0x0 up
@@ -12221,9 +12221,9 @@ scenario key-us-adjust-shift-p5
 1300 invoke key_press 0x700e1 0x0 down
 1300 report 07 mods=02 00.00.00.00.00.00
 1350 press 5
-1350 invoke bluetooth 0x3 0x4 down
+1350 invoke none 0x0 0x0 down
 1400 release 5
-1400 invoke bluetooth 0x3 0x4 up
+1400 invoke none 0x0 0x0 up
 1450 release 24
 1450 invoke transparent 0x0 0x0 up
 1450 invoke transparent 0x0 0x0 up
@@ -12794,9 +12794,9 @@ scenario key-us-adjust-shift-p18
 1300 invoke key_press 0x700e1 0x0 down
 1300 report 07 mods=02 00.00.00.00.00.00
 1350 press 18
-1350 invoke outputs 0x1 0x0 down
+1350 invoke none 0x0 0x0 down
 1400 release 18
-1400 invoke outputs 0x1 0x0 up
+1400 invoke none 0x0 0x0 up
 1450 release 24
 1450 invoke transparent 0x0 0x0 up
 1450 invoke transparent 0x0 0x0 up
@@ -12835,9 +12835,9 @@ scenario key-us-adjust-shift-p19
 1300 invoke key_press 0x700e1 0x0 down
 1300 report 07 mods=02 00.00.00.00.00.00
 1350 press 19
-1350 invoke outputs 0x2 0x0 down
+1350 invoke none 0x0 0x0 down
 1400 release 19
-1400 invoke outputs 0x2 0x0 up
+1400 invoke none 0x0 0x0 up
 1450 release 24
 1450 invoke transparent 0x0 0x0 up
 1450 invoke transparent 0x0 0x0 up
@@ -12876,9 +12876,9 @@ scenario key-us-adjust-shift-p20
 1300 invoke key_press 0x700e1 0x0 down
 1300 report 07 mods=02 00.00.00.00.00.00
 1350 press 20
-1350 invoke outputs 0x0 0x0 down
+1350 invoke none 0x0 0x0 down
 1400 release 20
-1400 invoke outputs 0x0 0x0 up
+1400 invoke none 0x0 0x0 up
 1450 release 24
 1450 invoke transparent 0x0 0x0 up
 1450 invoke transparent 0x0 0x0 up
@@ -13055,9 +13055,9 @@ scenario key-us-adjust-shift-p25
 1300 invoke key_press 0x700e1 0x0 down
 1300 report 07 mods=02 00.00.00.00.00.00
 1350 press 25
-1350 invoke bluetooth 0x0 0x0 down
+1350 invoke none 0x0 0x0 down
 1400 release 25
-1400 invoke bluetooth 0x0 0x0 up
+1400 invoke none 0x0 0x0 up
 1450 release 24
 1450 invoke transparent 0x0 0x0 up
 1450 invoke transparent 0x0 0x0 up
@@ -20245,9 +20245,9 @@ scenario key-jis-adjust-plain-p1
 1230 layer 4 on
 1230 layer 5 on
 1350 press 1
-1350 invoke bluetooth 0x3 0x0 down
+1350 invoke none 0x0 0x0 down
 1400 release 1
-1400 invoke bluetooth 0x3 0x0 up
+1400 invoke none 0x0 0x0 up
 1500 release 41
 1500 invoke lt_spc 0x3 0x7002c up
 1500 invoke momentary_layer 0x3 0x0 up
@@ -20276,9 +20276,9 @@ scenario key-jis-adjust-plain-p2
 1230 layer 4 on
 1230 layer 5 on
 1350 press 2
-1350 invoke bluetooth 0x3 0x1 down
+1350 invoke none 0x0 0x0 down
 1400 release 2
-1400 invoke bluetooth 0x3 0x1 up
+1400 invoke none 0x0 0x0 up
 1500 release 41
 1500 invoke lt_spc 0x3 0x7002c up
 1500 invoke momentary_layer 0x3 0x0 up
@@ -20307,9 +20307,9 @@ scenario key-jis-adjust-plain-p3
 1230 layer 4 on
 1230 layer 5 on
 1350 press 3
-1350 invoke bluetooth 0x3 0x2 down
+1350 invoke none 0x0 0x0 down
 1400 release 3
-1400 invoke bluetooth 0x3 0x2 up
+1400 invoke none 0x0 0x0 up
 1500 release 41
 1500 invoke lt_spc 0x3 0x7002c up
 1500 invoke momentary_layer 0x3 0x0 up
@@ -20338,9 +20338,9 @@ scenario key-jis-adjust-plain-p4
 1230 layer 4 on
 1230 layer 5 on
 1350 press 4
-1350 invoke bluetooth 0x3 0x3 down
+1350 invoke none 0x0 0x0 down
 1400 release 4
-1400 invoke bluetooth 0x3 0x3 up
+1400 invoke none 0x0 0x0 up
 1500 release 41
 1500 invoke lt_spc 0x3 0x7002c up
 1500 invoke momentary_layer 0x3 0x0 up
@@ -20369,9 +20369,9 @@ scenario key-jis-adjust-plain-p5
 1230 layer 4 on
 1230 layer 5 on
 1350 press 5
-1350 invoke bluetooth 0x3 0x4 down
+1350 invoke none 0x0 0x0 down
 1400 release 5
-1400 invoke bluetooth 0x3 0x4 up
+1400 invoke none 0x0 0x0 up
 1500 release 41
 1500 invoke lt_spc 0x3 0x7002c up
 1500 invoke momentary_layer 0x3 0x0 up
@@ -20814,9 +20814,9 @@ scenario key-jis-adjust-plain-p18
 1230 layer 4 on
 1230 layer 5 on
 1350 press 18
-1350 invoke outputs 0x1 0x0 down
+1350 invoke none 0x0 0x0 down
 1400 release 18
-1400 invoke outputs 0x1 0x0 up
+1400 invoke none 0x0 0x0 up
 1500 release 41
 1500 invoke lt_spc 0x3 0x7002c up
 1500 invoke momentary_layer 0x3 0x0 up
@@ -20845,9 +20845,9 @@ scenario key-jis-adjust-plain-p19
 1230 layer 4 on
 1230 layer 5 on
 1350 press 19
-1350 invoke outputs 0x2 0x0 down
+1350 invoke none 0x0 0x0 down
 1400 release 19
-1400 invoke outputs 0x2 0x0 up
+1400 invoke none 0x0 0x0 up
 1500 release 41
 1500 invoke lt_spc 0x3 0x7002c up
 1500 invoke momentary_layer 0x3 0x0 up
@@ -20876,9 +20876,9 @@ scenario key-jis-adjust-plain-p20
 1230 layer 4 on
 1230 layer 5 on
 1350 press 20
-1350 invoke outputs 0x0 0x0 down
+1350 invoke none 0x0 0x0 down
 1400 release 20
-1400 invoke outputs 0x0 0x0 up
+1400 invoke none 0x0 0x0 up
 1500 release 41
 1500 invoke lt_spc 0x3 0x7002c up
 1500 invoke momentary_layer 0x3 0x0 up
@@ -21058,9 +21058,9 @@ scenario key-jis-adjust-plain-p25
 1230 layer 4 on
 1230 layer 5 on
 1350 press 25
-1350 invoke bluetooth 0x0 0x0 down
+1350 invoke none 0x0 0x0 down
 1400 release 25
-1400 invoke bluetooth 0x0 0x0 up
+1400 invoke none 0x0 0x0 up
 1500 release 41
 1500 invoke lt_spc 0x3 0x7002c up
 1500 invoke momentary_layer 0x3 0x0 up
@@ -21905,9 +21905,9 @@ scenario key-jis-adjust-shift-p1
 1300 invoke key_press 0x700e1 0x0 down
 1300 report 07 mods=02 00.00.00.00.00.00
 1350 press 1
-1350 invoke bluetooth 0x3 0x0 down
+1350 invoke none 0x0 0x0 down
 1400 release 1
-1400 invoke bluetooth 0x3 0x0 up
+1400 invoke none 0x0 0x0 up
 1450 release 24
 1450 invoke transparent 0x0 0x0 up
 1450 invoke transparent 0x0 0x0 up
@@ -21950,9 +21950,9 @@ scenario key-jis-adjust-shift-p2
 1300 invoke key_press 0x700e1 0x0 down
 1300 report 07 mods=02 00.00.00.00.00.00
 1350 press 2
-1350 invoke bluetooth 0x3 0x1 down
+1350 invoke none 0x0 0x0 down
 1400 release 2
-1400 invoke bluetooth 0x3 0x1 up
+1400 invoke none 0x0 0x0 up
 1450 release 24
 1450 invoke transparent 0x0 0x0 up
 1450 invoke transparent 0x0 0x0 up
@@ -21995,9 +21995,9 @@ scenario key-jis-adjust-shift-p3
 1300 invoke key_press 0x700e1 0x0 down
 1300 report 07 mods=02 00.00.00.00.00.00
 1350 press 3
-1350 invoke bluetooth 0x3 0x2 down
+1350 invoke none 0x0 0x0 down
 1400 release 3
-1400 invoke bluetooth 0x3 0x2 up
+1400 invoke none 0x0 0x0 up
 1450 release 24
 1450 invoke transparent 0x0 0x0 up
 1450 invoke transparent 0x0 0x0 up
@@ -22040,9 +22040,9 @@ scenario key-jis-adjust-shift-p4
 1300 invoke key_press 0x700e1 0x0 down
 1300 report 07 mods=02 00.00.00.00.00.00
 1350 press 4
-1350 invoke bluetooth 0x3 0x3 down
+1350 invoke none 0x0 0x0 down
 1400 release 4
-1400 invoke bluetooth 0x3 0x3 up
+1400 invoke none 0x0 0x0 up
 1450 release 24
 1450 invoke transparent 0x0 0x0 up
 1450 invoke transparent 0x0 0x0 up
@@ -22085,9 +22085,9 @@ scenario key-jis-adjust-shift-p5
 1300 invoke key_press 0x700e1 0x0 down
 1300 report 07 mods=02 00.00.00.00.00.00
 1350 press 5
-1350 invoke bluetooth 0x3 0x4 down
+1350 invoke none 0x0 0x0 down
 1400 release 5
-1400 invoke bluetooth 0x3 0x4 up
+1400 invoke none 0x0 0x0 up
 1450 release 24
 1450 invoke transparent 0x0 0x0 up
 1450 invoke transparent 0x0 0x0 up
@@ -22712,9 +22712,9 @@ scenario key-jis-adjust-shift-p18
 1300 invoke key_press 0x700e1 0x0 down
 1300 report 07 mods=02 00.00.00.00.00.00
 1350 press 18
-1350 invoke outputs 0x1 0x0 down
+1350 invoke none 0x0 0x0 down
 1400 release 18
-1400 invoke outputs 0x1 0x0 up
+1400 invoke none 0x0 0x0 up
 1450 release 24
 1450 invoke transparent 0x0 0x0 up
 1450 invoke transparent 0x0 0x0 up
@@ -22757,9 +22757,9 @@ scenario key-jis-adjust-shift-p19
 1300 invoke key_press 0x700e1 0x0 down
 1300 report 07 mods=02 00.00.00.00.00.00
 1350 press 19
-1350 invoke outputs 0x2 0x0 down
+1350 invoke none 0x0 0x0 down
 1400 release 19
-1400 invoke outputs 0x2 0x0 up
+1400 invoke none 0x0 0x0 up
 1450 release 24
 1450 invoke transparent 0x0 0x0 up
 1450 invoke transparent 0x0 0x0 up
@@ -22802,9 +22802,9 @@ scenario key-jis-adjust-shift-p20
 1300 invoke key_press 0x700e1 0x0 down
 1300 report 07 mods=02 00.00.00.00.00.00
 1350 press 20
-1350 invoke outputs 0x0 0x0 down
+1350 invoke none 0x0 0x0 down
 1400 release 20
-1400 invoke outputs 0x0 0x0 up
+1400 invoke none 0x0 0x0 up
 1450 release 24
 1450 invoke transparent 0x0 0x0 up
 1450 invoke transparent 0x0 0x0 up
@@ -22999,9 +22999,9 @@ scenario key-jis-adjust-shift-p25
 1300 invoke key_press 0x700e1 0x0 down
 1300 report 07 mods=02 00.00.00.00.00.00
 1350 press 25
-1350 invoke bluetooth 0x0 0x0 down
+1350 invoke none 0x0 0x0 down
 1400 release 25
-1400 invoke bluetooth 0x0 0x0 up
+1400 invoke none 0x0 0x0 up
 1450 release 24
 1450 invoke transparent 0x0 0x0 up
 1450 invoke transparent 0x0 0x0 up

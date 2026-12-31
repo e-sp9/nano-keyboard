@@ -7,13 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 RECORD = ROOT / "firmware" / "record"
-IMAGES = (
-    "nano_left",
-    "nano_right",
-    "settings_reset",
-    "nano_left-logging",
-    "nano_right-logging",
-)
+IMAGES = ("nano", "nano-logging")
 
 
 @cache

@@ -6,7 +6,7 @@
  * and prints what happens. build-keysim.sh compiles the pinned ZMK sources
  * unchanged (the keymap, hold-tap, combos, conditional layers, mod-morph,
  * key press, layers, hid.c and hid_listener.c) and firmware/src/
- * behavior_unshifted_tap.c, with the devicetree and Kconfig of the nano_left
+ * behavior_unshifted_tap.c, with the devicetree and Kconfig of the nano
  * build. This file stands in for the kernel: a simulated clock, delayed work
  * that runs at its deadline, and the host end of the reports.
  *

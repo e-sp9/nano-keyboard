@@ -156,7 +156,7 @@ def test_base_keeps_independent_modifiers(generated, layer):
 
 def test_macro_slots_hold_the_table(generated, shipped):
     """The corner keys are what the table says, and the reference table is
-    empty at both ends. firmware/dist/SHA256SUMS and record/nano_left.dts
+    empty at both ends. firmware/dist/SHA256SUMS and record/nano.dts
     pin what this commit ships (tests/test_images.py)."""
     assert shipped.MACROS == SHIPPED_MACROS
     for token, pos in SLOTS.items():
@@ -185,23 +185,19 @@ def test_upper_layers_keep_modifiers_and_reach_every_symbol(generated, mode):
         assert reach.get(c), (mode, c)
 
 
-def test_adjust_layer_has_profiles_pairing_jis_toggle_and_both_halves_can_reboot():
+def test_adjust_layer_has_the_jis_toggle_and_a_restart_on_both_sides():
     adjust = FLAT["ADJUST"]
-    for i in range(5):
-        assert f"&bt BT_SEL {i}" in adjust
-    for key in (
-        "&bt BT_CLR",
-        "&out OUT_USB",
-        "&out OUT_BLE",
-        "&out OUT_TOG",
-        "&tog JIS_BASE",
-    ):
-        assert adjust.count(key) == 1, key
-    # &bootloader and &sys_reset act on the half whose key was pressed
+    assert adjust.count("&tog JIS_BASE") == 1
+    # the nine positions of the wireless v1's Bluetooth and output keys send nothing
+    assert [i for i, b in enumerate(adjust) if b == "&none"] == [
+        *range(1, 6),
+        *range(18, 21),
+        25,
+    ]
+    assert not re.search(r"&(bt|out)\b", g.KEYMAP.read_text())
     for behavior in ("&bootloader", "&sys_reset"):
         cols = {i % g.COLS for i, b in enumerate(adjust) if b == behavior}
         assert min(cols) < 6 <= max(cols), behavior
-    assert len(g.HOSTS) == 5
 
 
 def test_jis_layers_follow_the_us_layers(generated):
@@ -324,8 +320,7 @@ def test_documents_state_what_the_firmware_does():
     """The wording follows the pinned ZMK: the second key of a combo counts
     less than timeout-ms after the first press (combo.c), quick-tap less than
     quick-tap-ms after the press of the tap (behavior_hold_tap.c), a hold past
-    the term types nothing, and only the left half's reset brings US mode
-    back (behavior_reset.c acts on the half that sent the key)."""
+    the term types nothing, and either restart key brings US mode back."""
     figure = Figure()
     figure.feed(g.HTML.read_text())
     readme = (ROOT / "firmware" / "README.md").read_text()
@@ -353,14 +348,10 @@ def test_documents_state_what_the_firmware_does():
     assert "150 ms 未満" in row and "空白が入力される" in row
     adjust = g.flat(g.layers()["ADJUST"])
     assert (adjust[13], adjust[10]) == ("RESET_L", "RESET_R")  # A and P
-    assert (
-        g.KEYS["RESET_L"][1] == "左を\n再起動"
-        and g.KEYS["RESET_R"][1] == "右を\n再起動"
-    )
-    assert g.KEYS["RESET_L"][1] in figure.text and g.KEYS["RESET_R"][1] in figure.text
+    assert g.KEYS["RESET_L"] == g.KEYS["RESET_R"] == ("&sys_reset", "再起動", "system")
+    assert figure.text.count("再起動すると US に戻ります") == 1
     for text in (flashing, readme):
         assert "A の位置" in text and "P の位置" in text
-    assert "「左を再起動」" in flashing and "「右を再起動」" in flashing
 
 
 def test_documents_point_at_the_figure():

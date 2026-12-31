@@ -1,113 +1,97 @@
 # SPDX-License-Identifier: MIT
-"""Place components in Step 1 axes, before the bottom flip and final rotation."""
+"""Placements in case coordinates. Angles are viewed from the component side."""
 
 import json
 from pathlib import Path
 
-import step1_architecture as a
+import v2_architecture as v
 from netlist import load
-from shapely.geometry import Point, Polygon
-from shapely.ops import unary_union
-
-s = a.Stack()
-e = a.electronics(s)
 
 
-def centre(shape):
-    x, y, _, X, Y, _ = shape.bounding_box()
-    return [(x + X) / 2, (y + Y) / 2]
-
-
-def section(shape, z):
-    return [Polygon(q) for q in shape.slice(z).to_polygons()]
-
-
-board = max(section(a.keyboard(s)["main"], s.base + 0.4), key=lambda p: p.area)
-slide = unary_union(section(e["slide"], s.base + 0.2)).bounds
-pos = {f"SW{i}": [x, y, 0] for i, (x, y) in enumerate(a.SEATS, 1)}
-pos.update({f"H{i}": [x, y, 0] for i, (x, y) in enumerate(a.PCB_SCREWS, 1)})
-pos.update(
-    J1=[a.MOUTH, centre(e["USB"])[1], 90],
-    J2=[centre(e["BAT+"])[0], (centre(e["BAT+"])[1] + centre(e["BAT-"])[1]) / 2, 0],
-    J3=centre(e["SWD"]) + [0],
-    U1=centre(e["Raytac"]) + [-90],
-    D25=centre(e["LED"]) + [0],
-    U5=centre(e["Hall"]) + [90],
-    SW25=centre(e["reset"]) + [0],
-    SW26=[(slide[0] + slide[2]) / 2, (slide[1] + slide[3]) / 2, 90],
-)
-pos.update(
-    F1=(82.72, 1.45, 180),
-    Q1=(87.25, 1.3, 0),
-    Q2=(91.42, -0.85, 180),
-    Q3=(85.95, -2.4, 180),
-    R13=(90.65, 2.05, 180),
-    R14=(88.75, -3.45, -90),
-    JP4=(90.7, 4.8, -90),
-    U2=(82.95, 7.55, 180),
-    C1=(83.6, 4.75, 0),
-    C2=(79.15, 7.75, 0),
-    R5=(85.8, 9.45, -90),
-    R7=(80.5, 5.05, 0),
-    U3=(96.9, 20.5, 0),
-    C5=(96.1, 17.85, 90),
-    R9=(99.3, 20.5, 90),
-    R8=(100.25, 24, 90),
-    JP3=(92.5, 18.7, 180),
-    U4=(91.6, 12.75, 0),
-    C6=(88.5, 12.35, 90),
-    C7=(94.65, 11.45, 90),
-    U6=(96.35, 0, 0),
-    R1=(98.7, 2.9, 0),
-    R2=(98.7, -2.9, 0),
-    R15=(92.05, -17.4, 90),
-    R16=(93.35, -17.4, 90),
-    C3=(89.05, -19.65, -90),
-    R3=(89.15, -16.2, 90),
-    R4=(87.2, -20, 90),
-    C4=(102.65, -9.6, 0),
-    C8=(88.55, -22.85, 0),
-    R10=(88.65, -24.85, 180),
-    R11=(88.65, -26.05, 0),
-    Y1=(88, -30.35, 180),
-    C9=(89.19, -28.18, 0),
-    C10=(86.48, -27.42, 90),
-    R17=(83.05, -3.8, 180),
-    R18=(83.65, -7.45, 180),
-    D26=(99.4, -13.35, 180),
-    R12=(99.4, -11.55, 0),
-    TP1=(96.6, 5.6, 0),
-    TP7=(93.6, 5.6, 0),
-    TP6=(86.55, -14.2, 0),
-    TP8=(83.55, -14.2, 0),
-    TP2=(90, 8.55, 0),
-    TP3=(95.9, 14.55, 0),
-    TP4=(98.8, 15.4, 0),
-    TP5=(85.55, 12.55, 0),
-)
-for i in range(24):
-    row, col = divmod(i, 6)
-    pos[f"D{i + 1}"] = (11 + 13 * col, [30.75, 24.75, -24.75, -30.75][row], 180)
-out = Path(".scratch/a2")
-out.mkdir(exist_ok=True, parents=True)
-n = load()
-assert set(pos) == set(n.comps)
-rib = section(a.housing(s)["body"], s.base - 0.01)
-# Round outwards so the chords of the polygons also clear the metal.
-contacts = unary_union([p for p in rib if p.intersects(board)]).intersection(board)
-contacts = contacts.buffer(0.303, quad_segs=16)
-heads = [Point(q).buffer(1.405, quad_segs=24) for q in a.PCB_SCREWS]
-(out / "data.json").write_text(
-    json.dumps(
-        [
-            list(board.simplify(0.00001).exterior.coords),
-            pos,
-            n.comps,
-            {k: sorted(v) for k, v in n.nets.items()},
-            a.ANT,
-            [list(p.exterior.coords) for p in contacts.geoms],
-            a.PCB,
-            [list(p.exterior.coords) for p in heads],
-        ]
+def placements(n):
+    pos = {}
+    for ref, d in n.comps.items():
+        if d.get("Seat"):
+            x, y = map(float, d["Seat"].split(","))
+            pos[ref] = (x, y, 0)
+            if ref.startswith("SW"):
+                dx = x + 3.55 if abs(x) > 10 else (16.6 if x > 0 else -16.6)
+                pos["D" + ref[2:]] = (dx, y - 2.65, 0)
+    pos.update(
+        J1=(76.5, 35.15, 180),
+        J2=(9, -27.8, 180),
+        J3=(-9, -27.8, 180),
+        U1=(77.1, 8.0, 0),
+        U2=(81.55, 15.75, 0),
+        U3=(65, 23, 180),
+        U4=(76.5, 23.7, 0),
+        F1=(71.5, 25.1, 270),
+        C1=(68.45, 23.6, 180),
+        C2=(68.45, 21.45, 180),
+        C3=(62.2, 23, 90),
+        R1=(79.6, 24.65, 0),
+        R2=(73.5, 24.65, 90),
+        R3=(76.55, 13.35, 270),
+        R4=(75.45, 13.35, 270),
+        R5=(77.25, 16, 270),
+        R6=(75.75, 16, 270),
+        C4=(82.9, 9.05, 180),
+        C5=(82.9, 7.55, 180),
+        C6=(76.85, 2.75, 270),
+        C11=(75.75, 2.75, 270),
+        C7=(71.8, 7, 0),
+        C8=(71.8, 10.6, 0),
+        C10=(73.25, 13.35, 90),
+        C14=(74.35, 13.35, 90),
+        C15=(74.2, 15.7, 90),
+        C9=(77.65, 13.35, 90),
+        C12=(78.75, 13.35, 90),
+        C13=(79.65, 18.05, 180),
+        R8=(85.4, 14.6, 0),
+        R9=(85.4, 13.3, 180),
+        JP1=(88.8, 14.5, 180),
+        Y1=(79, -0.25, 180),
+        R7=(78.9, 2.75, 0),
+        C16=(75.5, 0.55, 0),
+        C17=(82.5, -1.1, 180),
+        R10=(74.65, 2.75, 270),
+        JP2=(72.2, 1.05, 0),
+        TP1=(72, 21.1, 0),
+        TP2=(68.65, 28.6, 0),
+        TP3=(60, 22.5, 0),
+        TP4=(71.8, 16.8, 0),
+        TP5=(60, 27, 0),
+        TP6=(88.8, 10.3, 0),
+        TP7=(75.55, -3, 0),
+        TP8=(72.55, -3, 0),
+        D4=(63.05, 19.7, 0),
+        D10=(62, 5.85, 0),
+        D5=(82.1, 21.5, 0),
+        D11=(85.1, 6, 0),
     )
-)
+    for i in range(10):
+        pos[f"R{11 + i}"] = (64.85, -4.5 + i * 1.2, 180)
+    assert set(pos) == set(n.comps)
+    return pos
+
+
+def outline(side):
+    b = v.board(v.Spec(), side).project()
+    return [
+        [round(x, 6), round(y, 6)]
+        for x, y in max(b.to_polygons(), key=lambda a: abs(v.C([a]).area()))
+    ]
+
+
+if __name__ == "__main__":
+    n = load()
+    Path(".scratch/a2/data.json").write_text(
+        json.dumps(
+            [
+                [outline(s) for s in "RL"],
+                placements(n),
+                n.comps,
+                {k: sorted(ns) for k, ns in n.nets.items()},
+            ]
+        )
+    )

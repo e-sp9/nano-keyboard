@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: MIT
 """Generate the pin-dependent ZMK devicetree fragments from pcb/pinmap.toml.
 
-The left half is the same board turned 180 degrees about Z, so board row r,
-column c sits at keyboard row 3 - r, column 5 - c. The right half keeps its
-own rows and adds 6 to the column.
+One RP2040 scans the whole keyboard, so the matrix is the keyboard: row 0 is
+the rear row, columns 0-5 are the left board and 6-11 the right board, both
+counted from the user's left.
 
     python firmware/gen_devicetree.py
 """
@@ -22,41 +22,13 @@ HEAD = """/*
  */
 """
 
-# Battery ADC channel. The 0.6 V internal reference with gain 1 gives a 0.6 V
-# input range; the divider output stays below 0.3 V (pcb/DESIGN.md), so one
-# count is 0.146 mV at the pin. 40 us acquisition allows up to 800 kOhm of
-# source resistance (nRF52840 PS v1.11, SAADC acquisition time table); the
-# divider is 140 kOhm.
-ADC_GAIN = "ADC_GAIN_1"
-ADC_REFERENCE_MV = 600
-ADC_ACQ_US = 40
-ADC_RESOLUTION = 12
-ADC_OVERSAMPLING = 4  # 2^4 samples averaged
-BATTERY_MAX_V = 4.23  # charger output upper limit
-
 
 def gpio(pin):
-    port, num = pin[1:].split(".")
-    return f"&gpio{port} {int(num)}"
-
-
-def transform(rows, cols):
-    """Keyboard position (row, column 0..11) -> matrix RC(row, column)."""
-    table = []
-    for r in range(rows):
-        left = [(rows - 1 - r, cols - 1 - c) for c in range(cols)]
-        right = [(r, cols + c) for c in range(cols)]
-        table.append(left + right)
-    return table
+    return f"&gpio0 {int(pin.removeprefix('GPIO'))}"
 
 
 def pins():
     m = PINMAP["matrix"]
-    v = PINMAP["signals"]["VBAT_SENSE"]
-    divider = v["bottom_ohms"] / (v["top_ohms"] + v["bottom_ohms"])
-    assert (
-        ADC_GAIN == "ADC_GAIN_1" and BATTERY_MAX_V * divider < ADC_REFERENCE_MV / 1000
-    )
     rows = "\n            , ".join(
         f"<{gpio(p)} (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>" for p in m["row_pins"]
     )
@@ -64,17 +36,13 @@ def pins():
         f"<{gpio(p)} GPIO_ACTIVE_HIGH>" for p in m["col_pins"]
     )
     grid = "\n".join(
-        "            " + " ".join(f"RC({a},{b})" for a, b in row)
-        for row in transform(m["rows"], m["cols"])
+        "            " + " ".join(f"RC({r},{c})" for c in range(m["cols"]))
+        for r in range(m["rows"])
     )
     return f"""{HEAD}
-#include <zephyr/dt-bindings/adc/adc.h>
-#include <zephyr/dt-bindings/adc/nrf-saadc.h>
-
 / {{
     kscan0: kscan {{
         compatible = "zmk,kscan-gpio-matrix";
-        wakeup-source;
         diode-direction = "{m["diode_direction"]}";
 
         row-gpios
@@ -86,36 +54,14 @@ def pins():
             ;
     }};
 
-    vbatt: vbatt {{
-        compatible = "e-sp9,nano-battery";
-        io-channels = <&adc {v["ain"]}>;
-        output-ohms = <{v["bottom_ohms"]}>;
-        full-ohms = <{v["top_ohms"] + v["bottom_ohms"]}>;
-    }};
-
     matrix_transform0: keymap_transform_0 {{
         compatible = "zmk,matrix-transform";
-        columns = <{2 * m["cols"]}>;
+        columns = <{m["cols"]}>;
         rows = <{m["rows"]}>;
 
         map = <
 {grid}
         >;
-    }};
-}};
-
-&adc {{
-    #address-cells = <1>;
-    #size-cells = <0>;
-
-    channel@{v["ain"]} {{
-        reg = <{v["ain"]}>;
-        zephyr,gain = "{ADC_GAIN}";
-        zephyr,reference = "ADC_REF_INTERNAL";
-        zephyr,acquisition-time = <ADC_ACQ_TIME(ADC_ACQ_TIME_MICROSECONDS, {ADC_ACQ_US})>;
-        zephyr,input-positive = <NRF_SAADC_AIN{v["ain"]}>;
-        zephyr,resolution = <{ADC_RESOLUTION}>;
-        zephyr,oversampling = <{ADC_OVERSAMPLING}>;
     }};
 }};
 """
@@ -126,7 +72,7 @@ def layouts():
     keys = "\n            , ".join(
         f"<&key_physical_attrs 100 100 {100 * c:4d} {100 * r:3d} 0 0 0>"
         for r in range(m["rows"])
-        for c in range(2 * m["cols"])
+        for c in range(m["cols"])
     )
     return f"""{HEAD}
 #include <physical_layouts.dtsi>

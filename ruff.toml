@@ -1,0 +1,2 @@
+# The cost guard is copied unchanged from its own project.
+extend-exclude = ["pcb/tools/jlcpcb_cost_guard.py"]

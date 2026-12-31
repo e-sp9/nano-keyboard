@@ -23,6 +23,7 @@ code { font-family: ui-monospace, Menlo, monospace; font-size: 12px; background:
 .k.host { background: #ffe3c2; border-color: #e7a865; font-size: 11px; font-weight: 600; }
 .k.macro { background: #fff6cc; border-color: #d9bd4a; font-size: 11px; }
 .k.jis { background: #ffd9e6; border-color: #e07aa0; font-weight: 600; }
+.k.none { background: #f0f0f3; border-color: #e3e3e8; }
 .k.combo { box-shadow: inset 0 -4px 0 #e7a865; }
 .k.trans { background: transparent; border-style: dashed; color: #aeaeb2; }
 .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; margin: 8px 0; }
@@ -50,8 +51,8 @@ td:first-child, td code { white-space: nowrap; }
 }
 </style></head><body>
 <h1>nano のキーマップ</h1>
-<p>4 行 12 列、48 キーです。左の 6 列が左手側、右の 6 列が右手側です。US 配列の MacBook と同じ並びを基本にし、ホストの配列は US（英語）を前提にしています。JIS 配列のホストでは、Adjust 層で US-on-JIS モードに切り替えると同じ文字が出ます。この図と ZMK のキーマップの生成元は <code>firmware/keymap/gen_keymap.py</code> です。</p>
-<div class="legend"><span><i class="k mod"></i>修飾キー</span><span><i class="k layer"></i>Space（長押しでレイヤー）</span><span><i class="k char"></i>文字</span><span><i class="k edit"></i>編集</span><span><i class="k nav"></i>移動・F キー・音量</span><span><i class="k system"></i>接続と書き込み</span><span><i class="k host"></i>ホスト配列の切り替え</span><span><i class="k macro"></i>マクロ枠</span><span><i class="k jis"></i>JIS モードで送るキーが変わる</span><span><i class="k trans"></i>下の層のまま</span></div>
+<p>4 行 12 列、48 キーです。左の 6 列が左の基板、右の 6 列が右の基板にあります。US 配列の MacBook と同じ並びを基本にし、ホストの配列は US（英語）を前提にしています。JIS 配列のホストでは、Adjust 層で US-on-JIS モードに切り替えると同じ文字が出ます。この図と ZMK のキーマップの生成元は <code>firmware/keymap/gen_keymap.py</code> です。</p>
+<div class="legend"><span><i class="k mod"></i>修飾キー</span><span><i class="k layer"></i>Space（長押しでレイヤー）</span><span><i class="k char"></i>文字</span><span><i class="k edit"></i>編集</span><span><i class="k nav"></i>移動・F キー・音量</span><span><i class="k system"></i>再起動と書き込み</span><span><i class="k host"></i>ホスト配列の切り替え</span><span><i class="k macro"></i>マクロ枠</span><span><i class="k jis"></i>JIS モードで送るキーが変わる</span><span><i class="k trans"></i>下の層のまま</span><span><i class="k none"></i>何も送らない</span></div>
 <h2>Base（US）</h2>
 <div class="board" data-context="Base" data-mode="US"><div class="half"><div class="k edit" data-pos="0">Tab</div><div class="k char" data-pos="1">Q</div><div class="k char" data-pos="2">W</div><div class="k char" data-pos="3">E</div><div class="k char" data-pos="4">R</div><div class="k char" data-pos="5">T</div><div class="k mod" data-pos="12">Ctrl</div><div class="k char" data-pos="13">A</div><div class="k char" data-pos="14">S</div><div class="k combo" data-pos="15">D</div><div class="k combo" data-pos="16">F</div><div class="k char" data-pos="17">G</div><div class="k mod" data-pos="24">Shift</div><div class="k char" data-pos="25">Z</div><div class="k char" data-pos="26">X</div><div class="k char" data-pos="27">C</div><div class="k char" data-pos="28">V</div><div class="k char" data-pos="29">B</div><div class="k macro" data-pos="36">マクロ
 （空き）</div><div class="k edit" data-pos="37">Esc</div><div class="k char" data-pos="38">`</div><div class="k mod" data-pos="39">Opt</div><div class="k mod" data-pos="40">Cmd</div><div class="k layer" data-pos="41">Space
@@ -82,30 +83,20 @@ td:first-child, td code { white-space: nowrap; }
 長押し Raise</div><div class="k trans" data-pos="43">Cmd</div><div class="k trans" data-pos="44">Opt</div><div class="k trans" data-pos="45">&#x27;</div><div class="k trans" data-pos="46">-</div><div class="k trans" data-pos="47">マクロ
 （空き）</div></div></div>
 <h2>Adjust（左右の Space を両方とも長押し）</h2>
-<div class="board" data-context="Adjust" data-mode="US"><div class="half"><div class="k system" data-pos="0">左を
-書き込み
-モード</div><div class="k system" data-pos="1">BT 0
-Mac</div><div class="k system" data-pos="2">BT 1
-iPad</div><div class="k system" data-pos="3">BT 2
-Z Fold</div><div class="k system" data-pos="4">BT 3
-スマホ</div><div class="k system" data-pos="5">BT 4
-予備</div><div class="k trans" data-pos="12">Ctrl</div><div class="k system" data-pos="13">左を
-再起動</div><div class="k trans" data-pos="14">F12</div><div class="k trans" data-pos="15">⏮</div><div class="k trans" data-pos="16">⏯</div><div class="k trans" data-pos="17">⏭</div><div class="k trans" data-pos="24">Shift</div><div class="k system" data-pos="25">接続先の
-ペア消去</div><div class="k trans" data-pos="26">Bri+</div><div class="k trans" data-pos="27">Mute</div><div class="k trans" data-pos="28">Vol−</div><div class="k trans" data-pos="29">Vol+</div><div class="k trans" data-pos="36">マクロ
+<div class="board" data-context="Adjust" data-mode="US"><div class="half"><div class="k system" data-pos="0">書き込み
+モード</div><div class="k none" data-pos="1"></div><div class="k none" data-pos="2"></div><div class="k none" data-pos="3"></div><div class="k none" data-pos="4"></div><div class="k none" data-pos="5"></div><div class="k trans" data-pos="12">Ctrl</div><div class="k system" data-pos="13">再起動</div><div class="k trans" data-pos="14">F12</div><div class="k trans" data-pos="15">⏮</div><div class="k trans" data-pos="16">⏯</div><div class="k trans" data-pos="17">⏭</div><div class="k trans" data-pos="24">Shift</div><div class="k none" data-pos="25"></div><div class="k trans" data-pos="26">Bri+</div><div class="k trans" data-pos="27">Mute</div><div class="k trans" data-pos="28">Vol−</div><div class="k trans" data-pos="29">Vol+</div><div class="k trans" data-pos="36">マクロ
 （空き）</div><div class="k trans" data-pos="37">Esc</div><div class="k trans" data-pos="38">`</div><div class="k trans" data-pos="39">Opt</div><div class="k trans" data-pos="40">Cmd</div><div class="k trans" data-pos="41">Space
-長押し Lower</div></div><div class="half"><div class="k trans" data-pos="6">F6</div><div class="k trans" data-pos="7">F7</div><div class="k trans" data-pos="8">F8</div><div class="k trans" data-pos="9">F9</div><div class="k system" data-pos="10">右を
-再起動</div><div class="k system" data-pos="11">右を
-書き込み
-モード</div><div class="k system" data-pos="18">USB へ</div><div class="k system" data-pos="19">BT へ</div><div class="k system" data-pos="20">USB⇔BT</div><div class="k host" data-pos="21">US⇔JIS
+長押し Lower</div></div><div class="half"><div class="k trans" data-pos="6">F6</div><div class="k trans" data-pos="7">F7</div><div class="k trans" data-pos="8">F8</div><div class="k trans" data-pos="9">F9</div><div class="k system" data-pos="10">再起動</div><div class="k system" data-pos="11">書き込み
+モード</div><div class="k none" data-pos="18"></div><div class="k none" data-pos="19"></div><div class="k none" data-pos="20"></div><div class="k host" data-pos="21">US⇔JIS
 ホスト
 配列</div><div class="k trans" data-pos="22">)</div><div class="k trans" data-pos="23">Enter</div><div class="k trans" data-pos="30">Home</div><div class="k trans" data-pos="31">PgDn</div><div class="k trans" data-pos="32">PgUp</div><div class="k trans" data-pos="33">End</div><div class="k trans" data-pos="34">\</div><div class="k trans" data-pos="35">Shift</div><div class="k trans" data-pos="42">Space
 長押し Raise</div><div class="k trans" data-pos="43">Cmd</div><div class="k trans" data-pos="44">Opt</div><div class="k trans" data-pos="45">&#x27;</div><div class="k trans" data-pos="46">-</div><div class="k trans" data-pos="47">マクロ
 （空き）</div></div></div>
 <p class="note">点線のキーは Adjust では透過で、Raise、Lower、Base の順に下の層のキーが働きます。図はその働くキーを示しています。Raise と Adjust の図は US モードでも JIS モードでも同じです。US⇔JIS は L の位置です。</p>
-<p class="note">書き込みモードと再起動は、押した側の半分だけに働きます。そのため左右の両方に置き、図では「左を」「右を」で分けました。US と JIS のどちらのモードかは、左手側（ZMK の central）が覚えています。US に戻るのは、左を再起動したとき（A の位置）と、左右の電源を入れ直したときです。右を再起動しても（P の位置）、再起動するのは右手側だけで、JIS モードはそのまま残ります。</p>
+<p class="note">書き込みモードと再起動は、左右のどちらのキーを押しても nano 全体に働きます。片手だけでも押せるように、左右の両方に置きました。灰色の 9 個は、無線の v1 で接続先と出力を選んでいた位置です。有線の v2 では何も送りません。US と JIS のどちらのモードかは電源が入っている間だけ覚え、再起動すると US に戻ります。</p>
 <h2>JIS 配列のホストで使う（US-on-JIS モード）</h2>
 <p>ホストの OS の配列が JIS のときは、Adjust 層の US⇔JIS を押してから両方の Space を離します。もう一度押すと US に戻ります。キーの位置と打ち方は US モードと同じです。US 配列と JIS 配列で出る文字の違う 22 の記号だけ、JIS のホストで同じ文字になるキーを送ります。</p>
-<p>HID の規格には、ホストの配列をキーボードに伝える仕組みがありません。そのため切り替えは手で行います。電源を入れ直したときと、左を再起動したときは US に戻ります。右だけを再起動したときは JIS モードのままです。ケースを閉じると電源が切れるので、開いたら切り替え直してください。</p>
+<p>HID の規格には、ホストの配列をキーボードに伝える仕組みがありません。そのため切り替えは手で行います。USB ケーブルを抜き差ししたときと、再起動したときは US に戻ります。ケースを閉じても、ケーブルがつながっている間はモードが残ります。</p>
 <h3>JIS モードの Base（色の付いたキーが変わる）</h3>
 <div class="board" data-context="Base" data-mode="JIS"><div class="half"><div class="k edit" data-pos="0">Tab</div><div class="k char" data-pos="1">Q</div><div class="k char" data-pos="2">W</div><div class="k char" data-pos="3">E</div><div class="k char" data-pos="4">R</div><div class="k char" data-pos="5">T</div><div class="k mod" data-pos="12">Ctrl</div><div class="k char" data-pos="13">A</div><div class="k char" data-pos="14">S</div><div class="k char" data-pos="15">D</div><div class="k char" data-pos="16">F</div><div class="k char" data-pos="17">G</div><div class="k mod" data-pos="24">Shift</div><div class="k char" data-pos="25">Z</div><div class="k char" data-pos="26">X</div><div class="k char" data-pos="27">C</div><div class="k char" data-pos="28">V</div><div class="k char" data-pos="29">B</div><div class="k macro" data-pos="36">マクロ
 （空き）</div><div class="k edit" data-pos="37">Esc</div><div class="k jis" data-pos="38">`</div><div class="k mod" data-pos="39">Opt</div><div class="k mod" data-pos="40">Cmd</div><div class="k layer" data-pos="41">Space

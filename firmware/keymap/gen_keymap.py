@@ -123,25 +123,19 @@ KEYS = {
     "PREV": ("&kp C_PREV", "⏮", "media"),
     "PLAY": ("&kp C_PLAY_PAUSE", "⏯", "media"),
     "NEXT": ("&kp C_NEXT", "⏭", "media"),
-    "BT_CLR": ("&bt BT_CLR", "接続先の\nペア消去", "system"),
-    "OUT_USB": ("&out OUT_USB", "USB へ", "system"),
-    "OUT_BLE": ("&out OUT_BLE", "BT へ", "system"),
-    "OUT_TOG": ("&out OUT_TOG", "USB⇔BT", "system"),
     "JIS_TOG": ("&tog JIS_BASE", "US⇔JIS\nホスト\n配列", "host"),
-    # &bootloader and &sys_reset act on the half whose key was pressed
-    # (behavior_reset.c, locality event source). The left half holds the layer
-    # state, so only its reset brings US mode back.
-    "BOOT_L": ("&bootloader", "左を\n書き込み\nモード", "system"),
-    "BOOT_R": ("&bootloader", "右を\n書き込み\nモード", "system"),
-    "RESET_L": ("&sys_reset", "左を\n再起動", "system"),
-    "RESET_R": ("&sys_reset", "右を\n再起動", "system"),
+    # One RP2040 runs the whole keyboard, so either key of a pair restarts all
+    # of it, and US mode comes back.
+    "BOOT_L": ("&bootloader", "書き込み\nモード", "system"),
+    "BOOT_R": ("&bootloader", "書き込み\nモード", "system"),
+    "RESET_L": ("&sys_reset", "再起動", "system"),
+    "RESET_R": ("&sys_reset", "再起動", "system"),
+    # Adjust positions that held the Bluetooth and output keys of the wireless
+    # v1. &none, not &trans: nothing may show through from the layers below.
+    "NONE": ("&none", "", "none"),
 }
 for token, spec in MACROS.items():
     KEYS[token] = (spec["binding"], spec["label"] or "マクロ\n（空き）", "macro")
-# Profiles 0-4 (CONFIG_BT_MAX_CONN gives ZMK five). Names are the owner's hosts.
-HOSTS = ("Mac", "iPad", "Z Fold", "スマホ", "予備")
-for i, name in enumerate(HOSTS):
-    KEYS[f"BT{i}"] = (f"&bt BT_SEL {i}", f"BT {i}\n{name}", "system")
 
 # Character keys: token -> ZMK key code. The US host types the label.
 CHARS = {
@@ -275,10 +269,10 @@ RAISE = """
     _ _     _     _    _     _        _    _    _    _     _   _
 """
 ADJUST = """
-    BOOT_L BT0     BT1 BT2 BT3 BT4    _       _       _       _       RESET_R BOOT_R
-    _      RESET_L _   _   _   _      OUT_USB OUT_BLE OUT_TOG JIS_TOG _       _
-    _      BT_CLR  _   _   _   _      _       _       _       _       _       _
-    _      _       _   _   _   _      _       _       _       _       _       _
+    BOOT_L NONE    NONE NONE NONE NONE    _    _    _    _       RESET_R BOOT_R
+    _      RESET_L _    _    _    _       NONE NONE NONE JIS_TOG _       _
+    _      NONE    _    _    _    _       _    _    _    _       _       _
+    _      _       _    _    _    _       _    _    _    _       _       _
 """
 KEEP_THROUGH = {"mod", "layer"}
 
@@ -516,9 +510,7 @@ def keymap():
  */
 
 #include <behaviors.dtsi>
-#include <dt-bindings/zmk/bt.h>
 #include <dt-bindings/zmk/keys.h>
-#include <dt-bindings/zmk/outputs.h>
 
 {defines}
 
@@ -579,6 +571,7 @@ code { font-family: ui-monospace, Menlo, monospace; font-size: 12px; background:
 .k.host { background: #ffe3c2; border-color: #e7a865; font-size: 11px; font-weight: 600; }
 .k.macro { background: #fff6cc; border-color: #d9bd4a; font-size: 11px; }
 .k.jis { background: #ffd9e6; border-color: #e07aa0; font-weight: 600; }
+.k.none { background: #f0f0f3; border-color: #e3e3e8; }
 .k.combo { box-shadow: inset 0 -4px 0 #e7a865; }
 .k.trans { background: transparent; border-style: dashed; color: #aeaeb2; }
 .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; margin: 8px 0; }
@@ -830,11 +823,12 @@ def keymap_html():
         ("char", "文字"),
         ("edit", "編集"),
         ("nav", "移動・F キー・音量"),
-        ("system", "接続と書き込み"),
+        ("system", "再起動と書き込み"),
         ("host", "ホスト配列の切り替え"),
         ("macro", "マクロ枠"),
         ("jis", "JIS モードで送るキーが変わる"),
         ("trans", "下の層のまま"),
+        ("none", "何も送らない"),
     )
     legend = "".join(f'<span><i class="k {k}"></i>{n}</span>' for k, n in kinds)
     ht = SPACE_HOLD_TAP
@@ -1021,7 +1015,7 @@ def keymap_html():
         f"<style>{CSS}</style></head><body>",
         "<h1>nano のキーマップ</h1>",
         para(
-            "4 行 12 列、48 キーです。左の 6 列が左手側、右の 6 列が右手側です。",
+            "4 行 12 列、48 キーです。左の 6 列が左の基板、右の 6 列が右の基板にあります。",
             "US 配列の MacBook と同じ並びを基本にし、ホストの配列は US（英語）を前提にしています。",
             "JIS 配列のホストでは、Adjust 層で US-on-JIS モードに切り替えると同じ文字が出ます。",
             f"この図と ZMK のキーマップの生成元は {code('firmware/keymap/gen_keymap.py')} です。",
@@ -1076,11 +1070,10 @@ def keymap_html():
             note=True,
         ),
         para(
-            "書き込みモードと再起動は、押した側の半分だけに働きます。",
-            "そのため左右の両方に置き、図では「左を」「右を」で分けました。",
-            "US と JIS のどちらのモードかは、左手側（ZMK の central）が覚えています。",
-            "US に戻るのは、左を再起動したとき（A の位置）と、左右の電源を入れ直したときです。",
-            "右を再起動しても（P の位置）、再起動するのは右手側だけで、JIS モードはそのまま残ります。",
+            "書き込みモードと再起動は、左右のどちらのキーを押しても nano 全体に働きます。",
+            "片手だけでも押せるように、左右の両方に置きました。",
+            "灰色の 9 個は、無線の v1 で接続先と出力を選んでいた位置です。有線の v2 では何も送りません。",
+            "US と JIS のどちらのモードかは電源が入っている間だけ覚え、再起動すると US に戻ります。",
             note=True,
         ),
         "<h2>JIS 配列のホストで使う（US-on-JIS モード）</h2>",
@@ -1093,9 +1086,8 @@ def keymap_html():
         para(
             "HID の規格には、ホストの配列をキーボードに伝える仕組みがありません。",
             "そのため切り替えは手で行います。",
-            "電源を入れ直したときと、左を再起動したときは US に戻ります。",
-            "右だけを再起動したときは JIS モードのままです。",
-            "ケースを閉じると電源が切れるので、開いたら切り替え直してください。",
+            "USB ケーブルを抜き差ししたときと、再起動したときは US に戻ります。",
+            "ケースを閉じても、ケーブルがつながっている間はモードが残ります。",
         ),
         "<h3>JIS モードの Base（色の付いたキーが変わる）</h3>",
         board("Base", "JIS", kinds=dict.fromkeys(jis_base, "jis")),
