@@ -13,6 +13,7 @@ import pytest
 import step2_print
 import v2_architecture as v
 import v2_print as p
+import v2_spring as spring
 from nano import box
 from step2_paths import floating
 
@@ -72,6 +73,66 @@ def test_paper_pattern():
     assert np.ptp(np.vstack(paths)[:, 0]) == pytest.approx(
         v.Flex(p.S, 180).length, abs=0.0001
     )
+
+
+@pytest.mark.parametrize("side", "RL")
+def test_bed_bevels(side):
+    # Measure two sections through the first layer in actual print orientation.
+    case = PLATES["v2_02_case_u"]
+    for name in ("guide", "sled", "retainer", "stop"):
+        part = case[f"{name}_{side}"][0]
+        x, y, z, X, Y, _ = part.bounding_box()
+        if name == "guide":
+            # The bevel reaches just into the curved end of the guide.
+            x = v.SPINE_X + v.FPC_T / 2
+        for dz in (0.01, 0.15):
+            inset = 0.20 - dz
+            assert part.slice(z + dz).bounds() == pytest.approx(
+                (x + inset, y + inset, X - inset, Y - inset)
+            )
+
+
+def test_meander():
+    for items in PLATES.values():
+        for side in "RL":
+            part = items[f"spring_{side}"][0]
+            assert len(part.decompose()) == 1
+            assert len(part.slice(0.1).to_polygons()) == 3
+            assert part.bounding_box()[5] == pytest.approx(0.96)
+    deltas = [spring.extension(v.Flex(p.S, a)) for a in range(0, 181, 5)]
+    assert deltas[0] - deltas[-1] == pytest.approx(5.97, abs=0.005)
+    # The 0.8 square peg and the 1.2 round post seat on opposite eye edges.
+    play = np.sqrt(spring.EYE**2 - 0.4**2) - 0.4 + (spring.EYE - 0.6)
+    assert min(deltas) - play > 1.65 and max(deltas) < 8.19
+    assert spring.bending_strain(max(deltas)) == pytest.approx(0.01096, abs=1e-5)
+    assert spring.bending_strain(max(deltas), 0.61) < 0.015
+
+
+def test_meander_swept_space():
+    # Bound every bend by a solid strip, with only the two eye holes clear.
+    # Include margin for widened roads. The normal assembly uses metal springs.
+    s = p.S
+    right, left = v.half(s, "R"), v.half(s, "L")
+    y, z = v.FPC_Y, v.FPC_Z + v.FPC_T / 2 + 0.20
+    assert z + spring.HEIGHT < s.base
+    span = spring.AMPLITUDE + 0.50
+    margin = spring.EYE + 0.60
+    for angle in range(0, 181, 5):
+        flex = v.Flex(s, angle)
+        end = flex.stem_end - 0.4
+        cover = box(
+            end - margin, y - span, z, v.POST_X + margin, y + span, z + spring.HEIGHT
+        )
+        for x in (end, v.POST_X):
+            cover -= v.cyl(x, y, 0.70, z - 1, z + 2)
+        parts = v.assembly(s, angle, halves=(right, left))
+        parts["R_spring"] = cover
+        parts["L_spring"] = v.turn(v.mirrored(cover), s, angle)
+        for key in ("R_spring", "L_spring"):
+            for name, part in parts.items():
+                if name != key:
+                    assert v.volume(parts[key] ^ part) < 1e-6, (angle, key, name)
+        assert v.volume(cover ^ p.gauge()) < 1e-6
 
 
 def test_usb_coupon():
@@ -137,6 +198,10 @@ def test_regenerate_and_slice(name):
         x, y = part.bounding_box()[:2]
         with pytest.raises(AssertionError, match="broken lug"):
             p.check_lug(layers, walls | {7.8: empty}, "R", u - x, w - y, 1)
+        part, u, w = items["spring_R"]
+        x, y = part.bounding_box()[:2]
+        with pytest.raises(AssertionError, match="thin spring"):
+            p.check_spring(walls | {0.58: empty}, u - x, w - y)
         key = "tray_R" if "tray_R" in items else "USB_bay"
         part, u, w = items[key]
         x, y = part.bounding_box()[:2]

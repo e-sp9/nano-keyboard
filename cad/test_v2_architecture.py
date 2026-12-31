@@ -126,6 +126,21 @@ def test_no_interference(build, opening):
     assert volume(parts["fpc"] ^ (fixed + moving)) < LIMIT
 
 
+@pytest.mark.parametrize("process", ["cnc", "print"])
+@pytest.mark.parametrize("travel", [0, TRAVEL / 2, TRAVEL])
+def test_wired_sweep(process, travel):
+    s = v.Spec(process)
+    halves = v.half(s, "R", travel), v.half(s, "L", travel)
+    worst = 0.0
+    for opening in range(0, 181, 5):
+        parts = v.assembly(s, opening, halves=halves)
+        shared = list(v.collisions(parts, floor=0))
+        total = sum(x for *_, x in shared)
+        assert total < 1e-6, (opening, shared)
+        worst = max(worst, total)
+    print(f"{process} U {travel:.1f} mm, 37 angles, max overlap {worst:.6f} mm3")
+
+
 def test_fine_sweep():
     s = v.Spec()
     clip = box(-16, -99, -1, 16, 99, 12)
@@ -283,12 +298,44 @@ def test_switch_lands_around_the_connector():
 # Hinge ----------------------------------------------------------------------
 
 
+def test_truncated_bore():
+    s = v.Spec("print")
+    profile = v.pin_section(s)
+    assert s.lug == 1.77
+    assert profile.bounds() == pytest.approx((-0.87, -0.98, 0.87, 1.020366), abs=1e-6)
+    points = profile.to_polygons()[0]
+    roof = points[points[:, 1] > 1]
+    assert np.ptp(roof[:, 0]) == pytest.approx(0.64)
+    slopes = np.diff(np.vstack([points, points[0]]), axis=0)
+    long = slopes[np.linalg.norm(slopes, axis=1) > 0.3]
+    assert np.sort(abs(long[:, 1])) == pytest.approx(
+        [0, 0.87 / np.sqrt(2) - 0.32, 0.87 / np.sqrt(2) - 0.32]
+    )
+    assert s.lug - np.linalg.norm(points, axis=1).max() >= 0.70
+    assert (C.circle(0.86, 128) - profile).is_empty()
+    cnc = v.Spec()
+    assert v.pin_section(cnc).to_polygons()[0] == pytest.approx(
+        C.circle(0.82, 64).to_polygons()[0]
+    )
+    for side, (a, b) in zip("RL", s.lugs):
+        # Section the actual tray inside each lug, away from the blind end.
+        body = v.tray(s, side)[0].rotate((-90, 0, 0))
+        section = body.slice(-(a + b) / 2).translate((0, -s.h))
+        opening = C.circle(1.2, 64) - section
+        assert (opening - profile).area() + (profile - opening).area() < 1e-6
+
+
 def test_stops(build):
     s, halves = build
     right, left = halves
     touch = right["tray"].translate((-1e-3, 0, 0)) ^ left["tray"]
     area = volume(touch) / 1e-3
     assert area > 100  # mm2 of metal in contact at 180 degrees
+    if s.printed:
+        assert area > 128
+        for body in (right["tray"], v.mirrored(left["tray"])):
+            for z in (0.01, 0.1, 0.24, 0.26):
+                assert body.slice(z).bounds()[0] == pytest.approx(max(0, 0.25 - z))
     assert s.h - middle(touch)[2] > 3.5  # lever arm below the axis
     # Closed, the rims meet all the way round.
     over = v.turn(left["tray"], s, 0).translate((0, 0, -1e-3))
